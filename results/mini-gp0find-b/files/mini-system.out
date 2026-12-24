@@ -1,0 +1,108 @@
+REPORT (try 1): BFSY 15 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=05F sq=0 mon=0 tune=1 tkf=0 bus=09 bop=260 ms=11124787 wd=1C mod=5 key=FF ptt=0 lcdfault=0 bat=704 mv=7656 cal=1 nor=C46015 pam=B4 icrc=AE96
+{
+ "bat": "704",
+ "batt_mv": 7656,
+ "batt_n8": 176,
+ "batt_raw": 704,
+ "bop": "260",
+ "build": 15,
+ "bus": "09",
+ "cal": "1",
+ "dbm_est": -127,
+ "hz": "440850000",
+ "icrc": "AE96",
+ "key": "FF",
+ "keys": "none",
+ "lcdfault": "0",
+ "lv": "05F",
+ "mod": "5",
+ "mon": "0",
+ "ms": "11124787",
+ "mv": "7656",
+ "nor": "C46015",
+ "pa_most": 180,
+ "pam": "B4",
+ "ptt": "0",
+ "r30": "BFF1",
+ "rf": "4829",
+ "rf_chip_ok": true,
+ "spi": "41BB07FF",
+ "spi_id": "83760F",
+ "sq": "0",
+ "tkf": "0",
+ "tune": "1",
+ "tx_power_ok": 1,
+ "wd": "1C"
+}
+   module 08:16:27.276: ss wake why=stop s=245 bat=704 opens=0 clk=48000 regs=0 key=0ff
+MODULE END 00000002 (stopped; 1 lines of its own, 0.3 s)
+module gp0find.m5u: 3304 bytes, serial 6B2CD4DB, 37 lines
+   running, serial 6B2CD4DB
+   module 08:16:43.309: gf found r30=bff1 r33=c720 r34=0000 r36=0022 hz=440850000
+   module 08:16:43.309: gf port a out=23c8 in=d830 dir=d837 die=ffff pu=5010 pd=0000
+   module 08:16:43.409: gf port b out=04b0 in=000c dir=f84c die=ffff pu=0800 pd=0000
+   module 08:16:43.510: gf port c out=0002 in=007c dir=ff7c die=ffff pu=003c pd=0000
+   module 08:16:43.510: gf usb con0=00006f58 con1=00000003
+   module 08:16:43.510: gf inputs a=d837 b=f84c c=ff7c
+   module 08:16:43.812: gf follow a=0000 b=0000 c=0000 inv a=0000 b=0000 c=0000 most a=0000 b=0000 c=0000
+   module 08:16:44.013: gf ctl follow a=0000 b=0000 c=0000 inv a=0000 b=0000 c=0000 most a=0000 b=0000 c=0000
+   module 08:16:44.113: gf code=0 edges a=0000 b=0000 c=0000 hi a=d830 b=000c c=007c t100us=83 max=0
+   module 08:16:44.214: gf code=1 edges a=0000 b=0000 c=0000 hi a=d830 b=000c c=007c t100us=82 max=0
+   module 08:16:44.314: gf code=2 edges a=0000 b=0000 c=0000 hi a=d830 b=000c c=007c t100us=82 max=0
+   module 08:16:44.415: gf code=3 edges a=0000 b=0000 c=0000 hi a=d830 b=000c c=007c t100us=83 max=0
+   module 08:16:44.516: gf code=4 edges a=0000 b=0000 c=0000 hi a=d830 b=000c c=007c t100us=83 max=0
+   module 08:16:44.616: gf code=5 edges a=0000 b=0000 c=0000 hi a=d830 b=000c c=007c t100us=83 max=0
+   module 08:16:44.616: gf code=6 edges a=0000 b=0000 c=0000 hi a=d830 b=000c c=007c t100us=83 max=0
+   module 08:16:44.717: gf code=7 edges a=0000 b=0000 c=0000 hi a=d830 b=000c c=007c t100us=83 max=0
+   module 08:16:44.817: gf code=8 edges a=0000 b=0000 c=0000 hi a=d830 b=000c c=007c t100us=83 max=0
+   module 08:16:44.918: gf code=9 edges a=0000 b=0000 c=0000 hi a=d830 b=000c c=007c t100us=83 max=0
+   module 08:16:45.018: gf code=10 edges a=0000 b=0000 c=0000 hi a=d830 b=000c c=007c t100us=83 max=0
+   module 08:16:45.118: gf code=11 edges a=0000 b=0000 c=0000 hi a=d830 b=000c c=007c t100us=83 max=0
+   module 08:16:45.219: gf code=12 edges a=0000 b=0000 c=0000 hi a=d830 b=000c c=007c t100us=82 max=0
+   module 08:16:45.319: gf code=13 edges a=0000 b=0000 c=0000 hi a=d830 b=000c c=007c t100us=83 max=0
+   module 08:16:45.420: gf code=14 edges a=0000 b=0000 c=0000 hi a=d830 b=000c c=007c t100us=82 max=0
+   module 08:16:45.520: gf code=15 edges a=0000 b=0000 c=0000 hi a=d830 b=000c c=007c t100us=83 max=0
+   module 08:16:45.620: gf ctl code=13 edges a=0000 b=0000 c=0000 hi a=d830 b=000c c=007c t100us=83 max=0
+   module 08:16:45.621: gf back r33=c720 r34=0000 ok
+   module 08:16:45.721: gf port a out=23c8 in=d830 dir=d837 die=ffff pu=5010 pd=0000
+   module 08:16:45.821: gf port b out=04b0 in=000c dir=f84c die=ffff pu=0800 pd=0000
+   module 08:16:45.821: gf port c out=0002 in=007c dir=ff7c die=ffff pu=003c pd=0000
+   module 08:16:45.922: gf usb con0=00006f58 con1=00000003
+   module 08:16:45.922: gf end 0
+MODULE END 00000000 (31 lines of its own, 18.5 s with the upload)
+REPORT (try 1): BFSY 15 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=05C sq=0 mon=0 tune=1 tkf=0 bus=09 bop=260 ms=11144181 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=703 mv=7645 cal=1 nor=C46015 pam=B4 icrc=AE96
+{
+ "bat": "703",
+ "batt_mv": 7645,
+ "batt_n8": 175,
+ "batt_raw": 703,
+ "bop": "260",
+ "build": 15,
+ "bus": "09",
+ "cal": "1",
+ "dbm_est": -128,
+ "hz": "440850000",
+ "icrc": "AE96",
+ "key": "FF",
+ "keys": "none",
+ "lcdfault": "0",
+ "lv": "05C",
+ "mod": "2",
+ "mon": "0",
+ "ms": "11144181",
+ "mv": "7645",
+ "nor": "C46015",
+ "pa_most": 180,
+ "pam": "B4",
+ "ptt": "0",
+ "r30": "BFF1",
+ "rf": "4829",
+ "rf_chip_ok": true,
+ "spi": "41BB07FF",
+ "spi_id": "83760F",
+ "sq": "0",
+ "tkf": "0",
+ "tune": "1",
+ "tx_power_ok": 1,
+ "wd": "1C"
+}
