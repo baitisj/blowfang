@@ -1,12 +1,12 @@
 {
  "id": "mini-fast-f8b",
- "status": "queued",
- "queued": "2026-12-24T05:29:55Z",
+ "status": "cancelled",
+ "reason": "cancelled before it ran",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "85bd70d7c2ffbf9fd66b0d8f4511ec349bd59660",
   "path": "jobs/mini-fast-f8b"
  },
  "runner_commit": "5c9b65fed49f294143d5c96bb130205cdd7088d7",
- "updated": "2026-12-24T05:29:55Z"
+ "updated": "2026-12-24T05:35:03Z"
 }

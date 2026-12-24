@@ -4,73 +4,12 @@
  "autoupdate": true,
  "paused": null,
  "ic7100_held": null,
- "running": null,
+ "running": {
+  "id": "mini-live-l2db",
+  "who": "mini-ssb",
+  "since": "2026-12-24T05:35:03Z"
+ },
  "waiting": [
-  {
-   "id": "mini-apc-c2b",
-   "who": "mini-ssb",
-   "not_before": null
-  },
-  {
-   "id": "mini-apc-p0b",
-   "who": "mini-ssb",
-   "not_before": null
-  },
-  {
-   "id": "mini-apc-pm175b",
-   "who": "mini-ssb",
-   "not_before": null
-  },
-  {
-   "id": "mini-apc-pm250b",
-   "who": "mini-ssb",
-   "not_before": null
-  },
-  {
-   "id": "mini-apc-v100b",
-   "who": "mini-ssb",
-   "not_before": null
-  },
-  {
-   "id": "mini-apc-v250b",
-   "who": "mini-ssb",
-   "not_before": null
-  },
-  {
-   "id": "mini-fast-f4b",
-   "who": "mini-ssb",
-   "not_before": null
-  },
-  {
-   "id": "mini-fast-f6b",
-   "who": "mini-ssb",
-   "not_before": null
-  },
-  {
-   "id": "mini-fast-f8b",
-   "who": "mini-ssb",
-   "not_before": null
-  },
-  {
-   "id": "mini-fast-f8eb",
-   "who": "mini-ssb",
-   "not_before": null
-  },
-  {
-   "id": "mini-live-l0b",
-   "who": "mini-ssb",
-   "not_before": null
-  },
-  {
-   "id": "mini-live-l0db",
-   "who": "mini-ssb",
-   "not_before": null
-  },
-  {
-   "id": "mini-live-l2db",
-   "who": "mini-ssb",
-   "not_before": null
-  },
   {
    "id": "mini-live-l4db",
    "who": "mini-ssb",
@@ -82,7 +21,7 @@
    "not_before": null
   }
  ],
- "last_poll": "2026-12-24T05:34:07Z",
+ "last_poll": "2026-12-24T05:35:01Z",
  "error": null,
  "update": null,
  "battery": {
@@ -136,5 +75,5 @@
   "since": null
  },
  "k6_resident": null,
- "updated": "2026-12-24T05:34:58Z"
+ "updated": "2026-12-24T05:35:03Z"
 }
