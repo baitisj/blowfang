@@ -9,8 +9,14 @@
   "who": "mini-ssb",
   "since": "2026-12-24T08:07:54Z"
  },
- "waiting": [],
- "last_poll": "2026-12-24T08:09:57Z",
+ "waiting": [
+  {
+   "id": "mini-gp0find-b",
+   "who": "gp0find",
+   "not_before": null
+  }
+ ],
+ "last_poll": "2026-12-24T08:12:00Z",
  "error": null,
  "update": null,
  "battery": {
@@ -65,5 +71,5 @@
   "since": null
  },
  "k6_resident": null,
- "updated": "2026-12-24T08:09:57Z"
+ "updated": "2026-12-24T08:12:01Z"
 }
