@@ -1,0 +1,12 @@
+{
+ "id": "k6-gp0reset-b",
+ "status": "queued",
+ "queued": "2026-12-24T08:14:05Z",
+ "inbox": {
+  "branch": "claude/bench-jobs",
+  "commit": "40f8a246ad4a482ad6fc07822e98aa85fda5f72d",
+  "path": "jobs/k6-gp0reset-b"
+ },
+ "runner_commit": "b50c57a2a19c6dfa52af2f39251e92c845864779",
+ "updated": "2026-12-24T08:14:05Z"
+}
