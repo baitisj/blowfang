@@ -1,12 +1,12 @@
 {
  "id": "mini-gp0find-b",
- "status": "queued",
- "queued": "2026-12-24T08:12:01Z",
+ "status": "running",
+ "since": "2026-12-24T08:16:24Z",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "421932c61b733ac7b955666196e533d5e8658ef8",
   "path": "jobs/mini-gp0find-b"
  },
  "runner_commit": "b50c57a2a19c6dfa52af2f39251e92c845864779",
- "updated": "2026-12-24T08:12:01Z"
+ "updated": "2026-12-24T08:16:24Z"
 }
