@@ -1,0 +1,12 @@
+{
+ "id": "k6-usbtrx-fit2m-b",
+ "status": "queued",
+ "queued": "2026-12-25T09:12:35Z",
+ "inbox": {
+  "branch": "claude/bench-jobs",
+  "commit": "1ce7b993a2d61c3297278baf49ee9dfe89317c3b",
+  "path": "jobs/k6-usbtrx-fit2m-b"
+ },
+ "runner_commit": "3eb9d33fad0825cd73ac8d4f7fbe4417b8f53642",
+ "updated": "2026-12-25T09:12:35Z"
+}
