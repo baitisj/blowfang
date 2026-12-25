@@ -1,12 +1,12 @@
 {
  "id": "k6-ladder-d",
- "status": "queued",
- "queued": "2026-12-25T06:47:36Z",
+ "status": "running",
+ "since": "2026-12-25T06:47:44Z",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "74de0322b154ff063103c8abf6af62b5f771dc9f",
   "path": "jobs/k6-ladder-d"
  },
  "runner_commit": "f76d23c8ae8bcdee9d14df587500bf1c5357eef8",
- "updated": "2026-12-25T06:47:37Z"
+ "updated": "2026-12-25T06:47:44Z"
 }
