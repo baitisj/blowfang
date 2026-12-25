@@ -39,10 +39,18 @@ NAMES = ["say", "ticks", "fd_read", "fd_write", "delay_us", "tune", "rx_hz", "ms
          "dec",
          "spk",
          "key_locked",
-         "mic"]
+         "mic",
+         "tx_hz"]
 FL_LO, FL_HI, FL_READ_HI = 0x0F0000, 0x100000, 0x200000   # level 5's flash (c/k6/k6_mod.h)
 OB_LO, OB_HI = 0x190000, 0x1A0000                         # level 15's outbox (fl_prog, fl_erase too)
 REFUSED = (0x30, 0x33, 0x36, 0x37)
+# the module transmitter's band lock (pager.rs mod_tx_ranges, level 21)
+MOD_TX_RANGES = (
+    (144_000_000, 148_000_000),
+    (222_000_000, 225_000_000),
+    (420_000_000, 450_000_000),
+    (50_190_000, 50_210_000),
+)
 
 
 def mic_air_ok(hz):
@@ -261,10 +269,10 @@ def run(regs, moder=0, i2s_en=(0x31, 1), gp0_gate=True, src=SRC, model=None, spa
                 regs[r0] = r1
             elif (r0 == 0x30 and level >= 14 and not (regs.get(0x30, 0) ^ r1) & ~0x0206 & 0xFFFF
                   and not (r1 & 4 and st.get("pa")
-                           and not (level >= 20 and st.get("keyed") and mic_air_ok(rx_hz)))):
+                           and not (level >= 20 and st.get("keyed") and mic_air_ok(st.get("key_hz", rx_hz))))):
                 regs[r0] = r1                      # level 14: the audio block enables, no mic with the PA on
                                                    # (level 20: unless the transmit gate takes it)
-            elif (r0 == 0x36 and level >= 21 and st.get("keyed") and mic_air_ok(rx_hz)
+            elif (r0 == 0x36 and level >= 21 and st.get("keyed") and mic_air_ok(st.get("key_hz", rx_hz))
                   and mic_pa_ok(r1, (tx or {}).get("pa_low", 0xAAD7))):
                 regs[r0] = r1                      # level 21: the envelope, at most low power
             elif r0 in REFUSED:
@@ -326,6 +334,8 @@ def run(regs, moder=0, i2s_en=(0x31, 1), gp0_gate=True, src=SRC, model=None, spa
             tx.setdefault("log", []).append((name, r0, st["us"]))
             if name == "tx_on" and not tx.get("on_ret", 0):
                 st["keyed"] = True
+                st["key_hz"] = st.get("tx_hz") or rx_hz    # level 21: tx_hz's, else rx_hz
+                tx.setdefault("hz", []).append(st["key_hz"])
             elif name == "tx_off":
                 st["keyed"] = False
             if fsk is not None and name != "tx_pa":
@@ -343,7 +353,7 @@ def run(regs, moder=0, i2s_en=(0x31, 1), gp0_gate=True, src=SRC, model=None, spa
                     regs[0x33] = regs.get(0x33, 0) & ~0x0020
                 elif st["us"] < tx.get("dead_us", float("inf")):
                     st["pa"] = bool(r0)
-                    if r0 and not (level >= 20 and st.get("keyed") and mic_air_ok(rx_hz)):
+                    if r0 and not (level >= 20 and st.get("keyed") and mic_air_ok(st.get("key_hz", rx_hz))):
                         regs[0x30] = regs.get(0x30, 0) & ~4
             if name == "tx_on":
                 ret = tx.get("on_ret", 0)
@@ -490,7 +500,7 @@ def run(regs, moder=0, i2s_en=(0x31, 1), gp0_gate=True, src=SRC, model=None, spa
             if r0 == 0:
                 if not st.get("keyed") or core.get("mic_open") or not r1 or n <= 0:
                     ret = -1
-                elif st.get("pa") and not mic_air_ok(rx_hz):
+                elif st.get("pa") and not mic_air_ok(st.get("key_hz", rx_hz)):
                     ret = -4
                 elif n < 16 or n & (n - 1):
                     ret = -3
@@ -520,6 +530,15 @@ def run(regs, moder=0, i2s_en=(0x31, 1), gp0_gate=True, src=SRC, model=None, spa
                     st["us"] += 2 + ret // 8
             elif r0 == 2:
                 ret = mic_close()
+            else:
+                ret = -1
+        elif name == "tx_hz":
+            # level 21: the next tx_on's frequency, inside the module band lock (pager.rs mod_tx_ranges)
+            assert level >= 21, f"tx_hz called (level {level})"
+            if st.get("keyed"):
+                ret = -2
+            elif any(a <= r0 <= b for a, b in MOD_TX_RANGES):
+                st["tx_hz"], ret = r0, 0
             else:
                 ret = -1
         elif name == "key_locked":

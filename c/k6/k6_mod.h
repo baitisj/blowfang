@@ -336,8 +336,12 @@ typedef struct k6_api {
      PACTL [7] on or off. So the PA goes from off to the radio's low power, never above it.
      REG_36 stays refused unkeyed and outside the gate, REG_37 always. tx_on's band lock adds
      222-225 MHz and 50.190-50.210 MHz (the one carrier that checks the K6's 6 m harmonics; 6 m
-     joins the gate only once that check passes, mic.h MIC_AIR_6M). A module that writes REG_36
-     declares K6_MODULE_LEVEL 21. */
+     joins the gate only once that check passes, mic.h MIC_AIR_6M).
+     tx_hz(hz): the next tx_on keys on hz instead of the pager's own frequency (rx_hz), so a VFO
+       transmits where it listens. hz must be inside tx_on's band lock: 0, -1 outside it (or a
+       lean image), -2 while keyed. Each module run starts on rx_hz. The gate above follows the
+       frequency keyed. A module that uses these declares K6_MODULE_LEVEL 21. */
+  int (*tx_hz)(uint32_t hz);
 } k6_api_t;
 
 /* A packed image (KM_F_LZ4): the header's code length (bytes 4-5) counts the packed body, which

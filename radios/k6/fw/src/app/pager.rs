@@ -371,6 +371,8 @@ mod ffi {
         pub key_locked: unsafe extern "C" fn() -> i32,
         // level 20: the mic input (docs/mic.md)
         pub mic: unsafe extern "C" fn(i32, *mut i16, i32) -> i32,
+        // level 21: where the next tx_on keys (the USB transceiver, docs/k6-usbvfo.md)
+        pub tx_hz: unsafe extern "C" fn(u32) -> i32,
     }
     /// c/k6/k6_lib.h kl_flash_t and kl_info_t
     #[repr(C)]
@@ -460,6 +462,7 @@ static MOD_API: ffi::K6Api = ffi::K6Api {
     spk: mod_spk,
     key_locked: mod_key_locked,
     mic: mod_mic,
+    tx_hz: mod_tx_hz,
 };
 
 // ---- level 11: a sotto receiver's message played (Jeff 2026-11-19, "proceed with playback") ----
@@ -881,6 +884,9 @@ struct ModCtx {
     /// level 20: the mic input open (docs/mic.md), and REG_30, REG_33 and REG_34 before it
     mic: bool,
     mic_r: [u16; 3],
+    /// level 21: the frequency tx_hz set for the next tx_on (0: rx_hz), and the one keyed now
+    tx_hz: u32,
+    key_hz: u32,
 }
 static mut MOD_CTX: ModCtx = ModCtx {
     app: core::ptr::null_mut(),
@@ -902,6 +908,8 @@ static mut MOD_CTX: ModCtx = ModCtx {
     spk_r47: 0,
     mic: false,
     mic_r: [0; 3],
+    tx_hz: 0,
+    key_hz: 0,
 };
 
 /// The registers a module may not write: the chip's TX/RX state, its GPIO lines, the PA and
@@ -1193,7 +1201,7 @@ unsafe extern "C" fn mod_tx_on(max_ms: u32) -> i32 {
     api_in();
     let (live, tx, hz) = unsafe {
         let c = &*addr_of!(MOD_CTX);
-        (!c.app.is_null(), c.tx, c.rx_hz)
+        (!c.app.is_null(), c.tx, if c.tx_hz != 0 { c.tx_hz } else { c.rx_hz })
     };
     if !live {
         return -1;
@@ -1244,6 +1252,7 @@ unsafe extern "C" fn mod_tx_on(max_ms: u32) -> i32 {
         let c = &mut *addr_of_mut!(MOD_CTX);
         c.tx = true;
         c.tx_until = until;
+        c.key_hz = hz;
     }
     rl!("K6 MOD tx on hz={} max={} ms", hz, ms);
     0
@@ -1264,6 +1273,30 @@ unsafe extern "C" fn mod_tx_off() {
     let power = app.sides[app.master].cfg.power;
     app.radio.set_power(power);
     rl!("K6 MOD tx off");
+}
+
+/// Level 21 (the USB transceiver, Jeff 2026-12-25): where the next tx_on keys, hz inside the
+/// module band lock (mod_tx_ranges), instead of the pager's own frequency. 0, -1 outside the
+/// lock (or no module, or a lean image), -2 while keyed. Each module run starts on rx_hz.
+#[cfg(not(feature = "lean"))]
+unsafe extern "C" fn mod_tx_hz(hz: u32) -> i32 {
+    api_in();
+    let c = unsafe { &mut *addr_of_mut!(MOD_CTX) };
+    if c.app.is_null() || !mod_tx_ranges().allows(hz) {
+        return -1;
+    }
+    if c.tx {
+        return -2;
+    }
+    c.tx_hz = hz;
+    rl!("K6 MOD tx hz={}", hz);
+    0
+}
+
+#[cfg(feature = "lean")]
+unsafe extern "C" fn mod_tx_hz(_hz: u32) -> i32 {
+    api_in();
+    -1
 }
 
 /// The PA on (1) or off (0) while keyed: CW keying with the PLL locked. -1 if not keyed.
@@ -3491,6 +3524,8 @@ fn run_module(app: &mut App, syst: &mut SYST) -> bool {
             spk_r47: 0,
             mic: false,
             mic_r: [0; 3],
+            tx_hz: 0,
+            key_hz: 0,
         };
     }
     // a reply-wanted upload whose header asks for telemetry: keep the say lines
@@ -4170,7 +4205,7 @@ const MIC_GP0_MIC: u16 = 12;
 #[cfg(not(feature = "lean"))]
 fn mic_air() -> bool {
     let c = unsafe { &*addr_of!(MOD_CTX) };
-    c.tx && unsafe { mic_air_ok(c.rx_hz) } != 0
+    c.tx && unsafe { mic_air_ok(c.key_hz) } != 0
 }
 
 #[cfg(feature = "lean")]
@@ -4528,6 +4563,8 @@ fn if_session(app: &mut App, syst: &mut SYST) {
             spk_r47: 0,
             mic: false,
             mic_r: [0; 3],
+            tx_hz: 0,
+            key_hz: 0,
         };
     }
     // the chip's packet engine off for the session (no FIFO, no interrupts); arm() after

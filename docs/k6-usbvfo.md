@@ -76,5 +76,22 @@ Today's base can't do it, for three reasons:
 - The module transmitter's band lock is 144-148 and 420-450 MHz, so 222-225 and 50-54 MHz are
   refused.
 
-The next K6 base flash after level 20 carries a gate written in C (`c/common`, like `mic.c`):
-REG_36 writes while keyed, capped at the radio's calibrated low power, and the band lock above.
+API level 21 (this PR, not yet on the radio) lifts all three, with the gate written in C
+(`c/common/mic.c`):
+
+- `mic_air_ok` takes 144-148, 222-225 and 430-450 MHz, each 10 kHz in from the band edge. 50-54
+  MHz joins only in a build with `MIC_AIR_6M`, once the harmonic check passes.
+- A module may write REG_36 while keyed inside that gate, and only at or below the radio's
+  calibrated low power word, field by field (`mic_pa_ok`: APC target, driver gain, PA gain, and
+  the reserved bit 6 only where the low word has it). REG_37 stays refused.
+- `tx_hz(hz)` sets where the next `tx_on` keys, so the VFO transmits on its own dial instead of
+  the pager's frequency. hz must be inside the module band lock, which now adds 222-225 MHz and
+  50.190-50.210 MHz (the harmonic check's one carrier). The gate follows the frequency keyed.
+
+`tests/test_k6_mic_base.py` checks these from a level-21 module in the emulator: keying on 144.200,
+223.440 and 432.100 with the pager on 440.850, the envelope taking 0x40D7 and 0xAAD7 but not a
+higher APC or PA gain, REG_37 and unkeyed REG_36 refused, and 50.200 keying with the envelope
+still shut.
+
+Still to come: the module's transmit half. Two register writes a sample at 8 kHz don't fit
+through the API's bit-banged bus (about 100 us a write), so it needs a faster path first.

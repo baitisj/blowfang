@@ -272,3 +272,78 @@ def test_level_20_mic_outside_the_gate_only_with_the_pa_off():
     assert ret == -4 * 1000000 + 0 * 100000, ret                 # refused, and so was the mic bit
     ret, core, regs, tx = api_go(rx_hz=50_200_000, pa=0)
     assert ret == 1 * 1000000 + 1 * 100000 + 1, ret              # the old rule: PA off, fine
+
+
+# ---- level 21: tx_hz and the envelope (REG_36), the USB transceiver's calls (docs/k6-usbvfo.md) ----
+
+TXHZ_SRC = r'''
+#define K6_MODULE_LEVEL 21
+#include "k6_mod.h"
+#ifndef HZ
+#define HZ 0
+#endif
+int k6_main(const k6_api_t *api) {
+  int r = 0, set = HZ ? api->tx_hz(HZ) : 0;
+  if (api->tx_hz(30000000u) != -1) return -100;           /* outside the band lock */
+  if (set) return -200 + set;
+  if (api->tx_on(3000) != 0) return -300;
+  if (api->tx_hz(146520000u) != -2) r -= 1000;            /* not while keyed */
+  api->tx_pa(1);
+  r += (api->fd_write(0x36, 0x40D7) == 0) * 1;            /* under low power */
+  r += (api->fd_write(0x36, 0xAAD7) == 0) * 10;           /* low power itself */
+  r += (api->fd_write(0x36, 0xABD7) == 0) * 100;          /* APC over */
+  r += (api->fd_write(0x36, 0xAADF) == 0) * 1000;         /* PA gain over */
+  r += (api->fd_write(0x37, 0x0000) == 0) * 10000;        /* REG_37: never */
+  api->tx_off();
+  if (api->fd_write(0x36, 0x40D7) == 0) r += 100000;      /* unkeyed: never */
+  return r;
+}
+'''
+
+
+def txhz_go(hz=0, rx_hz=440_850_000):
+    import tempfile
+    with tempfile.TemporaryDirectory() as d:
+        p = os.path.join(d, "txhz.c")
+        with open(p, "w") as f:
+            f.write(f"#define HZ {hz}u\n" + TXHZ_SRC)
+        code = build(p)
+    tx, regs = {}, {0x30: 0xBFF1, 0x33: 0x9100, 0x36: 0x0000}
+    ret, said, regs, writes = run_k6(regs, src=TXHZ_SRC, code=code, level=21, tx=tx, rx_hz=rx_hz)
+    return ret, regs, tx
+
+
+@need_clang
+@pytest.mark.parametrize("hz", [
+    144_200_000,
+    223_440_000,
+    432_100_000,
+])
+def test_level_21_tx_hz_keys_there_and_the_envelope_stays_at_low_power(hz):
+    # the pager sits on 440.850; the VFO keys on its own dial, and REG_36 lands up to low power only
+    ret, regs, tx = txhz_go(hz)
+    assert tx["hz"] == [hz]
+    assert ret == 11, ret
+    assert regs[0x36] == 0xAAD7
+
+
+@need_clang
+def test_level_21_tx_hz_at_6m_keys_but_the_gate_keeps_the_envelope_off():
+    # 50.200: inside the band lock (the harmonic check's one carrier), outside the gate until it passes
+    ret, regs, tx = txhz_go(50_200_000)
+    assert tx["hz"] == [50_200_000]
+    assert ret == 0, ret
+
+
+@need_clang
+def test_level_21_tx_hz_refused_outside_the_band_lock():
+    ret, regs, tx = txhz_go(162_550_000)
+    assert ret == -201, ret
+    assert "hz" not in tx
+
+
+@need_clang
+def test_level_21_without_tx_hz_keys_on_the_pager_frequency():
+    ret, regs, tx = txhz_go(0, rx_hz=440_850_000)
+    assert tx["hz"] == [440_850_000]
+    assert ret == 11, ret

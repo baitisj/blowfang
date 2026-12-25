@@ -987,6 +987,8 @@ pub(super) fn enter(app: &mut App, syst: &mut SYST) {
             spk_r47: 0,
             mic: false,
             mic_r: [0; 3],
+            tx_hz: 0,
+            key_hz: 0,
         };
     }
     let t = st();
