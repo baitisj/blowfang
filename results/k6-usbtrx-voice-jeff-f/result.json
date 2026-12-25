@@ -1,12 +1,106 @@
 {
  "id": "k6-usbtrx-voice-jeff-f",
- "status": "running",
- "since": "2026-12-25T21:08:04Z",
+ "who": "usbvfo",
+ "started": "2026-12-25T21:08:31Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "wait",
+   "started": "2026-12-25T21:08:31Z",
+   "ended": "2026-12-25T21:12:31Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "mod.run",
+   "started": "2026-12-25T21:12:31Z",
+   "ended": "2026-12-25T21:12:33Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "wait",
+   "started": "2026-12-25T21:12:33Z",
+   "ended": "2026-12-25T21:12:55Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "logger",
+   "started": "2026-12-25T21:12:55Z",
+   "ended": "2026-12-25T21:12:57Z",
+   "rc": 0
+  },
+  {
+   "n": 5,
+   "do": "ic7100.rec",
+   "started": "2026-12-25T21:12:57Z",
+   "ended": "2026-12-25T21:12:59Z",
+   "rc": 0
+  },
+  {
+   "n": 6,
+   "do": "pluto",
+   "started": "2026-12-25T21:12:59Z",
+   "ended": "2026-12-25T21:13:13Z",
+   "rc": 0
+  },
+  {
+   "n": 7,
+   "do": "pluto",
+   "started": "2026-12-25T21:13:13Z",
+   "ended": "2026-12-25T21:16:29Z",
+   "rc": 0
+  },
+  {
+   "n": 8,
+   "do": "decode",
+   "started": "2026-12-25T21:16:29Z",
+   "ended": "2026-12-25T21:16:32Z",
+   "rc": 0
+  },
+  {
+   "n": 9,
+   "do": "wait",
+   "started": "2026-12-25T21:16:32Z",
+   "ended": "2026-12-25T21:33:12Z",
+   "rc": 0
+  },
+  {
+   "n": 10,
+   "do": "decode",
+   "started": "2026-12-25T21:33:12Z",
+   "ended": "2026-12-25T21:33:13Z",
+   "rc": 0
+  },
+  {
+   "n": 11,
+   "do": "wait",
+   "started": "2026-12-25T21:33:13Z",
+   "ended": "2026-12-25T21:37:37Z",
+   "rc": 1,
+   "why": "cancelled"
+  }
+ ],
+ "status": "cancelled",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-0b0a825cb2d8",
+ "head": "0b0a825cb2d8be7b3ee5d3693c6c6204588e788f",
+ "sources": "/home/baitisj/blowfang-work/worktrees/src-b6d95cbc5a97",
+ "sources_head": "b6d95cbc5a979da05ba821e3b382c3477732c8e6",
+ "reason": "step 11 (wait): cancelled",
+ "ended": "2026-12-25T21:37:37Z",
+ "battery": {
+  "k6": {
+   "state": "CHARGER",
+   "why": "8560 mV: on the charger or just off it",
+   "mv": 8560
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "621b5eff7438620e2a8d521eac7d7fe4375fdfdc",
   "path": "jobs/k6-usbtrx-voice-jeff-f"
  },
  "runner_commit": "0b0a825cb2d8be7b3ee5d3693c6c6204588e788f",
- "updated": "2026-12-25T21:08:04Z"
+ "updated": "2026-12-25T21:37:40Z"
 }
