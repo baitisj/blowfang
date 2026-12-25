@@ -1,0 +1,4 @@
+2026-12-25T06:45:47Z job k6-ladder-c by usbvfo, checkout /home/baitisj/blowfang-work/worktrees/inbox-f76d23c8ae8b at f76d23c8ae8bcdee9d14df587500bf1c5357eef8, module sources /home/baitisj/blowfang-work/worktrees/src-fc172415c959 at fc172415c95930fc759e7a162d8c4cf6bbd033ed
+2026-12-25T06:45:47Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-f76d23c8ae8b/tools/k6_install.py --port /dev/ttyUSB2 --key-file /home/baitisj/.config/sotto/k6-mod.key run /home/baitisj/blowfang-work/worktrees/src-fc172415c959/c/k6/mod/usbtrx.c -D UV_HOME_HZ=440850600 -D UV_TX_TEST=6000 -D UV_TX_LADDER=3 -D UV_RUN_MS=30000 --log /home/baitisj/blowfang-work/runs/queue/k6-ladder-c/k6mod.log --seconds 60
+2026-12-25T06:45:49Z step 1 (mod.run) rc=1 (the background mod.run exited 1)
+2026-12-25T06:45:49Z job k6-ladder-c failed: step 1 (mod.run): the background mod.run exited 1

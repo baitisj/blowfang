@@ -1,0 +1,9 @@
+[
+ {
+  "name": "mod.run.out",
+  "bytes": 2089,
+  "sha256": "aff5de622051dd89c23dc2311748c23f4c4c5d5c8d21d0213f0923de53f29000",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-ladder-c/mod.run.out"
+ }
+]

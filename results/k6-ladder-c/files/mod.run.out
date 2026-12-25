@@ -1,0 +1,26 @@
+ld.lld: error: undefined symbol: __aeabi_uidivmod
+>>> referenced by usbtrx.c
+>>>               /tmp/tmpsrrsj7lx/m.o:(transmit)
+Traceback (most recent call last):
+  File "/home/baitisj/blowfang-work/worktrees/inbox-f76d23c8ae8b/tools/k6_install.py", line 1079, in <module>
+    sys.exit(main())
+             ~~~~^^
+  File "/home/baitisj/blowfang-work/worktrees/inbox-f76d23c8ae8b/tools/k6_install.py", line 1017, in main
+    img = run_image(a.module, key, serials.next(), a.defines, lib=a.install)
+  File "/home/baitisj/blowfang-work/worktrees/inbox-f76d23c8ae8b/tools/k6_install.py", line 446, in run_image
+    code, entry = k6mod.build(source, cflags=k6mod.CFLAGS + ["-D" + d for d in defines])
+                  ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/baitisj/blowfang-work/worktrees/inbox-f76d23c8ae8b/modem/k6mod.py", line 82, in build
+    return picmod.build(src, cflags=cflags or CFLAGS, link=link or LINK, entry_sym=entry_sym or ENTRY,
+           ~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                        cc=cc, ld=ld, objcopy=objcopy, nm=nm)
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/baitisj/blowfang-work/worktrees/inbox-f76d23c8ae8b/modem/picmod.py", line 134, in build
+    subprocess.run([ld, "-T", link, "--defsym", f"MODULE_BASE={base}", "--gc-sections",
+    ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                    "--no-undefined", obj, "-o", elf], check=True)
+                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/subprocess.py", line 578, in run
+    raise CalledProcessError(retcode, process.args,
+                             output=stdout, stderr=stderr)
+subprocess.CalledProcessError: Command '['ld.lld', '-T', '/home/baitisj/blowfang-work/worktrees/inbox-f76d23c8ae8b/c/k6/mod/module.ld', '--defsym', 'MODULE_BASE=0', '--gc-sections', '--no-undefined', '/tmp/tmpsrrsj7lx/m.o', '-o', '/tmp/tmpsrrsj7lx/m0.elf']' returned non-zero exit status 1.
