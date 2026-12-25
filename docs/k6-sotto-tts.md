@@ -104,6 +104,68 @@ python3 tools/sotto_tts/extract_kokoro_dataset.py \
     --workers 4
 ```
 
+## Phase 2 results (hamlet CPU run, 2026-12-24)
+
+Run per [k6-sotto-tts-hamlet-plan.md](k6-sotto-tts-hamlet-plan.md), Steps 0–6 and 8, unmodified
+hyperparameters, plain CPU (4 cores, `--threads 4`, run at `nice 19` beside live radio apps).
+Dataset: 4,800 train utterances (6.75 h) + 150 val (0.21 h) of Kokoro `af_heart`, 3,960 English
++ 990 radio sentences (`make_corpus.py --seed 2026`), 0 overlap with `tools/tts_compare.py`;
+`dur_10ms.sum() == fr_off[-1]` on both sets.
+
+### Round-2 (45 held-out sentences, 344 words)
+
+| System | Weights | `wer_pk` ↓ | `wer_wh` ↓ | `ovrl` ↑ | `sig` ↑ | s/w |
+|---|---:|---:|---:|---:|---:|---:|
+| Phase 1 oracle ceiling (50 fps `avg-pair`) | — | 0.048 | 0.065 | 2.99 | 3.30 | — |
+| `Sotto-Sweet` FP32 (`best_fp32.pt`) | 16,477 p | 0.070 | 0.107 | 3.17 | 3.44 | 0.374 |
+| **`Sotto-Sweet` int8 `sweet.stts`** | **17,326 B** | **0.061** | **0.105** | **3.15** | **3.42** | 0.379 |
+| `Sotto-Micro` FP32 (`best_fp32.pt`) | 7,469 p | 0.119 | 0.212 | 3.17 | 3.44 | 0.374 |
+| **`Sotto-Micro` int8 `micro.stts`** | **7,974 B** | **0.128** | **0.239** | **3.13** | **3.40** | 0.373 |
+| Gate: `Sotto-Sweet` | 16.9 KB | ≤ 0.080 | ≤ 0.145 | ≥ 2.85 | ≥ 3.15 | |
+| Gate: `Sotto-Micro` | 7.8 KB | ≤ 0.120 | ≤ 0.220 | ≥ 2.70 | ≥ 3.00 | |
+
+- **`Sotto-Sweet` passes every gate** with margin, and its quality (`ovrl`, `sig`) is above the
+  Phase 1 oracle; WER stays 0.013 (`pk`) / 0.040 (`wh`) behind it. No QAT gap: the int8 blob
+  scores at or slightly better than FP32 (within noise).
+- **`Sotto-Micro` misses both WER gates narrowly** (`wer_pk` +0.008, `wer_wh` +0.019) and passes
+  `ovrl`/`sig`. Its QAT gap is small (`pk` +0.009, `wh` +0.027). Step 7 of the plan covers only a
+  Sweet miss, so no tuning pass was run; candidates are the Step 7 items (QAT-only rerun from
+  `best_fp32.pt`, MIXED-voicing class weights) applied to Micro.
+- **Speaking rate** is ~0.37–0.38 s/word for both, slower than the playbook's 0.26–0.34 band.
+  It does not hurt the scores; `eval_model.py --length-scale 0.9` is the first thing to try if it
+  sounds slow.
+
+### Round-1 (10 sentences, int8 `.stts`)
+
+| System | `wer_pk` ↓ | `wer_wh` ↓ | `ovrl` ↑ | `sig` ↑ | s/w |
+|---|---:|---:|---:|---:|---:|
+| `Sotto-Sweet` `sweet.stts` | 0.068 | 0.106 | 3.12 | 3.40 | 0.383 |
+| `Sotto-Micro` `micro.stts` | 0.170 | 0.125 | 3.12 | 3.39 | 0.381 |
+
+Sentence 09 scores `pk=wh=0.56` for both models, mostly from transcript form rather than audio:
+both ASRs return "a G7EW … Sato … 440.85" for "A G seven E W … Sotto … four four zero point
+eight five". Sentence 08 ("Received range…") is exact for Sweet.
+
+### Wall times (hamlet, 4 cores)
+
+| Step | Plan estimate | Measured |
+|---|---:|---:|
+| 2: Kokoro extraction (train, 4 workers) | 45–60 min | 3 h 43 min |
+| 3: `Sotto-Sweet` 200 FP32 + 40 QAT epochs | 2.5–3.5 h | 7 h 27 min + 1 h 33 min (≈ 131 s/epoch FP32) |
+| 4: `Sotto-Sweet` evals | ~5 min | 15 min |
+| 5: `Sotto-Micro` 220 FP32 + 40 QAT epochs | 1.5–2.0 h | 7 h 14 min + 1 h 31 min |
+| 6: `Sotto-Micro` evals | ~5 min | 16 min |
+
+Total ≈ 22 h; the plan's estimates are about 2.5–4× optimistic for this CPU. Per-epoch time was
+about the same for both models (≈ 115–140 s), so model size is not what sets the training time.
+
+Preflight note: `eval_model.py` imports `pesq`, which the plan's Step 0 does not install;
+`pip install -r tools/tts_requirements.txt` into the venv covers it.
+
+Artifacts (not in git): `~/blowfang-work/sotto-tts/runs/{sweet,micro}_50fps/` (checkpoints,
+`.stts`, eval WAVs) and `~/blowfang-work/sotto-tts/listen/` (Round-1 samples 00/05/08/09 for
+both models).
+
 ## Next phases
 
 1. **Phase 2 (Hamlet CPU):** Generate a 3–5 hr Kokoro `af_heart` corpus (~80% balanced English
