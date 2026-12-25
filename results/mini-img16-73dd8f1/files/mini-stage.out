@@ -1,0 +1,11 @@
+core.bin 226124 bytes sha256 88c48d23cde14619351c670ea1cf94a6f434737e1ab613ea3962747d330db899 (commit 73dd8f1)
+system image of 176972 bytes at 0x1e4c000, entry 0x1e4c010
+KEYED with the module key in ~/.config/sotto/k6-mod.key: core.bin with the key hashes to d6c1dce54f681e25130ddcb5cec751265158dc9daad10dc5e8252ec115a0633e
+images/trial5-73dd8f1.ufw: 520704 bytes sha256 b9890824769e6e6c4a074379c0018793c864635d25db58522799a9c8edd11d2e (the base's firmware with a trial blob of 226124 bytes at 0x1e40000, stamp 5)
+images/trial2-73dd8f1.ufw: 520704 bytes sha256 d4ddaadbc2eb65c1657e041dfa2fed75a6ecaa36e53fcf6bc586ecf0239442e1 (the base's firmware with a trial blob of 226124 bytes at 0x1e40000, stamp 2)
+jobs (the flashes each a local submit, on Jeff's go; 5-system and 8-next leave the system image running, 6-back ends in N39, 7-keys only listens):
+  ~/blowfang-work/bin/bench_runner.py submit /home/baitisj/blowfang-work/runs/mini-trial-73dd8f1/1-n39.json
+  ~/blowfang-work/bin/bench_runner.py submit /home/baitisj/blowfang-work/runs/mini-trial-73dd8f1/5-system.json
+  ~/blowfang-work/bin/bench_runner.py submit /home/baitisj/blowfang-work/runs/mini-trial-73dd8f1/6-back.json
+  ~/blowfang-work/bin/bench_runner.py submit /home/baitisj/blowfang-work/runs/mini-trial-73dd8f1/7-keys.json
+  ~/blowfang-work/bin/bench_runner.py submit /home/baitisj/blowfang-work/runs/mini-trial-73dd8f1/8-next.json

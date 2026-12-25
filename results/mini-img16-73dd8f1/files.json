@@ -1,0 +1,23 @@
+[
+ {
+  "name": "identity.json",
+  "bytes": 694,
+  "sha256": "fde9e79a09cfe0ec2619d658700e963ccdd55dd7c0381f15935173416e03a78b",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-img16-73dd8f1/identity.json"
+ },
+ {
+  "name": "mini-stage.out",
+  "bytes": 1397,
+  "sha256": "910cd566798da46f16156d4882e60b60d1c18cd93c8cfcf76d2ed5ff39119671",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-img16-73dd8f1/mini-stage.out"
+ },
+ {
+  "name": "mini-system.out",
+  "bytes": 1753,
+  "sha256": "63496479f370ab00700007567c3ea84bb4ebdf1888ec5bfb3e03cfbd53f530f8",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/mini-img16-73dd8f1/mini-system.out"
+ }
+]
