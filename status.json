@@ -4,13 +4,12 @@
  "autoupdate": true,
  "paused": null,
  "ic7100_held": null,
- "running": null,
+ "running": {
+  "id": "k6-usbtrx-2tone-new10",
+  "who": "usbvfo",
+  "since": "2026-12-25T06:58:30Z"
+ },
  "waiting": [
-  {
-   "id": "k6-usbtrx-2tone-new10",
-   "who": "usbvfo",
-   "not_before": null
-  },
   {
    "id": "k6-usbtrx-2tone-new40",
    "who": "usbvfo",
@@ -81,5 +80,5 @@
   "since": null
  },
  "k6_resident": null,
- "updated": "2026-12-25T06:58:23Z"
+ "updated": "2026-12-25T06:58:30Z"
 }
