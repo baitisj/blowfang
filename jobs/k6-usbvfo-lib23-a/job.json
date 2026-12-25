@@ -1,0 +1,32 @@
+{
+ "id": "k6-usbvfo-lib23-a",
+ "who": "usbvfo",
+ "freq_mhz": 440.85,
+ "minutes": 25,
+ "sources_commit": "3c550cf9f09e0be233423e6c6d494f719d79b535",
+ "steps": [
+  {
+   "do": "radio.identify",
+   "radio": "k6"
+  },
+  {
+   "do": "k6.install",
+   "bundle": "job:blowfang-k6-3c550cf.zip",
+   "fetch": true,
+   "ci_artifact": 17832561951,
+   "commit": "3c550cf9f09e0be233423e6c6d494f719d79b535",
+   "args": [
+    "--no-backup",
+    "--verify"
+   ]
+  },
+  {
+   "do": "mod.run",
+   "radio": "k6",
+   "args": [
+    "hello"
+   ],
+   "seconds": 60
+  }
+ ]
+}
