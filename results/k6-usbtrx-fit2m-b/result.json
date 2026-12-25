@@ -1,12 +1,195 @@
 {
  "id": "k6-usbtrx-fit2m-b",
- "status": "running",
- "since": "2026-12-25T09:12:43Z",
+ "who": "usbvfo",
+ "started": "2026-12-25T09:12:55Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mod.run",
+   "started": "2026-12-25T09:12:55Z",
+   "ended": "2026-12-25T09:12:57Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "pluto",
+   "started": "2026-12-25T09:12:57Z",
+   "ended": "2026-12-25T09:13:35Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "wait",
+   "started": "2026-12-25T09:13:35Z",
+   "ended": "2026-12-25T09:13:35Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "decode",
+   "started": "2026-12-25T09:13:35Z",
+   "ended": "2026-12-25T09:13:37Z",
+   "rc": 0
+  },
+  {
+   "n": 5,
+   "do": "mod.run",
+   "started": "2026-12-25T09:13:37Z",
+   "ended": "2026-12-25T09:13:39Z",
+   "rc": 0
+  },
+  {
+   "n": 6,
+   "do": "pluto",
+   "started": "2026-12-25T09:13:39Z",
+   "ended": "2026-12-25T09:14:16Z",
+   "rc": 0
+  },
+  {
+   "n": 7,
+   "do": "wait",
+   "started": "2026-12-25T09:14:16Z",
+   "ended": "2026-12-25T09:14:16Z",
+   "rc": 0
+  },
+  {
+   "n": 8,
+   "do": "decode",
+   "started": "2026-12-25T09:14:16Z",
+   "ended": "2026-12-25T09:14:19Z",
+   "rc": 0
+  },
+  {
+   "n": 9,
+   "do": "mod.run",
+   "started": "2026-12-25T09:14:19Z",
+   "ended": "2026-12-25T09:14:21Z",
+   "rc": 0
+  },
+  {
+   "n": 10,
+   "do": "pluto",
+   "started": "2026-12-25T09:14:21Z",
+   "ended": "2026-12-25T09:14:59Z",
+   "rc": 0
+  },
+  {
+   "n": 11,
+   "do": "wait",
+   "started": "2026-12-25T09:14:59Z",
+   "ended": "2026-12-25T09:14:59Z",
+   "rc": 0
+  },
+  {
+   "n": 12,
+   "do": "decode",
+   "started": "2026-12-25T09:14:59Z",
+   "ended": "2026-12-25T09:15:02Z",
+   "rc": 0
+  },
+  {
+   "n": 13,
+   "do": "mod.run",
+   "started": "2026-12-25T09:15:02Z",
+   "ended": "2026-12-25T09:15:04Z",
+   "rc": 0
+  },
+  {
+   "n": 14,
+   "do": "pluto",
+   "started": "2026-12-25T09:15:04Z",
+   "ended": "2026-12-25T09:15:41Z",
+   "rc": 0
+  },
+  {
+   "n": 15,
+   "do": "wait",
+   "started": "2026-12-25T09:15:41Z",
+   "ended": "2026-12-25T09:15:41Z",
+   "rc": 0
+  },
+  {
+   "n": 16,
+   "do": "decode",
+   "started": "2026-12-25T09:15:41Z",
+   "ended": "2026-12-25T09:15:44Z",
+   "rc": 0
+  },
+  {
+   "n": 17,
+   "do": "mod.run",
+   "started": "2026-12-25T09:15:44Z",
+   "ended": "2026-12-25T09:15:46Z",
+   "rc": 0
+  },
+  {
+   "n": 18,
+   "do": "pluto",
+   "started": "2026-12-25T09:15:46Z",
+   "ended": "2026-12-25T09:16:23Z",
+   "rc": 0
+  },
+  {
+   "n": 19,
+   "do": "wait",
+   "started": "2026-12-25T09:16:23Z",
+   "ended": "2026-12-25T09:16:23Z",
+   "rc": 0
+  },
+  {
+   "n": 20,
+   "do": "decode",
+   "started": "2026-12-25T09:16:23Z",
+   "ended": "2026-12-25T09:16:26Z",
+   "rc": 0
+  },
+  {
+   "n": 21,
+   "do": "mod.run",
+   "started": "2026-12-25T09:16:26Z",
+   "ended": "2026-12-25T09:16:28Z",
+   "rc": 0
+  },
+  {
+   "n": 22,
+   "do": "pluto",
+   "started": "2026-12-25T09:16:28Z",
+   "ended": "2026-12-25T09:17:05Z",
+   "rc": 0
+  },
+  {
+   "n": 23,
+   "do": "wait",
+   "started": "2026-12-25T09:17:05Z",
+   "ended": "2026-12-25T09:17:05Z",
+   "rc": 0
+  },
+  {
+   "n": 24,
+   "do": "decode",
+   "started": "2026-12-25T09:17:05Z",
+   "ended": "2026-12-25T09:17:07Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-3eb9d33fad08",
+ "head": "3eb9d33fad0825cd73ac8d4f7fbe4417b8f53642",
+ "sources": "/home/baitisj/blowfang-work/worktrees/src-be07649ed2e3",
+ "sources_head": "be07649ed2e3d2e4f88f2ae35a0a30e07c610c01",
+ "ended": "2026-12-25T09:17:07Z",
+ "battery": {
+  "k6": {
+   "state": "CHARGER",
+   "why": "8570 mV: on the charger or just off it",
+   "mv": 8570
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "1ce7b993a2d61c3297278baf49ee9dfe89317c3b",
   "path": "jobs/k6-usbtrx-fit2m-b"
  },
  "runner_commit": "3eb9d33fad0825cd73ac8d4f7fbe4417b8f53642",
- "updated": "2026-12-25T09:12:43Z"
+ "updated": "2026-12-25T09:17:08Z"
 }
