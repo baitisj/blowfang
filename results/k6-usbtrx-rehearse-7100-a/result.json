@@ -1,0 +1,12 @@
+{
+ "id": "k6-usbtrx-rehearse-7100-a",
+ "status": "queued",
+ "queued": "2026-12-25T20:54:19Z",
+ "inbox": {
+  "branch": "claude/bench-jobs",
+  "commit": "9929f4e7f42254a2529d9062bd27d90f266adfcb",
+  "path": "jobs/k6-usbtrx-rehearse-7100-a"
+ },
+ "runner_commit": "0b0a825cb2d8be7b3ee5d3693c6c6204588e788f",
+ "updated": "2026-12-25T20:54:19Z"
+}
