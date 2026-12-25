@@ -114,3 +114,20 @@ def test_the_level_21_build_refuses_other_frequencies():
     for hz in (146_520_000, 50_200_000, 425_000_000):
         ret, said, regs, tx = go21(hz)
         assert ret == -2 and "log" not in tx, hz
+
+
+@need_clang
+def test_the_rewrite_build_holds_each_way_between_two_ids():
+    src = os.path.join(ROOT, "c", "k6", "mod", "fskrw.c")
+    tx = {}
+    ret, said, regs, writes = run(dict(START), src=src, code=build(src, [("FH_RW_MS", "20u")]),
+                                  level=20, tx=tx, rx_hz=440_850_000, count=400_000_000)
+    assert ret == 0, (ret, said)
+    names = [w.split()[2] for w in said if w.startswith("fh seg ")]
+    assert names[2:12] == ["once32", "rw32", "rw32q", "rw32m", "rw64", "alt1m", "alt1q", "alt1",
+                           "s5once", "s5rw32"], names
+    assert {r: regs[r] for r in START} == START
+    assert tx["log"][-1][0] == "tx_off"
+    on = [v for r, v, us in tx["w"] if r == 0x70 and v & 0x80 and not v & 0x3F00]
+    assert len(on) > 100                                    # rewritten, not just set
+    assert set(v & 0x7F for v in on) == {0, 32, 64}             # 0: the modem's start

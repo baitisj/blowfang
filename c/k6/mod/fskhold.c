@@ -22,6 +22,12 @@
    c/k6/mod/fskhold21.c (level 21: tx_hz) keys on FH_HZ instead (145.750 unless -D FH_HZ=N): 430-450 MHz or the 145.750 / 223.440
    test channels. The offset isn't the same on every band: the first USB test on 2 m (run
    k6-usbtrx-flash21-a) put the tones at about 0.48 of the 70 cm table's offsets.
+   c/k6/mod/fskrw.c (FH_RW) holds REG_70 in other ways instead of the staircase, FH_RW_MS each:
+   written once, rewritten with the same value about every 122 us (an fd_write and 20 us: the
+   player's 8 kHz),
+   every 250 us and every 1000 us, two gains alternating, and the bit clock dropped to 5 baud as
+   usbtx.h does. The first USB test (k6-usbtrx-flash21-a), whose player writes REG_70 at every
+   8 kHz sample, landed at about 0.48 of this table's offsets; these segments say why.
    Returns 0, -2 not on an allowed frequency, -3 tx_on refused, -4 a key.
    Put back: REG_58, 59, 5A-5D, 70, 71, 72 as found.
    SPDX-License-Identifier: MIT */
@@ -65,6 +71,10 @@
 #define CW_N 52                           /* AG7EW in units, first in bit 0, 1 = tone */
 #define OVER_MS 10000u
 #define NSEG 24
+#ifndef FH_RW_MS
+#define FH_RW_MS 300u
+#endif
+#define FH_SLOW5 ((uint16_t)((5u * 258111ul + 12500ul) / 25000ul))
 
 static const uint32_t CW_UNITS[2] = {0x5771771Du, 0x0001DD11u};
 
@@ -122,6 +132,46 @@ static void fsk_start(fh_t *f) {
   for (i = 0; i < FH_WORDS; i++) api->fd_write(0x5F, 0xFFFFu);
   api->fd_write(0x59, FH_59 | 0x0800u);   /* send: ones at FH_BAUD outlast the over */
 }
+
+#ifdef FH_RW
+/* REG_70 = 0x80 | ga for FH_RW_MS, rewritten every us (0: once, 1: about every 122 us), alternating
+   with gb */
+static int rw_hold(fh_t *f, uint32_t ga, uint32_t gb, uint32_t us) {
+  const k6_api_t *api = f->api;
+  uint32_t n = 0, v = ga;
+  if (f->rc) return f->rc;
+  f->next += FH_RW_MS;
+  api->fd_write(0x70, (uint16_t)(0x80u | ga));
+  while ((int32_t)(api->ms() - f->next) < 0) {
+    if ((++n & 63u) == 0 && api->key_poll()) return f->rc = -4;
+    if (!us) {
+      api->delay_us(500);
+      continue;
+    }
+    api->delay_us(us > 125u ? us - 102u : 20u);   /* 1: one write each ~122 us, the player's 8 kHz */
+    v = v == ga ? gb : ga;
+    api->fd_write(0x70, (uint16_t)(0x80u | v));
+  }
+  return 0;
+}
+
+#define RW_N 10
+static const uint8_t RW_A[RW_N] = {32, 32, 32, 32, 64, 32, 32, 32, 32, 32};
+static const uint8_t RW_B[RW_N] = {32, 32, 32, 32, 64, 64, 64, 64, 32, 32};
+static const uint16_t RW_US[RW_N] = {0, 1, 250, 1000, 1, 1000, 250, 1, 0, 1};
+static const char RW_NAME[RW_N][8] = {
+  "once32",
+  "rw32",
+  "rw32q",
+  "rw32m",
+  "rw64",
+  "alt1m",
+  "alt1q",
+  "alt1",
+  "s5once",
+  "s5rw32",
+};
+#endif
 
 static void fsk_stop(const k6_api_t *api) {
   api->fd_write(0x59, FH_59);
@@ -208,6 +258,13 @@ int k6_main(const k6_api_t *api) {
       seg(&f, 201);
       fsk_start(&f);
       if (!wait_ms(&f, FH_LEAD_MS)) {
+#ifdef FH_RW
+        for (g = 0; g < RW_N && !f.rc; g++) {
+          if (g == 8u) api->fd_write(0x72, FH_SLOW5);
+          seg(&f, (uint8_t)(210u + g));
+          rw_hold(&f, RW_A[g], RW_B[g], RW_US[g]);
+        }
+#else
         for (g = 0; !f.rc; g += FH_STEP) {
           if (g > 127u) g = 127u;
           seg(&f, (uint8_t)g);
@@ -221,6 +278,7 @@ int k6_main(const k6_api_t *api) {
           api->fd_write(0x59, FH_59 | 0x0800u | FH_INV);
           wait_ms(&f, FH_HOLD_MS);
         }
+#endif
       }
       fsk_stop(api);
       if (!f.rc) {
@@ -241,6 +299,10 @@ int k6_main(const k6_api_t *api) {
   api->say(ln);
   for (i = 0; i < f.n; i++) {
     p = put(ln, "fh seg ");
+#ifdef FH_RW
+    if (f.seg_g[i] >= 210) p = put(p, RW_NAME[f.seg_g[i] - 210]);
+    else
+#endif
     if (f.seg_g[i] >= 200) p = put(p, names[f.seg_g[i] - 200]);
     else p = dec(put(p, "g"), f.seg_g[i]);
     dec(put(p, " t="), f.seg_ms[i]);
