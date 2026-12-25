@@ -1,0 +1,60 @@
+[
+ {
+  "name": "near.cf32.json",
+  "bytes": 148,
+  "sha256": "b7e3fda77cb6e7d41e64e2cdf4187eab70e1f58048d6a101be5ecbf573f4d7fa",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-dry2m-a/near.cf32.json"
+ },
+ {
+  "name": "one.cf32.json",
+  "bytes": 149,
+  "sha256": "98077e87bb151bd1d35fa39cf22bf0ecb7a2446e1e8f47f23682989b0ade992c",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-dry2m-a/one.cf32.json"
+ },
+ {
+  "name": "k6mod.log",
+  "bytes": 944,
+  "sha256": "9c98c5eab8919175e5412daf8f040e011c526bbcefca0aa3922bac96cb37cea6",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-dry2m-a/k6mod.log"
+ },
+ {
+  "name": "mod.run.out",
+  "bytes": 1036,
+  "sha256": "0617a7be78df45ba5e42b46c3b27c1fb66d0fcf60acfff81eb408f66626356c7",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-dry2m-a/mod.run.out"
+ },
+ {
+  "name": "near_slice.json",
+  "bytes": 201773,
+  "sha256": "84a1a6cc73d68272557a34090bcd6b92b80ba8d541df255aab359e58be397248",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-dry2m-a/near_slice.json"
+ },
+ {
+  "name": "one_slice.json",
+  "bytes": 202840,
+  "sha256": "c9b361be181c9b8d1bfaea118d565e115a2311e7dbfe1c1414d1e1102ce42cff",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-dry2m-a/one_slice.json"
+ },
+ {
+  "name": "near.cf32",
+  "bytes": 38400000,
+  "sha256": "dab8def2e137dc599839e7833cc0fe6c59ba74f7d523dab381682e0e2c993d5f",
+  "returned": false,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-dry2m-a/near.cf32",
+  "kept": "not text (audio, IQ, images and dumps stay on hamlet)"
+ },
+ {
+  "name": "one.cf32",
+  "bytes": 38400000,
+  "sha256": "19f4a782b7531be485896924ef855b903eb0ffe84018a414a0e09ff056316ccd",
+  "returned": false,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-dry2m-a/one.cf32",
+  "kept": "not text (audio, IQ, images and dumps stay on hamlet)"
+ }
+]

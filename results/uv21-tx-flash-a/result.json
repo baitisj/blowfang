@@ -1,0 +1,23 @@
+{
+ "id": "uv21-tx-flash-a",
+ "status": "queued",
+ "queued": "2026-12-25T09:07:25Z",
+ "inbox": {
+  "branch": "claude/bench-jobs",
+  "commit": "f5c60c21d61d6339ee103eb293bb14ae1eaff80b",
+  "path": "jobs/uv21-tx-flash-a",
+  "ci": [
+   {
+    "artifact": 17835590309,
+    "name": "uv21-base",
+    "digest": "sha256:24f55e6e86bc368687e7e7641b100769c7ec6b96c5880ed657706dfeffee40bb",
+    "run": 51750735646,
+    "workflow": ".github/workflows/uv21.yml",
+    "branch": "claude/project-thread-1lz912",
+    "commit": "b78cab5ace54fa7ca308f0a2e5cc42db437ccd4e"
+   }
+  ]
+ },
+ "runner_commit": "3eb9d33fad0825cd73ac8d4f7fbe4417b8f53642",
+ "updated": "2026-12-25T09:07:25Z"
+}

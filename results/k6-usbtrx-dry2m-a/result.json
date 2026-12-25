@@ -1,12 +1,83 @@
 {
  "id": "k6-usbtrx-dry2m-a",
- "status": "running",
- "since": "2026-12-25T09:05:49Z",
+ "who": "usbvfo",
+ "started": "2026-12-25T09:05:57Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mod.run",
+   "started": "2026-12-25T09:05:57Z",
+   "ended": "2026-12-25T09:05:59Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "pluto",
+   "started": "2026-12-25T09:05:59Z",
+   "ended": "2026-12-25T09:06:37Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "wait",
+   "started": "2026-12-25T09:06:37Z",
+   "ended": "2026-12-25T09:06:37Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "decode",
+   "started": "2026-12-25T09:06:37Z",
+   "ended": "2026-12-25T09:06:40Z",
+   "rc": 0
+  },
+  {
+   "n": 5,
+   "do": "mod.run",
+   "started": "2026-12-25T09:06:40Z",
+   "ended": "2026-12-25T09:06:42Z",
+   "rc": 0
+  },
+  {
+   "n": 6,
+   "do": "pluto",
+   "started": "2026-12-25T09:06:42Z",
+   "ended": "2026-12-25T09:07:19Z",
+   "rc": 0
+  },
+  {
+   "n": 7,
+   "do": "wait",
+   "started": "2026-12-25T09:07:19Z",
+   "ended": "2026-12-25T09:07:19Z",
+   "rc": 0
+  },
+  {
+   "n": 8,
+   "do": "decode",
+   "started": "2026-12-25T09:07:19Z",
+   "ended": "2026-12-25T09:07:21Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-3eb9d33fad08",
+ "head": "3eb9d33fad0825cd73ac8d4f7fbe4417b8f53642",
+ "sources": "/home/baitisj/blowfang-work/worktrees/src-ff8f6ba6576b",
+ "sources_head": "ff8f6ba6576bb7b9cce46b3ca239185689cf553f",
+ "ended": "2026-12-25T09:07:21Z",
+ "battery": {
+  "k6": {
+   "state": "CHARGER",
+   "why": "8570 mV: on the charger or just off it",
+   "mv": 8570
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "9ef7c0f0e91209ebb4fd79868e66257e28aa8d0c",
   "path": "jobs/k6-usbtrx-dry2m-a"
  },
  "runner_commit": "3eb9d33fad0825cd73ac8d4f7fbe4417b8f53642",
- "updated": "2026-12-25T09:05:49Z"
+ "updated": "2026-12-25T09:07:25Z"
 }
