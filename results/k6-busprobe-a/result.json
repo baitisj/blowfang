@@ -1,0 +1,12 @@
+{
+ "id": "k6-busprobe-a",
+ "status": "queued",
+ "queued": "2026-12-25T04:04:04Z",
+ "inbox": {
+  "branch": "claude/bench-jobs",
+  "commit": "945d8c88a1a68f7d1fbe8523d55c4d616c8b610f",
+  "path": "jobs/k6-busprobe-a"
+ },
+ "runner_commit": "73dd8f1d385d976539afc559bb2dd71ffff4bfe7",
+ "updated": "2026-12-25T04:04:04Z"
+}
