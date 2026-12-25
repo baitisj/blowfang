@@ -1,0 +1,49 @@
+{
+ "id": "k6-micgp0-tones-f",
+ "who": "micgp0",
+ "freq_mhz": "440.850",
+ "minutes": 90,
+ "sources_commit": "099fac5708cb35b56769a6b272c30683ff25caca",
+ "steps": [
+  {
+   "do": "mod.run",
+   "radio": "k6",
+   "args": [
+    "micgp0",
+    "MG_KEYGO=1",
+    "KEY_WAIT_MS=2700000"
+   ],
+   "seconds": 600,
+   "background": true
+  },
+  {
+   "do": "arm",
+   "file": "k6mod.log",
+   "until": "ready",
+   "ready_s": 180
+  },
+  {
+   "do": "wait",
+   "file": "k6mod.log",
+   "pattern": "micgp0 done",
+   "seconds": 590,
+   "continue_on_error": true
+  },
+  {
+   "do": "logger",
+   "seconds": 3600,
+   "file": "k6.log"
+  },
+  {
+   "do": "wait",
+   "file": "k6.log",
+   "pattern": "micgp0 done",
+   "seconds": 3590,
+   "continue_on_error": true
+  },
+  {
+   "do": "wait",
+   "seconds": 5
+  }
+ ]
+}
