@@ -10,15 +10,15 @@
   "since": "2026-12-25T20:06:54Z"
  },
  "waiting": [],
- "last_poll": "2026-12-25T20:06:47Z",
+ "last_poll": "2026-12-25T20:08:57Z",
  "error": null,
  "update": null,
  "battery": {
   "k6": {
-   "utc": "2026-12-25T20:03:38Z",
+   "utc": "2026-12-25T20:07:21Z",
    "state": "UNKNOWN",
    "why": "no line from the radio",
-   "seen": "2026-12-25T20:03:38Z"
+   "seen": "2026-12-25T20:07:21Z"
   },
   "uv21": {
    "utc": "2026-12-25T19:54:01Z",
@@ -67,5 +67,5 @@
   "since": null
  },
  "k6_resident": null,
- "updated": "2026-12-25T20:06:54Z"
+ "updated": "2026-12-25T20:08:57Z"
 }

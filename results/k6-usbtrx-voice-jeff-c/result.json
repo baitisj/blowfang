@@ -7,6 +7,11 @@
   "commit": "f031b8033583f8a63e9defb9974d70ae63d72a97",
   "path": "jobs/k6-usbtrx-voice-jeff-c"
  },
+ "arm": {
+  "phase": "arming",
+  "file": "k6mod.log",
+  "since": "2026-12-25T20:08:53Z"
+ },
  "runner_commit": "17c5a528c75c661b5f3757920dd027c62bf947d8",
- "updated": "2026-12-25T20:06:54Z"
+ "updated": "2026-12-25T20:08:57Z"
 }
