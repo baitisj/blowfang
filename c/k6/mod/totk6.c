@@ -16,6 +16,9 @@
 #define K6_MODULE_LEVEL 10
 #include "../k6_mod.h"
 
+#ifndef TK_DELAY_MS
+#define TK_DELAY_MS 0u                    /* an unkeyed wait first (the Pluto's capture starting) */
+#endif
 #define TK_LONG_MS 20000u
 #define TK_ASK_MS 6000u
 #define TK_END_MS 9000u
@@ -76,6 +79,7 @@ int k6_main(const k6_api_t *api) {
   char ln[64], *p;
   int rc = 0;
   if (hz < 430000000u || hz > 450000000u) return -2;
+  api->delay_us(TK_DELAY_MS * 1000u);
   tot = api->setting(KM_SET_TOT, -1, 0);
   if (tot < 0) return -3;
   api->setting(KM_SET_TOT, 1, 0);
