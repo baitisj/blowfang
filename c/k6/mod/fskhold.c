@@ -18,6 +18,7 @@
      K6 MOD say fh start hz=440850000 r58=xxxx r59=xxxx r70=xxxx r72=xxxx
      K6 MOD say fh seg NAME t=MS                        each segment's start, ms from the first ID
      K6 MOD say fh end rc=0
+   -D FH_DELAY_MS=N waits N ms unkeyed first (the Pluto's capture starting).
    Returns 0, -2 not on an allowed frequency, -3 tx_on refused, -4 a key.
    Put back: REG_58, 59, 5A-5D, 70, 71, 72 as found.
    SPDX-License-Identifier: MIT */
@@ -26,6 +27,9 @@
 
 #ifndef FH_STEP
 #define FH_STEP 8u
+#endif
+#ifndef FH_DELAY_MS
+#define FH_DELAY_MS 0u                    /* unkeyed wait before the over (a recorder starting) */
 #endif
 #ifndef FH_HOLD_MS
 #define FH_HOLD_MS 150u
@@ -179,6 +183,8 @@ int k6_main(const k6_api_t *api) {
   f.api = api;
   f.rc = 0;
   f.n = 0;
+  f.next = api->ms();
+  if (FH_DELAY_MS && wait_ms(&f, FH_DELAY_MS)) return f.rc;
   if (api->tx_on(OVER_MS)) return -3;
   f.t0 = f.next = api->ms();
   if (!cw_id(&f)) {
