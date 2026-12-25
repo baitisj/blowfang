@@ -1,0 +1,91 @@
+{
+ "id": "k6-fskhold-2m-a",
+ "who": "usbvfo",
+ "freq_mhz": "bench",
+ "minutes": 20,
+ "sources_commit": "0a02a5b806de4a4426d4b4c07828138f8ab86ef0",
+ "steps": [
+  {
+   "do": "mod.run",
+   "radio": "k6",
+   "args": [
+    "fskhold21",
+    "FH_HZ=145750000",
+    "FH_DELAY_MS=6000"
+   ],
+   "seconds": 60,
+   "background": true
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "rx",
+    "run:fh2.cf32",
+    "--hz",
+    "145748000",
+    "--seconds",
+    "25",
+    "--gain",
+    "10"
+   ],
+   "timeout": 580
+  },
+  {
+   "do": "wait",
+   "file": "k6mod.log",
+   "pattern": "fh end",
+   "seconds": 60,
+   "continue_on_error": true
+  },
+  {
+   "do": "decode",
+   "args": [
+    "carrier",
+    "run:fh2.cf32",
+    "run:fh2_carrier.json"
+   ],
+   "timeout": 600
+  },
+  {
+   "do": "mod.run",
+   "radio": "k6",
+   "args": [
+    "fskhold21",
+    "FH_HZ=223440000",
+    "FH_DELAY_MS=6000"
+   ],
+   "seconds": 60,
+   "background": true
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "rx",
+    "run:fh125.cf32",
+    "--hz",
+    "223438000",
+    "--seconds",
+    "25",
+    "--gain",
+    "10"
+   ],
+   "timeout": 580
+  },
+  {
+   "do": "wait",
+   "file": "k6mod.log",
+   "pattern": "fh end",
+   "seconds": 60,
+   "continue_on_error": true
+  },
+  {
+   "do": "decode",
+   "args": [
+    "carrier",
+    "run:fh125.cf32",
+    "run:fh125_carrier.json"
+   ],
+   "timeout": 600
+  }
+ ]
+}
