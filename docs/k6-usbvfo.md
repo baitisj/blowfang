@@ -280,4 +280,17 @@ All at low power with AG7EW first and last, the Pluto recording, read from the r
 9. Every frequency came out about 0.7 ppm high against the Pluto (310 Hz on 70 cm, about 100 Hz on
    2 m), the held steps exactly as measured. Which of the two is off is not known.
 
-Next: the far two-tone's wander with REG_36 held (`-D UV_TX_FIXED_WORD`), then a voice test.
+10. With REG_36 held (`-D UV_TX_FIXED_WORD`, k6-usbtrx-phase-a) the far two-tone is the same (0.1
+    dB, the same wander) and the near one 6.2 dB, a phase-only two-tone's 6.3: the wander is in the
+    phase path's own output on this pattern, not the power loop. Not found yet; the near two-tone
+    and single tones don't show it.
+
+### The voice take
+
+`-D UV_ARM=S` builds USB TRX armed (`c/common/arm.h`, cable in): STARTING for `UV_ARM_AFTER_MS`,
+then `USB VOICE / ARMED / PRESS HOLD * 3S, KEY` for up to S seconds. Any key is the go; line 5
+then says `PULL CABLE,PTT TALK` until the first over. A job runs it with `mod.run` for 20 s, a
+cable logger appending to `k6mod.log`, then `arm` until the go, and the Pluto records 120 s
+decoded by `usbwav`, whose WAV stays on hamlet. `UV_ARM_DTMF=1` makes DTMF 1 a go too, for a
+hands-free rehearsal (k6-usbtrx-voice-rehearse-a: armed, Pluto's DTMF go 5 s later, the over
+recorded). An over is cut at 63 s (the base's transmit timeout).
