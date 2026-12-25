@@ -1,0 +1,13 @@
+2026-12-25T06:42:24Z job k6-ladder-b by usbvfo, checkout /home/baitisj/blowfang-work/worktrees/inbox-f76d23c8ae8b at f76d23c8ae8bcdee9d14df587500bf1c5357eef8, module sources /home/baitisj/blowfang-work/worktrees/src-560282b3fcc6 at 560282b3fcc63d9a7d09cb6580d4c01643ede83c
+2026-12-25T06:42:24Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-f76d23c8ae8b/tools/k6_install.py --port /dev/ttyUSB2 --key-file /home/baitisj/.config/sotto/k6-mod.key run /home/baitisj/blowfang-work/worktrees/src-560282b3fcc6/c/k6/mod/usbtrx.c -D UV_HOME_HZ=440850600 -D UV_TX_TEST=6000 -D UV_TX_LADDER=2 -D UV_RUN_MS=30000 --log /home/baitisj/blowfang-work/runs/queue/k6-ladder-b/k6mod.log --seconds 60
+2026-12-25T06:42:26Z step 1 (mod.run) rc=0
+2026-12-25T06:42:26Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-f76d23c8ae8b/tools/pluto_bench.py --as usbvfo rx /home/baitisj/blowfang-work/runs/queue/k6-ladder-b/lad.cf32 --hz 440845000 --seconds 28 --gain 10
+/home/baitisj/blowfang-work/runs/queue/k6-ladder-b/lad.cf32: 28.0 s on 440845000 Hz at 240000 complex64 (/home/baitisj/blowfang-work/runs/queue/k6-ladder-b/lad.cf32), floor -88.5 dBFS, signal on 20%, kept up
+2026-12-25T06:43:18Z step 2 (pluto) rc=0
+2026-12-25T06:43:18Z seen /usbvfo tx end|TX:/ in /home/baitisj/blowfang-work/runs/queue/k6-ladder-b/k6mod.log
+2026-12-25T06:43:18Z step 3 (wait) rc=0
+2026-12-25T06:43:18Z $ /usr/bin/python3 tools/bench_carrier.py /home/baitisj/blowfang-work/runs/queue/k6-ladder-b/lad.cf32 /home/baitisj/blowfang-work/runs/queue/k6-ladder-b/lad_carrier.json
+lad.cf32: 28.0 s, carrier +6380.6 Hz from 440845000, up 5.9 s, floor -85.6 dBFS, 587 trace points, 138 windows
+carrier places: +6088.3 .. +6457.2 Hz, level -35.6 dBFS at most
+2026-12-25T06:43:20Z step 4 (decode) rc=0
+2026-12-25T06:43:20Z job k6-ladder-b done

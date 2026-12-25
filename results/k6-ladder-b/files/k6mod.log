@@ -1,0 +1,10 @@
+06:42:25Z K6 CABLE run
+06:42:25Z K6 MOD run serial=1798180945 code=7846 B at 0x20001094 stack=2868 B scratch=8816 B
+06:42:25Z K6 MOD say usbvfo 440.85060 USB
+06:42:31Z K6 MOD say usbvfo tx 440.85060 test
+06:42:31Z K6 MOD tx hz=440850000
+06:42:31Z K6 MOD tx on hz=440850000 max=63000 ms
+06:42:42Z K6 MOD tx off
+06:42:42Z K6 MOD say usbvfo tx end
+06:42:55Z K6 MOD say end
+06:42:55Z K6 MOD ret=0 (0x0) in 30033 ms stack_free=412 B
