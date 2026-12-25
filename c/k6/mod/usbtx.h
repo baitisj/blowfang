@@ -1,44 +1,43 @@
 /* usbtx.h: the USB VFO's transmit half (c/k6/mod/usbtrx.c builds c/k6/mod/usbvfo.c with it, API
-   level 21; docs/k6-usbvfo.md). Polar SSB, as the Mini sends it from its headset
-   (radios/uv5rmini/mod/ssblive_core.h, which this includes with the K6's own tables):
+   level 21; docs/k6-usbvfo.md). Polar SSB, Tyler F. Carr's way (flux_radio PR 46 and after, MIT:
+   his c/k6/mod/ssb_live_dsp.h, unchanged, on his tables for our chip, the FD6818 0x4819):
 
-   - the carrier sits UV_TX_DIAL_HZ (600 Hz) under the dial (tx_hz), so the voice goes out
-     300-2700 Hz over the dial, where the receive half hears it;
-   - the FSK modem holds one bit, and REG_70's tone-2 gain sets how far over the carrier it is.
-     The table below is our K6's, measured on 440.850 (fskhold.c, run k6-fskhold-b, 2026-12-25):
-     628 Hz at gain 0, then 19.5, 39.2 and 78.3 Hz a gain step over 0-32, 32-64 and 64-96 (the
-     same doubling shape as the Mini's BK4829, 0.904 of its size), each hold steady to 3 Hz p-p;
-   - the mic's 8 kHz samples, 64 at a time, go through ssblive_core.h's sl_block (FFT band-pass
-     and Hilbert transform, the phase tracked write by write through the table, the envelope
-     through the driver-gain ladder a write in 8, 1.75 ms ahead of the phase), and come out as
-     pairs for the base's player (level 21's ssb(): TIM15's mic interrupt writes REG_70 then
-     REG_36 every sample, each word checked against the radio's low power);
-   - The envelope is the K6's own (UV_ENV, measured on air): REG_36 words that move the APC target
-     (the high byte) and the driver code together, each cut to the radio's own low power word read
-     after tx_on (APC no higher, fields no higher), so no pair the player checks can fail.
+   - the carrier sits UV_TX_DIAL_HZ (1200 Hz) under the dial (tx_hz), so the voice goes out
+     300-2800 Hz over the dial, where the receive half hears it;
+   - the FSK modem holds one bit, and REG_70's tone-2 gain sets how far over the carrier it is:
+     628 Hz at gain 0 to 5014 at 96 on our K6 (fskhold.c, run k6-fskhold-b, 2026-12-25; the steps
+     in c/k6/mod/usbtx_tables.h, tools/k6_usbtx_tables.py);
+   - the mic's 8 kHz samples, two a 250 us slot, go through his live DSP: a complex band-pass,
+     the phase tracked slot by slot through the gain table (with each driver code's own phase
+     shift), the level through a peak-riding gain control to his PA-loop planner, which sends an
+     APC target (REG_36's high byte, no higher than SL_APC_MAX, 88, where the 0x4819's power loop
+     is steady) smoothed with 2 ms of lookahead and its loop's lag undone, and the driver code the
+     modelled gate bias needs. REG_36 goes out SL_LATE slots (2 ms) after the phase it belongs to,
+     as REG_70 takes about 1.86 ms longer to reach the air;
+   - each slot is two pairs for the base's player (level 21's ssb(): TIM15's mic interrupt writes
+     REG_70 then REG_36 every sample, each word checked against the radio's low power), every
+     REG_36 word cut to the radio's own low power word read after tx_on, so no pair can fail;
    - At the end of each over AG7EW in CW, a UV_CW_HZ tone (gain held) keyed by the envelope:
-     PACTL on at the top ladder code, off between.
+     PACTL on at the voice's loudest, off between.
 
    The over ends when PTT is let go (UV_PTT_MS up), a key is pressed, UV_TX_MAX_MS passes, or the
    player stops on a bad word. -D UV_TX_TEST=MS (a bench build): MS ms after the start it keys
    by itself for MS ms with a test tone (UV_TX_TEST_HZ, 1000 Hz, at full scale; with
    UV_TX_TEST_HZ2 a second tone, each at half scale) in place of the mic, so a bench run needs no
    hands and no sound (the cable may stay in). One tone is the clean check (where it lands, the
-   lower sideband's image); two tones a beat faster than the envelope's ~250 Hz smoothing (and
-   the PA's own APC loop, ~4 ms on the 0x4819: Tyler's model) come out unequal, by design.
+   lower sideband's image); two tones check the envelope through the PA's own loop.
    SPDX-License-Identifier: MIT */
 #ifndef K6_USBTX_H
 #define K6_USBTX_H
 
 #ifndef UV_TX_DIAL_HZ
-#define UV_TX_DIAL_HZ 600u
+#define UV_TX_DIAL_HZ 1200u      /* Tyler's: the phase reaches 580 Hz under the dial, 3800 over */
 #endif
 #ifndef UV_TX_MAX_MS
 #define UV_TX_MAX_MS 60000u
 #endif
 #define UV_TX_RING 256u          /* pairs: 32 ms of the player's 8 kHz */
 #define UV_MIC_RING 256u
-#define UV_TX_DRIVE 16u          /* sl_init's drive: peaks clipped by 6 dB, as the Mini's default */
 #define UV_CW_UNIT 320u          /* samples a Morse unit: 40 ms, 30 wpm */
 #define UV_CW_N 52               /* AG7EW in units, first in bit 0, 1 = tone */
 #ifndef UV_TX_TEST_HZ
@@ -46,6 +45,9 @@
 #endif
 #ifndef UV_TX_TEST_HZ2
 #define UV_TX_TEST_HZ2 0u
+#endif
+#ifndef UV_TX_TEST_MIC
+#define UV_TX_TEST_MIC 0         /* 1: the bench build's over takes the mic, not the test tone */
 #endif
 #define UV_STOPPED(t) ((t)->ring.bad == 2u ? "TX: CUT (TIMEOUT)" : "TX: PLAYER STOPPED")
 #define UV_PH(hz) ((uint32_t)(((uint64_t)(hz) << 32) / 8000u))   /* a sample's turn, 2^32 a turn */
@@ -73,115 +75,65 @@ int __aeabi_idiv(int n, int d) {
   return (n < 0) != (d < 0) ? -(int)q : (int)q;
 }
 
-#define SL_TABLES_GIVEN
-/* our K6 (fskhold.c, k6-fskhold-b): gain 0, 4, 8 ... 96 -> Hz x 10 over the plain carrier (the
-   multiples of 8 measured, the fours between them on the straight line each segment is) */
-static const uint16_t SL_HZ10[25] = {
-    6280,
-    7064,
-    7847,
-    8638,
-    9429,
-    10196,
-    10963,
-    11747,
-    12530,
-    14092,
-    15654,
-    17227,
-    18800,
-    20363,
-    21925,
-    23499,
-    25072,
-    28196,
-    31319,
-    34456,
-    37593,
-    40729,
-    43865,
-    47002,
-    50139,
+/* Tyler F. Carr's live SSB (c/k6/mod/ssb_live_dsp.h, from flux_radio) on his 0x4819 tables with
+   our K6's held-FSK steps (c/k6/mod/usbtx_tables.h, tools/k6_usbtx_tables.py) */
+#include "usbtx_tables.h"
+#include "ssb_live_dsp.h"
+
+/* sin over a quarter turn in 32 steps, Q15 */
+static const int16_t UV_SIN[33] = {
+    0,
+    1608,
+    3212,
+    4808,
+    6393,
+    7962,
+    9512,
+    11039,
+    12539,
+    14010,
+    15446,
+    16846,
+    18204,
+    19519,
+    20787,
+    22005,
+    23170,
+    24279,
+    25329,
+    26319,
+    27245,
+    28105,
+    28898,
+    29621,
+    30273,
+    30852,
+    31356,
+    31785,
+    32137,
+    32412,
+    32609,
+    32728,
+    32767,
 };
-/* The K6's own envelope (k6-ladder-b and k6-ladder-d, 2026-12-25, 440.850 at low power, the
-   Pluto's carrier level against the loudest): REG_36 words, loudest first. The driver codes alone
-   (the Mini's ladder) span only the top 5 dB here, because the APC loop holds the carrier level
-   above about 0xC3. The APC target (the high byte) moves it from 0 dB at the low word's own down
-   to about -10 dB at 70 and gone under 60, and together the two reach about -25 dB.
-   docs/k6-usbvfo.md has the measurements. Each word is cut to the radio's low word (uv_word). */
-#define UV_ENV_N 20u
-static const uint16_t UV_ENV[UV_ENV_N] = {
-    0xAAD6,   /*    0.0 dB */
-    0x96D6,   /*   -0.6 dB */
-    0x8CD6,   /*   -1.1 dB */
-    0x82D6,   /*   -1.7 dB */
-    0x78D6,   /*   -2.6 dB */
-    0x6ED6,   /*   -3.6 dB */
-    0xAAC3,   /*   -4.8 dB */
-    0x5AD6,   /*   -6.0 dB */
-    0x50D6,   /*   -7.3 dB */
-    0x46D6,   /*   -9.4 dB */
-    0xAAC2,   /*  -10.3 dB */
-    0x64C2,   /*  -12.0 dB */
-    0xAAC1,   /*  -12.9 dB */
-    0xAAC0,   /*  -13.7 dB */
-    0x50C3,   /*  -14.3 dB */
-    0x50C2,   /*  -19.5 dB */
-    0x46C3,   /*  -21.0 dB */
-    0x50C1,   /*  -22.8 dB */
-    0x50C0,   /*  -23.7 dB */
-    0x46C2,   /*  -24.8 dB */
-};
-/* in ssblive_core's form: the code is an index into UV_ENV, and under is the level (Q15 of the
-   peak) under which the next one is nearer, halfway between in dB */
-static const struct {
-  uint8_t code;
-  uint16_t under;
-} SL_LADDER[UV_ENV_N] = {
-    {0, 31656},
-    {1, 29713},
-    {2, 27890},
-    {3, 25583},
-    {4, 22932},
-    {5, 20205},
-    {6, 17597},
-    {7, 15239},
-    {8, 12530},
-    {9, 10543},
-    {10, 9077},
-    {11, 7815},
-    {12, 7087},
-    {13, 6538},
-    {14, 4682},
-    {15, 3184},
-    {16, 2633},
-    {17, 2254},
-    {18, 2009},
-    {19, 0},
-};
-#define SL_FFT(x) sl_fft_sw(x)
-#define SL_YIELD() \
-  do {             \
-  } while (0)
-#define SL_SQRT_WIN 1           /* a sine window before the FFT too: no block-rate sidebands */
-#include "../../../radios/uv5rmini/mod/ssblive_core.h"
 
 static const uint32_t UV_CW_UNITS[2] = {0x5771771Du, 0x0001DD11u};
 
+#define UV_BLK 32u               /* mic samples a read: 16 slots, 4 ms */
+
 typedef struct {
-  sl_state sl;
+  sl_t sl;
   int16_t mic[UV_MIC_RING];
-  int16_t blk[SL_HOP];
-  uint8_t out[SL_HOP];
+  int16_t blk[UV_BLK];
   uint16_t keep[9];
   uint16_t apc, low;           /* REG_36's APC byte (<< 8) and the low word's low byte */
   uint32_t ph[2];              /* the test signal's two phases (2^32 a turn) */
   uint8_t gain, env;
-  uint16_t word;               /* the envelope's REG_36 word now (uv_block) */
+  uint16_t word;               /* REG_36 now */
   ssbtx_ring_t ring;           /* last: its UV_TX_RING words follow */
 } uv_tx_t;
 
-/* a ladder code cut to the low power word's fields (driver and PA gains, bit 6), PACTL kept */
+/* a driver code cut to the low power word's fields (driver and PA gains, bit 6), PACTL kept */
 static uint8_t uv_cut(uint8_t c, uint8_t low) {
   uint8_t d = c & 0x38u, g = c & 7u;
   if (d > (low & 0x38u)) d = low & 0x38u;
@@ -189,17 +141,17 @@ static uint8_t uv_cut(uint8_t c, uint8_t low) {
   return (uint8_t)((c & 0x80u) | (c & low & 0x40u) | d | g);
 }
 
-/* a UV_ENV word cut to the radio's own low word: APC no higher, fields per uv_cut */
+/* a REG_36 word cut to the radio's own low word: APC no higher, fields per uv_cut */
 static uint16_t uv_word(const uv_tx_t *t, uint16_t w) {
   uint32_t a = w & 0xFF00u;
   if (a > t->apc) a = t->apc;
   return (uint16_t)(a | uv_cut((uint8_t)w, (uint8_t)t->low));
 }
 
-/* sin(2 pi p / 2^32) x 2^14 from SL_SIN (Q15, a quarter turn in 32 steps) */
+/* sin(2 pi p / 2^32) x 2^14 */
 static int32_t uv_sin(uint32_t p) {
   uint32_t k = p >> 25;                 /* 128 steps a turn */
-  int32_t v = k < 32u ? SL_SIN[k] : k < 64u ? SL_SIN[64u - k] : k < 96u ? -SL_SIN[k - 64u] : -SL_SIN[128u - k];
+  int32_t v = k < 32u ? UV_SIN[k] : k < 64u ? UV_SIN[64u - k] : k < 96u ? -UV_SIN[k - 64u] : -UV_SIN[128u - k];
   return v >> 1;
 }
 
@@ -217,17 +169,18 @@ static int uv_push(const k6_api_t *api, uv_tx_t *t, uint32_t r70, uint32_t r36, 
   return r->bad ? -1 : 0;
 }
 
-/* one block of sl_block's 64 writes as 64 pairs: the envelope's slots hold the gain, the gain's
-   slots hold the envelope */
-static int uv_block(const k6_api_t *api, uv_tx_t *t) {
-  uint32_t i;
-  sl_block(&t->sl, t->blk, t->out);
-  for (i = 0; i < SL_HOP; i++) {
-    if (!(i & 7u)) t->word = uv_word(t, UV_ENV[t->out[i] < UV_ENV_N ? t->out[i] : UV_ENV_N - 1u]);
-    else t->gain = t->out[i];
-    if (uv_push(api, t, 0x80u | t->gain, t->word, 1)) return -1;
-  }
-  return 0;
+/* one slot (250 us) from two 8 kHz samples, as two of the player's pairs: the slot's gain in both,
+   REG_36 the last slot's in the first and this slot's in the second, half a slot after the gain
+   (Tyler's ssb_live.c writes it 0.44 of a slot after). His DSP wants 16 kHz: each sample twice. */
+static int uv_slot(const k6_api_t *api, uv_tx_t *t, int16_t a, int16_t b) {
+  int16_t in[4];
+  uint16_t next;
+  in[0] = in[1] = a;
+  in[2] = in[3] = b;
+  sl_step(&t->sl, in, &t->gain, &next);
+  if (uv_push(api, t, 0x80u | t->gain, t->word, 1)) return -1;
+  t->word = uv_word(t, next);
+  return uv_push(api, t, 0x80u | t->gain, t->word, 1);
 }
 
 /* the modem on, sending ones: preamble and sync at 1200 baud (about 33 ms), then the bit clock
@@ -256,21 +209,30 @@ static void uv_fsk_hold(const k6_api_t *api) {
 
 static const uint8_t UV_TX_REGS[9] = {0x58, 0x59, 0x5A, 0x5B, 0x5C, 0x5D, 0x70, 0x71, 0x72};
 
-/* the gain whose place is nearest UV_TX_DIAL_HZ + hz over the carrier */
-static uint8_t uv_gain_at(const uv_tx_t *t, uint32_t hz) {
-  return (uint8_t)sl_near(t->sl.inc, (int32_t)(hz * 33554u + (hz * 432u) / 1000u));   /* 2^28 / 8000 */
+/* the gain whose place is nearest hz over the dial (sl_adv: 65536 / 8000 a Hz, 33554 / 4096 here) */
+static uint8_t uv_gain_at(uint32_t hz) {
+  int32_t want = (int32_t)((hz * 33554u) >> 12), best = 0x7FFFFFFF;
+  uint32_t g, at = 0;
+  for (g = 0; g < SL_GAINS; g++) {
+    int32_t d = sl_adv[g] - want;
+    if (d < 0) d = -d;
+    if (d < best) best = d, at = g;
+  }
+  return (uint8_t)at;
 }
 
-/* AG7EW in CW: a UV_CW_HZ tone over the dial, keyed by the envelope (PACTL on at the top
-   ladder code, off between), with lead units of silence before it and 2 after; 0, or -1 once
+/* AG7EW in CW: a UV_CW_HZ tone over the dial, keyed by the envelope (PACTL on at the voice's
+   loudest, the APC target at SL_APC_MAX with the top driver code, off between), with lead units of silence before it and 2 after; 0, or -1 once
    the player stopped */
+#define UV_CW_ON(t) uv_word(t, (uint16_t)(SL_APC_MAX << 8 | 0xD7u))
 static int uv_cw(const k6_api_t *api, uv_tx_t *t, uint32_t lead) {
-  uint8_t g = uv_gain_at(t, UV_CW_HZ), on = uv_cut(0xD6u, (uint8_t)t->low), off = uv_cut(0x40u, (uint8_t)t->low);
+  uint8_t g = uv_gain_at(UV_CW_HZ);
+  uint16_t on = UV_CW_ON(t), off = (uint16_t)(t->apc | uv_cut(0x40u, (uint8_t)t->low));
   uint32_t i;
-  int r = uv_push(api, t, 0x80u | g, t->apc | off, lead * UV_CW_UNIT);
+  int r = uv_push(api, t, 0x80u | g, off, lead * UV_CW_UNIT);
   for (i = 0; i < UV_CW_N && !r; i++)
-    r = uv_push(api, t, 0x80u | g, t->apc | ((UV_CW_UNITS[i >> 5] >> (i & 31) & 1u) ? on : off), UV_CW_UNIT);
-  if (!r) r = uv_push(api, t, 0x80u | g, t->apc | off, 2u * UV_CW_UNIT);
+    r = uv_push(api, t, 0x80u | g, (UV_CW_UNITS[i >> 5] >> (i & 31) & 1u) ? on : off, UV_CW_UNIT);
+  if (!r) r = uv_push(api, t, 0x80u | g, off, 2u * UV_CW_UNIT);
   return r;
 }
 
@@ -387,10 +349,10 @@ static const char *uv_tx(const k6_api_t *api, uint32_t dial, int (*held)(void *)
     t->apc = w & 0xFF00u;
     t->low = w & 0x00FFu;
   }
-  sl_init(&t->sl, 0, UV_TX_DRIVE);
-  t->gain = uv_gain_at(t, 0);
+  sl_init(&t->sl);
+  t->gain = uv_gain_at(0);
   t->env = uv_cut(0x40u, (uint8_t)t->low);
-  t->word = (uint16_t)(t->apc | t->env);
+  t->word = uv_word(t, (uint16_t)(SL_REST_APC << 8 | sl_drv[SL_CODES - 1]));   /* the voice's quiet word */
   t->ph[0] = t->ph[1] = 0;
   api->fd_write(0x36, (uint16_t)(t->apc | t->env));   /* the PA at its least for the preamble */
   /* the modem first, then the mic: the mic open (its converter on) when the modem started
@@ -420,15 +382,15 @@ static const char *uv_tx(const k6_api_t *api, uint32_t dial, int (*held)(void *)
 #endif
       /* the voice */
       while (!why && (test ? !api->key_poll() : held(ctx)) && (int32_t)(api->ms() - t_end) < 0) {
-        int n = api->mic(KM_MIC_READ, t->blk + got, (int)(SL_HOP - got));
+        int n = api->mic(KM_MIC_READ, t->blk + got, (int)(UV_BLK - got));
         got += n > 0 ? (uint32_t)n : 0u;
-        if (got < SL_HOP) {
+        if (got < UV_BLK) {
           api->delay_us(500);
           continue;
         }
         got = 0;
-        if (test) {
-          for (i = 0; i < SL_HOP; i++) {
+        if (test && !UV_TX_TEST_MIC) {
+          for (i = 0; i < UV_BLK; i++) {
             int32_t v = uv_sin(t->ph[0]);
             if (UV_TX_TEST_HZ2) v += uv_sin(t->ph[1]);
             else v *= 2;
@@ -437,10 +399,8 @@ static const char *uv_tx(const k6_api_t *api, uint32_t dial, int (*held)(void *)
             t->ph[1] += UV_PH(UV_TX_TEST_HZ2);
           }
         }
-        if (uv_block(api, t)) {
-          why = UV_STOPPED(t);
-          break;
-        }
+        for (i = 0; i < UV_BLK && !why; i += 2)
+          if (uv_slot(api, t, t->blk[i], t->blk[i + 1])) why = UV_STOPPED(t);
       }
       /* AG7EW in CW at the end */
       if (!why) {

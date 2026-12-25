@@ -154,34 +154,45 @@ to 31 and 40 above.
 ### The transmit half
 
 `c/k6/mod/usbtrx.c` is `usbvfo.c` built with `usbtx.h` at level 21 (menu name USB TRX, about
-7.2 KB). On PTT, in USB only:
+7.3 KB). On PTT, in USB only:
 
 1. The pager's receiver settings back and a wide `tune`: the core keys in the bandwidth of the
    last tune (its `enter_tx` writes REG_43 from it), and narrow halves the transmitter's deviation,
    so every held-FSK offset (see "On the air" below).
-2. `tx_hz(dial - 600)`: the plain carrier sits 600 Hz under the dial, so the voice goes out 300-2700
-   Hz over it, where the receive half hears it.
+2. `tx_hz(dial - 1200)`: the plain carrier sits 1200 Hz under the dial (Tyler's choice), so the
+   voice goes out 300-2800 Hz over it, where the receive half hears it, and the phase can still
+   be pushed back to 580 Hz under the dial when the voice needs it.
 3. `tx_on`, REG_36 at its least for the modem's preamble, the FSK modem started at 1200 baud and
    its bit clock then slowed to 5 baud, so its 512 bits of ones outlast the over, then the mic.
-4. 64 mic samples at a time through `radios/uv5rmini/mod/ssblive_core.h`'s `sl_block`, with this
-   K6's table above. The Mini's live SSB core does the FFT band-pass and Hilbert transform, tracks
-   the phase write by write through the table, and puts the envelope through the driver-gain
-   ladder once every 8 writes, 1.75 ms ahead of the phase. The 64 writes become 64 pairs for the
-   player. REG_36's APC byte is the radio's own low-power word's, read after `tx_on`, and each
-   ladder code is cut to that word's fields, so no pair can fail the player's check. The core is
-   built with `SL_SQRT_WIN`: a sine window before the FFT as well as after (see below).
-5. On release, AG7EW in CW (a 700 Hz tone keyed by the envelope), the ring drained, everything closed
-   and put back, and the receiver set up again.
+4. Two mic samples a 250 µs slot through Tyler F. Carr's live SSB DSP (`c/k6/mod/ssb_live_dsp.h`,
+   from flux_radio, MIT, unchanged) on his tables for the Orange K6, whose chip (FD6818, 0x4819)
+   and low-power word (0xAAD7) are ours too, with this K6's held-FSK steps and our mic's levels
+   (`c/k6/mod/usbtx_tables.h`, made by `tools/k6_usbtx_tables.py`). A complex band-pass makes the
+   voice's analytic signal. Its phase is tracked slot by slot through the gain table, with each
+   driver code's own phase shift taken off. Its level goes through a peak-riding gain control to
+   his PA-loop planner: the APC target (REG_36's high byte, at most 88, where the 0x4819's power
+   loop is steady) is smoothed with 2 ms of lookahead and the loop's lag undone, and the driver
+   code is the one the modelled gate bias needs. REG_36 goes out 8 slots (2 ms) after the phase it
+   belongs to, since REG_70 takes about 1.86 ms longer to reach the air. His DSP runs at 16 kHz,
+   so each 8 kHz sample goes in twice. Each slot becomes two player pairs: the slot's gain in both,
+   REG_36 changing in the second, half a slot after the gain (his module writes it 0.44 of a slot
+   after). Every REG_36 word is cut to the radio's own low-power word read after `tx_on`, so no
+   pair can fail the player's check.
+5. On release, AG7EW in CW (a 700 Hz tone keyed by the envelope at the voice's loudest word,
+   APC 88), the ring drained, everything closed and put back, and the receiver set up again.
 
-Two things are still borrowed from the Mini. The ladder's levels are the Mini's: the K6's own need
-a REG_36 sweep on a level-21 base. The envelope smoothing (about 250 Hz) is the Mini's too, which
-suits a PA loop as slow as the 0x4819's (about 4 ms in Tyler's model).
+Until 2026-12-25 the voice went through the Mini's live SSB core (`radios/uv5rmini/mod/ssblive_core.h`)
+with an envelope table of this K6's own REG_36 words (APC target and driver code together, about
+25 dB, k6-ladder-b and -d). Two tones a beat apart came out the same with that table and the
+Mini's: the 0x4819's power loop low-passes REG_36 (about 4 ms in Tyler's model), so an envelope
+has to be planned through a model of that loop, which is what Tyler's DSP does. His SSB works on
+the Orange on 70 cm with its built-in mic. He has no 2 m curve for the 0x4819.
 
 A bench build (`-D UV_TX_TEST=MS`) keys by itself MS ms after the start, sends AG7EW, then sends a
 test tone (`UV_TX_TEST_HZ`, 1000 Hz) for MS ms in place of the mic, then AG7EW again. It needs no
 hands or sound, and the cable can stay in.
 
-`tests/test_k6_usbtrx.py` runs that build in the emulator. It keys 600 Hz under 144.200, every
+`tests/test_k6_usbtrx.py` runs that build in the emulator. It keys 1200 Hz under 144.200, every
 pair passes the gate at low power with no tick lost, AG7EW goes out first and last, and everything
 is put back. The pairs, turned back into a carrier with the table, put the tone at 1000 Hz over the
 dial, with the image more than 40 dB down. That model has no envelope and no radio, so the bench
