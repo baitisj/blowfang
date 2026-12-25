@@ -385,6 +385,8 @@ static void uv_hold_step(void *ctx, uint32_t k) {
   if (k == 3u) api->fd_write(0x73, s->r73);
   if (k == 4u) bk_rx_gain(api, 0, 0, s->r13, s->r7e);
   if (k == 5u) bk_rx_squelch(api, 0, 0, s->sq);
+  if (k == 6u) api->fd_write(0x71, 8260u);   /* fskhold's tone-1 word (its CW ID) */
+  if (k == 7u) api->fd_write(0x72, 516u);    /* fskhold's bit clock, 50 baud */
 }
 #endif
 

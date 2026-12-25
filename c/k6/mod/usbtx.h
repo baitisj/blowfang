@@ -246,7 +246,7 @@ static int uv_cw(const k6_api_t *api, uv_tx_t *t, uint32_t lead) {
    receiver's settings goes back to the pager's (uv_hold_step: REG_47, 3D, 73, the gains, the
    squelch) */
 #define UV_HOLD_N 2400u
-#define UV_HOLD_STEPS 6u
+#define UV_HOLD_STEPS 8u
 static void uv_hold_step(void *ctx, uint32_t k);   /* the receiver's registers back, one by one */
 #define UV_HOLD_SEGS 10u
 static const uint8_t UV_HOLD_G[UV_HOLD_SEGS] = {0, 8, 16, 32, 64, 96, 32, 16, 16, 32};
@@ -297,6 +297,12 @@ static const char *uv_tx(const k6_api_t *api, uint32_t dial, int (*held)(void *)
     t->ph[0] = t->ph[1] = 0;
     api->fd_write(0x36, (uint16_t)(t->apc | t->env));   /* the PA at its least for the preamble */
     uv_fsk_hold(api);
+#ifdef UV_TX_HOLD
+    api->fd_write(0x36, (uint16_t)(t->apc | uv_cut(0xD6u, (uint8_t)t->low)));
+    api->fd_write(0x70, 0x80u | 32u);    /* g32 before the player opens, 300 ms */
+    api->delay_us(300000u);
+    api->fd_write(0x36, (uint16_t)(t->apc | t->env));
+#endif
     if (api->ssb(KM_SSB_OPEN, &t->ring, UV_TX_RING)) {
       why = "TX: OUTSIDE THE GATE";
     } else {
