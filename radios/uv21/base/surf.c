@@ -182,12 +182,31 @@ static void wake(uint32_t hz, int dbm, int floor) {
 
 /* what a RAM module and the receiver reach (../mod/uv21_mod.h): SURF's own callbacks */
 static uint32_t rx_hz(void) { return home_hz; }
+/* a module's calls: each one checks the transmitter's time first (tx.c: it keys down when the
+   time is up), as on the K6. A write the gate refuses while keyed gives -1 */
 static int mod_fd_write(uint8_t reg, uint16_t v) {
+  tx_poll();
+  if (tx_keyed() && bk_tx_gate(reg & 0x7Fu, v) < 0) return -1;
   bk_write_reg(reg, v);
-  return 0;                               /* (the gate masks; nothing is refused) */
+  return 0;                               /* (not keyed the gate masks; nothing is refused) */
 }
-static const um_api_t um_api = {UM_ABI, UM_LEVEL, say, uptime_ticks, fd_read, mod_fd_write, delay,
-                                tune, rx_hz, ms, front_end};
+static void m_say(const char *line) { tx_poll(); say(line); }
+static uint32_t m_ticks(void) { tx_poll(); return uptime_ticks(); }
+static uint16_t m_fd_read(uint8_t reg) { tx_poll(); return fd_read(reg); }
+static void m_delay(uint32_t us) { tx_poll(); delay(us); }
+static void m_tune(uint32_t hz, int wide) { tx_off(); tune(hz, wide); }   /* tuning keys down */
+static uint32_t m_ms(void) { tx_poll(); return ms(); }
+static int m_front_end(int step) { tx_poll(); return front_end(step); }
+static int m_tx_on(uint32_t max_ms) { return tx_on(max_ms); }
+static int m_mic(int op, int16_t *buf, int n) {
+  tx_poll();
+  if (op == UM_MIC_OPEN) return tx_mic_open();
+  if (op == UM_MIC_READ) return tx_mic_read(buf, n);
+  if (op == UM_MIC_CLOSE) return tx_mic_close();
+  return -1;
+}
+static const um_api_t um_api = {UM_ABI, UM_LEVEL, m_say, m_ticks, m_fd_read, mod_fd_write, m_delay,
+                                m_tune, rx_hz, m_ms, m_front_end, m_tx_on, tx_off, tx_pa, m_mic};
 
 /* SURF until its poll asks to leave, then the module or the receiver that asked; SURF's last
    listening frequency (0 if it couldn't run) */

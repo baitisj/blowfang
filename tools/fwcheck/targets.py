@@ -98,12 +98,14 @@ TARGETS = {
                 },
             ],
             # the RF chip's bus: bytes go out only through the driver's two transactions, and a
-            # register write passes the receive-only gate first (c/common/bk4829.c)
+            # register write passes the gate first (c/common/bk4829.c built with BK_TX: tx.c's
+            # bk_tx_gate, bk_rx_only's word whenever the radio isn't keyed; its keyed rules are
+            # tests/test_uv21_tx.py's)
             "callers_only": {
                 "bk_write_bits": ["bk_read_reg", "bk_write_reg"],
             },
             "guarded": [
-                ("bk_write_reg", "bk_rx_only", "bk_write_bits"),
+                ("bk_write_reg", "bk_tx_gate", "bk_write_bits"),
             ],
             "arg_rules": [
                 {

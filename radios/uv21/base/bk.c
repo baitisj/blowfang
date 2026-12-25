@@ -159,7 +159,25 @@ void bk_xtal(uint32_t index) { xtal_index = index; }
 
 /* receive on hz: band switch, frequency word, bandwidth, receiver on. Narrow arms with REG_30 0,
    not BK_RX_ARM, as the Rust port did (its recorded streams hold the base to it) */
+static uint32_t tuned_hz;
+static int tuned_wide;
+
+uint32_t bk_tuned_hz(void) { return tuned_hz; }
+int bk_tuned_wide(void) { return tuned_wide; }
+
+/* the frequency word for hz, with the crystal correction (tx.c's key-up) */
+void bk_freq(uint32_t hz) { bk_rx_freq(0, 0, bk_rx_word(hz, xtal_index)); }
+
+/* both receive switches low, as the stock image keys up (tx.c) */
+void bk_rx_pins_off(void) {
+  if (rx_mode == 0) return;
+  gpio_set(RX_UHF, 0);
+  gpio_set(RX_VHF, 0);
+}
+
 void bk_tune(uint32_t hz, int wide) {
+  tuned_hz = hz;
+  tuned_wide = wide;
   rx_uhf = hz >= 300000000u;
   rx_path_pins();
   select_band();

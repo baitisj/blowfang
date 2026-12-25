@@ -76,7 +76,14 @@ Just before `boot done`, PF7 high.
   masks). Then REG_07 = 0x61CE, REG_33 = 0xFF00, REG_3F = 0. After the calibration reads, REG_33
   read and written with bit 13 cleared (GPIO5 an output, low; source: the bit's meaning).
 - The receive-only gate (ours, port 1, docs and this repository's tests): REG_30 with any of
-  0x00F0 set loses 0x000E; REG_36 always 0x0022; REG_33 never has 0x001C.
+  0x00F0 set loses 0x000E; REG_36 always 0x0022; REG_33 never has 0x001C. It holds whenever the
+  radio isn't keyed. From 2026-12-25 (Jeff: "Also let it transmit") a RAM module may key the
+  radio through um_api_t level 2 (`tx.c`, tests/test_uv21_tx.py): 430.010-449.990 MHz only, on
+  the frequency it tuned, at the factory's low-power PA byte (0xF080, capped at 150) with gain
+  0xD7, at most 15 s, GPIO2 (the UHF transmit switch) the only switch driven; while keyed a
+  module's writes to REG_00/30/33/36/37/38/39/40 are refused. The first key-up starts the
+  independent watchdog as a deadman (about 26 s), reloaded only by clock reads while not keyed.
+  The base itself never keys.
 
 ### Panel setup (measured)
 

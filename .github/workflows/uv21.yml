@@ -165,4 +165,5 @@ jobs:
             tests/test_uv21_sottorx.py \
             tests/test_uv21_srx_poll.py \
             tests/test_uv21_surf.py \
+            tests/test_uv21_tx.py \
             tests/test_soapyfang.py
