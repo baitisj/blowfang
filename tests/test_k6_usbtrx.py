@@ -244,3 +244,20 @@ def test_the_tables_are_what_the_tool_writes():
     adv = kt.adv()
     for g in range(97):
         assert abs(adv[g] * 2 * 4000 / 65536 - (gain_hz(g) - DIAL)) < 1.0, g
+
+
+def test_the_steadiness_probe_holds_each_word_then_writes_them_itself():
+    need_clang()
+    ret, said, regs, writes, tx = go(run_ms=16000, extra=[("UV_TX_LADDER", 4)])
+    assert ret == 0, (ret, said)
+    runs = []
+    for _, r70, r36 in tx["ssb"]:
+        if not runs or runs[-1][0] != (r70, r36):
+            runs.append([(r70, r36), 0])
+        runs[-1][1] += 1
+    held = [k for k, n in runs if n >= 3200]
+    assert held[:6] == [(0x80 | 32, 0xAAD6), (0x80 | 32, 0x58D7), (0x80 | 32, 0x41D6), (0x80 | 32, 0x37C8),
+                         (0x80, 0xAAD6), (0x80 | 96, 0xAAD6)], [(hex(a), hex(b)) for a, b in held]
+    on = [us for n, _, us in tx["log"] if n == "tx_on"][0]
+    own = [v for r, v, us in tx["w"] if r == 0x36 and us > on]
+    assert [0xAAD6, 0x58D7, 0x41D6] == [v for v in own if v in (0xAAD6, 0x58D7, 0x41D6)][-3:]

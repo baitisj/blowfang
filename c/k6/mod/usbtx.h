@@ -288,6 +288,28 @@ static int uv_hold(const k6_api_t *api, uv_tx_t *t, void *ctx) {
 #endif
 static int uv_ladder(const k6_api_t *api, uv_tx_t *t) {
   uint32_t c, i;
+#if UV_TX_LADDER == 4
+  /* -D UV_TX_LADDER=4: is the carrier steady at the planner's words? 400 ms each: through the
+     player, gain 32 with REG_36 at the low word's own APC (0xD6), 88 (0xD7, the voice's loudest),
+     65 (0xD6, a steady tone's) and 55 (0xC8, the quiet word), then gains 0 and 96 at the low
+     word's (where the held steps land); then the ring left dry and each of the first three words
+     written once by fd_write instead (the player writing nothing) */
+  static const uint16_t W4[4] = {0xFFD6u, 0x58D7u, 0x41D6u, 0x37C8u};
+  uint32_t k;
+  for (k = 0; k < 6u; k++) {
+    uint16_t w = uv_word(t, W4[k < 4u ? k : 0u]);
+    uint32_t g = k == 4u ? 0u : k == 5u ? 96u : 32u;
+    for (i = 0; i < UV_HOLD_N * 4u / 3u; i++)
+      if (uv_push(api, t, 0x80u | g, w, 1)) return -1;
+  }
+  while (t->ring.tail != t->ring.head && !t->ring.bad) api->delay_us(1000);
+  for (k = 0; k < 3u; k++) {
+    api->fd_write(0x70, 0x80u | 32u);
+    api->fd_write(0x36, uv_word(t, W4[k]));
+    api->delay_us(400000u);
+  }
+  return t->ring.bad ? -1 : 0;
+#endif
 #if UV_TX_LADDER == 3
   /* -D UV_TX_LADDER=3: both, 200 ms each: APC 60, 70, 80, 100, 130 and the low word's, each
      with driver codes 0xC0, 0xC1, 0xC2, 0xC3, 0xC5 and 0xD6, between two with PACTL off */
