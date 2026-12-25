@@ -206,3 +206,18 @@ def test_the_apc_ladder_probe_steps_the_apc_target_up_to_the_low_word():
     held = [k[1] for k, n in runs if n >= 2400 and k[0] == 0x80 | 32]
     assert [h >> 8 for h in held[1:-1]] == list(range(0, 161, 10)) + [0xAA], [hex(h) for h in held]
     assert all(mic_pa_ok(h, LOW) for h in held)
+
+
+def test_the_2d_ladder_probe_steps_apc_and_driver_codes():
+    need_clang()
+    ret, said, regs, writes, tx = go(run_ms=16000, extra=[("UV_TX_LADDER", 3)])
+    assert ret == 0, (ret, said)
+    runs = []
+    for _, r70, r36 in tx["ssb"]:
+        if not runs or runs[-1][0] != (r70, r36):
+            runs.append([(r70, r36), 0])
+        runs[-1][1] += 1
+    held = [k[1] for k, n in runs if n >= 1600 and k[0] == 0x80 | 32]
+    assert len(held) == 38 and held[0] == held[-1] == 0x0040, [hex(h) for h in held]
+    assert held[1] == 0x3CC0 and held[36] == 0xAAD6
+    assert all(mic_pa_ok(h, LOW) for h in held)
