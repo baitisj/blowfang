@@ -4,14 +4,12 @@
  "autoupdate": true,
  "paused": null,
  "ic7100_held": null,
- "running": null,
- "waiting": [
-  {
-   "id": "k6-usbtrx-ladder-jeff-c",
-   "who": "usbvfo",
-   "not_before": null
-  }
- ],
+ "running": {
+  "id": "k6-usbtrx-ladder-jeff-c",
+  "who": "usbvfo",
+  "since": "2026-12-25T21:54:35Z"
+ },
+ "waiting": [],
  "last_poll": "2026-12-25T21:54:33Z",
  "error": null,
  "update": null,
@@ -69,5 +67,5 @@
   "since": null
  },
  "k6_resident": null,
- "updated": "2026-12-25T21:54:33Z"
+ "updated": "2026-12-25T21:54:35Z"
 }
