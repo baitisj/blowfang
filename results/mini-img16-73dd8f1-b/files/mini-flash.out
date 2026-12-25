@@ -1,0 +1,101 @@
+21:20:53 image ok: /home/baitisj/blowfang-work/uv5rmini/images/trial5-73dd8f1.ufw 520704 bytes sha256 b9890824769e6e6c
+21:20:53 listening 2 s (sending nothing)
+21:20:55 ping 1
+21:20:55 PONG: application answered (update mode confirmed)
+21:20:55 pong: application is in update mode
+21:20:55 app read #1: 0x0+0x200
+21:20:58 app read #5: 0x3200+0x200
+21:21:00 app read #10: 0x7b220+0x200
+21:21:02 app read #14: 0x7ba20+0x200
+21:21:05 app read #18: 0x7c220+0x200
+21:21:07 app read #22: 0x7ca20+0x200
+21:21:10 app read #26: 0x7d220+0x200
+21:21:12 app read #30: 0x7da20+0x200
+21:21:14 app read #34: 0x7e220+0x200
+21:21:17 app read #38: 0x7ea20+0x200
+21:21:18 hand-over: app reset into the loader
+21:21:18 link now 38400 baud
+21:21:19 loader read #41: 0x0+0x200
+21:21:20 LENGTH 0x78000: the radio is erasing its firmware area
+21:21:21 loader read #52: 0x7aa00+0x200 / area 0x78000
+21:21:23 loader read #64: 0x79200+0x200 / area 0x78000
+21:21:25 loader read #76: 0x77a00+0x200 / area 0x78000
+21:21:27 loader read #88: 0x76200+0x200 / area 0x78000
+21:21:29 loader read #100: 0x74a00+0x200 / area 0x78000
+21:21:32 loader read #112: 0x73200+0x200 / area 0x78000
+21:21:34 loader read #124: 0x71a00+0x200 / area 0x78000
+21:21:36 loader read #136: 0x70200+0x200 / area 0x78000
+21:21:38 loader read #148: 0x6ea00+0x200 / area 0x78000
+21:21:40 loader read #160: 0x6d200+0x200 / area 0x78000
+21:21:42 loader read #172: 0x6ba00+0x200 / area 0x78000
+21:21:44 loader read #184: 0x6a200+0x200 / area 0x78000
+21:21:46 loader read #196: 0x68a00+0x200 / area 0x78000
+21:21:48 loader read #208: 0x67200+0x200 / area 0x78000
+21:21:51 loader read #220: 0x65a00+0x200 / area 0x78000
+21:21:53 loader read #232: 0x64200+0x200 / area 0x78000
+21:21:55 loader read #244: 0x62a00+0x200 / area 0x78000
+21:21:57 loader read #256: 0x61200+0x200 / area 0x78000
+21:21:59 loader read #268: 0x5fa00+0x200 / area 0x78000
+21:22:01 loader read #280: 0x5e200+0x200 / area 0x78000
+21:22:03 loader read #292: 0x5ca00+0x200 / area 0x78000
+21:22:05 loader read #304: 0x5b200+0x200 / area 0x78000
+21:22:07 loader read #316: 0x59a00+0x200 / area 0x78000
+21:22:10 loader read #328: 0x58200+0x200 / area 0x78000
+21:22:12 loader read #340: 0x56a00+0x200 / area 0x78000
+21:22:14 loader read #352: 0x55200+0x200 / area 0x78000
+21:22:16 loader read #364: 0x53a00+0x200 / area 0x78000
+21:22:18 loader read #376: 0x52200+0x200 / area 0x78000
+21:22:20 loader read #388: 0x50a00+0x200 / area 0x78000
+21:22:22 loader read #400: 0x4f200+0x200 / area 0x78000
+21:22:24 loader read #412: 0x4da00+0x200 / area 0x78000
+21:22:26 loader read #424: 0x4c200+0x200 / area 0x78000
+21:22:29 loader read #436: 0x4aa00+0x200 / area 0x78000
+21:22:31 loader read #448: 0x49200+0x200 / area 0x78000
+21:22:33 loader read #460: 0x47a00+0x200 / area 0x78000
+21:22:35 loader read #472: 0x46200+0x200 / area 0x78000
+21:22:37 loader read #484: 0x44a00+0x200 / area 0x78000
+21:22:39 loader read #496: 0x43200+0x200 / area 0x78000
+21:22:41 loader read #508: 0x41a00+0x200 / area 0x78000
+21:22:43 loader read #520: 0x40200+0x200 / area 0x78000
+21:22:45 loader read #532: 0x3ea00+0x200 / area 0x78000
+21:22:48 loader read #544: 0x3d200+0x200 / area 0x78000
+21:22:50 loader read #556: 0x3ba00+0x200 / area 0x78000
+21:22:52 loader read #568: 0x3a200+0x200 / area 0x78000
+21:22:54 loader read #580: 0x38a00+0x200 / area 0x78000
+21:22:56 loader read #592: 0x37200+0x200 / area 0x78000
+21:22:58 loader read #604: 0x35a00+0x200 / area 0x78000
+21:23:00 loader read #616: 0x34200+0x200 / area 0x78000
+21:23:02 loader read #628: 0x32a00+0x200 / area 0x78000
+21:23:05 loader read #640: 0x31200+0x200 / area 0x78000
+21:23:07 loader read #652: 0x2fa00+0x200 / area 0x78000
+21:23:09 loader read #664: 0x2e200+0x200 / area 0x78000
+21:23:11 loader read #676: 0x2ca00+0x200 / area 0x78000
+21:23:13 loader read #688: 0x2b200+0x200 / area 0x78000
+21:23:15 loader read #700: 0x29a00+0x200 / area 0x78000
+21:23:17 loader read #712: 0x28200+0x200 / area 0x78000
+21:23:19 loader read #724: 0x26a00+0x200 / area 0x78000
+21:23:21 loader read #736: 0x25200+0x200 / area 0x78000
+21:23:24 loader read #748: 0x23a00+0x200 / area 0x78000
+21:23:26 loader read #760: 0x22200+0x200 / area 0x78000
+21:23:28 loader read #772: 0x20a00+0x200 / area 0x78000
+21:23:30 loader read #784: 0x1f200+0x200 / area 0x78000
+21:23:32 loader read #796: 0x1da00+0x200 / area 0x78000
+21:23:34 loader read #808: 0x1c200+0x200 / area 0x78000
+21:23:36 loader read #820: 0x1aa00+0x200 / area 0x78000
+21:23:38 loader read #832: 0x19200+0x200 / area 0x78000
+21:23:40 loader read #844: 0x17a00+0x200 / area 0x78000
+21:23:43 loader read #856: 0x16200+0x200 / area 0x78000
+21:23:45 loader read #868: 0x14a00+0x200 / area 0x78000
+21:23:47 loader read #880: 0x13200+0x200 / area 0x78000
+21:23:49 loader read #892: 0x11a00+0x200 / area 0x78000
+21:23:51 loader read #904: 0x10200+0x200 / area 0x78000
+21:23:53 loader read #916: 0xea00+0x200 / area 0x78000
+21:23:55 loader read #928: 0xd200+0x200 / area 0x78000
+21:23:57 loader read #940: 0xba00+0x200 / area 0x78000
+21:23:59 loader read #952: 0xa200+0x200 / area 0x78000
+21:24:02 loader read #964: 0x8a00+0x200 / area 0x78000
+21:24:04 loader read #976: 0x7200+0x200 / area 0x78000
+21:24:06 loader read #988: 0x5a00+0x200 / area 0x78000
+21:24:08 loader read #1000: 0x4200+0x200 / area 0x78000
+21:24:10 RESULT 0x00 in loader: OK (length heard: True, reads 1008, 197 s)
+21:24:10 Done. The radio restarts by itself; check the power-on screen and Radio Info.
