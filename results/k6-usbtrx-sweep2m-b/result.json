@@ -1,0 +1,12 @@
+{
+ "id": "k6-usbtrx-sweep2m-b",
+ "status": "queued",
+ "queued": "2026-12-25T08:56:54Z",
+ "inbox": {
+  "branch": "claude/bench-jobs",
+  "commit": "33af3306ad9348110c8c8ab9ed7ddcb990552f85",
+  "path": "jobs/k6-usbtrx-sweep2m-b"
+ },
+ "runner_commit": "29ef8d42c4a6563fbbea363974283a57d08ff1c9",
+ "updated": "2026-12-25T08:56:54Z"
+}
