@@ -245,16 +245,38 @@ All at low power with AG7EW first and last, the Pluto recording, read from the r
    Tyler's Orange is steady to 88, his 0x4829 to about 80 and from 150 (swinging at about 210
    Hz). So 70 cm stops at APC 60 here.
 4. 2 m PA model (`-D UV_TX_LADDER=5`, his `ssb_pa_dyn.c` sequence, k6-usbtrx-pamap-a), fitted by
-   `tools/k6_pa_fit.py` (`tools/k6_pa_models/2m.json`): the loop's filter 0.41 ms, the driver
-   codes all within 3 dB of each other, APC 50 to 170 covering 45 dB; 1.1 dB median miss. 2 m
-   sends one code and the APC alone carries the voice, as on his 0x4829.
-5. 2 m with that model (k6-usbtrx-tone2m-a): a 1000 Hz tone 31 dB over everything else (his 2 m:
-   29 dB), the other sideband 83 dB down, the envelope steady to 0.2 dB. Two tones 100 Hz apart
-   came out with the envelope swinging only 5 dB and products 7 dB down; 700 and 1900 Hz, the
-   upper 8 dB down and the other sideband's image of 700 Hz 29 dB down. The planner clips the
-   top 6 dB (`SL_CLIP_2M`, his 2 m choice), which flattens a two-tone's envelope; speech in the
-   emulator scores the same with and without it (STOI 0.74 and 0.73).
-6. Every frequency came out about 0.7 ppm high against the Pluto (310 Hz on 70 cm, 103 Hz on 2
-   m), the held steps exactly as measured. Which of the two is off is not known.
+   `tools/k6_pa_fit.py` (`tools/k6_pa_models/2m.json`): the driver codes all within 3 dB of each
+   other, APC 50 to 170 covering 45 dB. 2 m sends one code and the APC alone carries the voice, as
+   on his 0x4829. The first fit took its timing from the best match to a smoothed APC, as his
+   `pa_fit.py` does, which put the loop's lag into a fixed shift and gave a loop filter of 0.41 ms,
+   about 8 times too fast. Timed from the marker's falling edge instead (PACTL off takes the
+   carrier down at once, where the climb at its start is the loop's own) and offset by the best
+   miss, it is 2.6 ms (his 0x4819: about 4 ms), 4.2 dB rms miss.
+5. 2 m single tone (k6-usbtrx-tone2m-a, -fit2m-b): 1000 Hz 31 dB over everything else (his 2 m:
+   29 dB), the other sideband 78-83 dB down, the envelope steady to 0.2 dB.
+6. 2 m near two-tone, 1000 and 1100 Hz, tones over everything else in -3 to +4 kHz:
 
-Next: the AM-to-PM timing (`SL_LATE`) and the clip, swept on 2 m two-tones, then a voice test.
+   | model | `SL_LATE` 10 | 8 | 6 | 4 | 2 | 0 |
+   |---|---|---|---|---|---|---|
+   | first fit, no clip (k6-usbtrx-sweep2m-b) | 1.1 dB | 2.7 | 4.2 | | | |
+   | refit (k6-usbtrx-fit2m-b, -fsk-a) | 5.0 | 5.8 | 6.8, 7.0 | 8.1 | 9.1 | 9.5 |
+
+   With the refit the planner drives the APC from 54 to 170 through each null, but on air the
+   envelope still dips only 4.5 dB, and its null came 14 samples (1.75 ms) after the phase flip at
+   6 slots, 18 at 8 and 24 at 10. So 2 m sends REG_36 with no delay (`SL_LATE_2M` 0); 70 cm keeps
+   his 8. The K6's RF offset drifts 95-115 Hz from run to run (and the 8 kHz tick runs about 225
+   ppm slow), so the scoring finds the offset from the tones first; an earlier script that
+   assumed 103 Hz had LATE 8 looking best.
+7. 2 m far two-tone, 700 and 1900 Hz: about 0 dB in every run, the upper tone 7.7 dB down. The
+   emulator's commanded phase alone (no envelope, the power loop can't follow a 1200 Hz beat)
+   gives 7 dB, the upper tone 6.4 dB down. On air the extra loss is a copy of both tones 24-30
+   Hz up, 6 dB down: the K6's carrier sits about 30 Hz higher in stretches (the CW ID, at a fixed
+   high APC, is about 30 Hz higher too).
+8. REG_70 itself is exact and fast (`-D UV_TX_LADDER=6`, k6-usbtrx-fsk-a): square waves between
+   two gains held 1 to 40 ticks, and one- or two-tick pulses, all come out at the mean frequency
+   the held steps give, within 2 Hz, and a step settles within a sample.
+9. Every frequency came out about 0.7 ppm high against the Pluto (310 Hz on 70 cm, about 100 Hz on
+   2 m), the held steps exactly as measured. Which of the two is off is not known.
+
+Next: whether the carrier's frequency moves with the APC (`-D UV_TX_LADDER=2` on 2 m), then a voice
+test.

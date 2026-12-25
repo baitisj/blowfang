@@ -180,6 +180,9 @@ static int uv_slot(const k6_api_t *api, uv_tx_t *t, int16_t a, int16_t b) {
   in[0] = in[1] = a;
   in[2] = in[3] = b;
   sl_step(&t->sl, in, &t->gain, &next);
+#ifdef UV_TX_FIXED_WORD
+  next = UV_TX_FIXED_WORD;              /* a bench build: the phase alone, REG_36 held */
+#endif
   if (uv_push(api, t, 0x80u | t->gain, t->word, 1)) return -1;
   t->word = uv_word(t, next);
   return uv_push(api, t, 0x80u | t->gain, t->word, 1);
