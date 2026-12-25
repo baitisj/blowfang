@@ -1,0 +1,29 @@
+{
+ "id": "mini-img16-73dd8f1-b",
+ "status": "queued",
+ "queued": "2026-12-25T05:20:18Z",
+ "inbox": {
+  "branch": "claude/bench-jobs",
+  "commit": "73db40c05461915d904fad41b1771263c850e51c",
+  "path": "jobs/mini-img16-73dd8f1-b",
+  "branch_tools": {
+   "commit": "a8ac2e587b5dec07c2b8263060fc83ca62f144cc",
+   "branches": [
+    "claude/project-thread-9twdo6"
+   ],
+   "main": "73dd8f1d385d976539afc559bb2dd71ffff4bfe7",
+   "merge_base": "73dd8f1d385d976539afc559bb2dd71ffff4bfe7",
+   "checkout_commit": "981a678eb061519631359ed79b0491498114c7c0",
+   "files": [
+    {
+     "path": "radios/uv5rmini/tools/mini_system.py",
+     "blob": "6d24261bde1e4642945d4545f7bd18f28e4d9262",
+     "main_blob": "0fef4b1a6c76e8b6a600e0134c1c3cbd733b6ff7"
+    }
+   ],
+   "left_as_main": []
+  }
+ },
+ "runner_commit": "73dd8f1d385d976539afc559bb2dd71ffff4bfe7",
+ "updated": "2026-12-25T05:20:18Z"
+}
