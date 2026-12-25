@@ -1,0 +1,23 @@
+[
+ {
+  "name": "identify-uv21.json",
+  "bytes": 151,
+  "sha256": "b01b1728db75861eddc594373b4e5528b9b435750e7b34af315980469cbe5b6a",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/uv21-micro-say-a/identify-uv21.json"
+ },
+ {
+  "name": "identity.json",
+  "bytes": 157,
+  "sha256": "9963ceec4a24579b1da8731d71298699485ba589b3d93f5b463ea82ce94a3e07",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/uv21-micro-say-a/identity.json"
+ },
+ {
+  "name": "uv21mod.log",
+  "bytes": 185,
+  "sha256": "26ca8c4d231a154abef9795b43d8888b874e830c2414e41762f0d08827023266",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/uv21-micro-say-a/uv21mod.log"
+ }
+]

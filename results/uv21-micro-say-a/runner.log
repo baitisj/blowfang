@@ -1,0 +1,29 @@
+2026-12-25T22:49:19Z job uv21-micro-say-a by sotto-tts, checkout /home/baitisj/blowfang-work/worktrees/inbox-0dadb6b91ebc at 0dadb6b91ebc182f1b0c3cdbf0c46cdd01499df3
+2026-12-25T22:49:19Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-0dadb6b91ebc/tools/bench_identify.py uv21 --port /dev/ttyUSB0 --out /home/baitisj/blowfang-work/runs/queue/uv21-micro-say-a
+identify uv21: OK: its own answer: um abi=2 room=3000 stk=0998
+2026-12-25T22:49:21Z identified the uv21: its own answer: um abi=2 room=3000 stk=0998
+2026-12-25T22:49:21Z step 1 (radio.identify) rc=0
+2026-12-25T22:49:21Z $ /usr/bin/python3 -m modem.uv21mod tts /dev/ttyUSB0 --hz 440850000 --log /home/baitisj/blowfang-work/runs/queue/uv21-micro-say-a/uv21mod.log
+tt begin hz=1a46d650 n=0031
+tt start frames=155 ids=49
+tt end played=155 late=0
+tt pcm=5f03e8ad n=24800
+tt ret r=0000009b stk=0648
+2026-12-25T22:49:25Z step 2 (uv21.tts) rc=0
+2026-12-25T22:49:25Z $ /usr/bin/python3 -m modem.uv21mod tts /dev/ttyUSB0 --hz 146520000 --log /home/baitisj/blowfang-work/runs/queue/uv21-micro-say-a/uv21mod.log
+tt begin hz=08bbb7c0 n=002f
+tt start frames=-2 ids=47
+Traceback (most recent call last):
+  File "<frozen runpy>", line 203, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/home/baitisj/blowfang-work/worktrees/inbox-0dadb6b91ebc/modem/uv21mod.py", line 344, in <module>
+    sys.exit(main())
+             ~~~~^^
+  File "/home/baitisj/blowfang-work/worktrees/inbox-0dadb6b91ebc/modem/uv21mod.py", line 292, in main
+    tts(port, a.hz, log=say_tt)
+    ~~~^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/baitisj/blowfang-work/worktrees/inbox-0dadb6b91ebc/modem/uv21mod.py", line 221, in tts
+    raise Failed(f"it can't speak: {t}" + (" (no part A: run ttsspi)" if "=-5 " in t + " " else ""))
+Failed: it can't speak: tt start frames=-2 ids=47
+2026-12-25T22:49:25Z step 3 (uv21.tts) rc=1
+2026-12-25T22:49:25Z job uv21-micro-say-a failed: step 3 (uv21.tts): exit 1

@@ -1,12 +1,49 @@
 {
  "id": "uv21-micro-say-a",
- "status": "running",
- "since": "2026-12-25T22:49:16Z",
+ "who": "sotto-tts",
+ "started": "2026-12-25T22:49:19Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "radio.identify",
+   "started": "2026-12-25T22:49:19Z",
+   "ended": "2026-12-25T22:49:21Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "uv21.tts",
+   "started": "2026-12-25T22:49:21Z",
+   "ended": "2026-12-25T22:49:25Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "uv21.tts",
+   "started": "2026-12-25T22:49:25Z",
+   "ended": "2026-12-25T22:49:25Z",
+   "rc": 1
+  }
+ ],
+ "status": "failed",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-0dadb6b91ebc",
+ "head": "0dadb6b91ebc182f1b0c3cdbf0c46cdd01499df3",
+ "reason": "step 3 (uv21.tts): exit 1",
+ "ended": "2026-12-25T22:49:25Z",
+ "battery": {
+  "uv21": {
+   "state": "OK",
+   "why": "ADC 2932, 3 bars, about 8.78 V (the firmware's default calibration, not measured; the state goes by the bars)",
+   "adc": 2932,
+   "bars": 3,
+   "est_mv": 8783
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "ba8109b35cdb35e10b091a58142458e761e76961",
   "path": "jobs/uv21-micro-say-a"
  },
  "runner_commit": "0dadb6b91ebc182f1b0c3cdbf0c46cdd01499df3",
- "updated": "2026-12-25T22:49:16Z"
+ "updated": "2026-12-25T22:49:35Z"
 }
