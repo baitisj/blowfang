@@ -134,6 +134,11 @@ c/common/prefs_menu.h
 # PC test (tests/test_k6_wdog.py)
 c/common/wdog.*
 c/common/wdog_host.c
+# the base's mic input (docs/mic.md): the transmit gate's rule and the sample feed, which the
+# image's library links (with c/k6/mic_k6.c), and its PC test
+c/common/mic.*
+c/common/mic_host.c
+tests/test_mic.py
 
 [uv380]
 .github/workflows/uv380.yml
@@ -179,6 +184,9 @@ c/common/
 # the permanent watchdog's supervisor: only the K6's base links it so far (docs/watchdog.md)
 !c/common/wdog.*
 !c/common/wdog_host.c
+# the base's mic input: only the K6's base links it so far (docs/mic.md)
+!c/common/mic.*
+!c/common/mic_host.c
 sotto
 c/*
 modem/__init__.py
@@ -261,6 +269,9 @@ c/common/
 # the permanent watchdog's supervisor: only the K6's base links it so far (docs/watchdog.md)
 !c/common/wdog.*
 !c/common/wdog_host.c
+# the base's mic input: only the K6's base links it so far (docs/mic.md)
+!c/common/mic.*
+!c/common/mic_host.c
 sotto
 c/*
 modem/__init__.py
@@ -307,6 +318,9 @@ c/common/
 # the permanent watchdog's supervisor: only the K6's base links it so far (docs/watchdog.md)
 !c/common/wdog.*
 !c/common/wdog_host.c
+# the base's mic input: only the K6's base links it so far (docs/mic.md)
+!c/common/mic.*
+!c/common/mic_host.c
 tools/ssb_polar_sweep.py
 tests/test_rt950*
 tests/test_ssb_polar.py

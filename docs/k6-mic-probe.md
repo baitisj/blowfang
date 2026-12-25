@@ -564,6 +564,124 @@ first keying; level 15's fl_prog takes an outbox page while keyed with the PA of
 live only then). The header goes last, so fusotx.c can send the take as FuSotto. The hex comes
 back from the outbox after the replug, and the first 20 s play.
 
+## GP0 mic stream: micgp0, the converter read before the audio path (2026-12-23, desk only)
+
+Tyler Carr's flux_radio PR 46 (MIT) found a cleaner way in than the beep pin: REG_34 code 12
+puts the mic converter's own 1-bit sigma-delta stream (about 6.5 Mbit/s) on GP0, which is PB1
+on the K6. COMP1 watches PB1 (input 4, against its DAC at 112 of 127) and gates TIM3, which
+counts CPU clocks while the stream is high; TIM15 runs free beside it. Reading both counters
+together every 12,000 clocks gives an 8 kHz integrate-and-dump sample, 2 x high - elapsed. He
+measured 45.5 dB SNR this way against 26.7 dB for sampling the pin by DMA. Our base uses
+TIM1, TIM6 and TIM14 and modules use TIM17, so TIM3, TIM15 and the comparator are free, and the
+chip settings (REG_18, REG_34, REG_50, REG_7D, REG_33 bit 8, REG_30's mic bit keyed with the PA
+off) are all writes the base already lets a level-13 module make. No flash is needed.
+
+- `c/k6/mod/gp0gate.h`: the reader. It refuses (-10) if TIM3 or TIM15 is already clocked,
+  saves and puts back the comparator, PB1's mode and pull, and the clock enables, and resets
+  both timers on the way out.
+- `c/k6/mod/micgp0.c`: mickrec's run (cable out, cue, keyed with the PA off, the same REG_36
+  check every 512 samples), recording GP0 first and then (MG_AB 1) the PA11 route for as long
+  again, in the same keyed state and the same sound. Raw 16-bit (MG_RAW 1) or IMA ADPCM.
+- `tools/k6_micprobe.py`: reads the micgp0 lines, keeps a WAV per half, and prints each half's
+  rest level, level, tone and SINAD, late reads, and a closing "GP0 +X dB SINAD over PA11" line.
+- `tests/test_k6_micgp0.py`: runs the module in the K6 emulator against a modelled stream (a
+  first-order modulator, so its own floor is about 34 dB; the test asks the module to lose
+  less than 4 dB to it), checks every register and peripheral is put back, that the mic bit is
+  set only after the PA is off, and the refusals (timer busy, PA on, no key, small scratch).
+
+Not run on a radio yet: the bench radios were away. The bench step is one micgp0 take beside
+mickrec's, cable out, on the bench channel. Live use (mic sotto, or the mic while the PA is on)
+is a base change (a shared mic API and the transmit gate in each base) and waits on Jeff.
+
+### The first take, and gp0diag (2026-12-24)
+
+The take ran on 2026-12-24 (cable out, a phone near the mic playing 200, 300, 450, 700 and
+1000 Hz together). The PA11 half heard the tones (200 Hz 11 dB and 300 Hz 4 dB under 1 kHz). The
+GP0 half was flat: its level at rest was -1.0002 of full scale, so TIM3 never counted, and the
+comparator never once saw PB1 high. So the route doesn't work on our 0x4819 K6 as gp0gate.h
+sets it up, and `c/k6/mic_k6.c` (the base backend) must not be flashed until it does.
+
+`c/k6/mod/gp0diag.c` finds out which part fails. It runs receive only, cable in, with no sound
+and no hands:
+
+- `gd pin if/mic0/mic`: PB1 read as a plain input, with GP0 on the IF stream (code 13, the one the
+  K6's IF receivers read), on code 12 as receive leaves REG_30, and on code 12 with REG_30's MICIN
+  bit set. Edges there mean the stream reaches the pin.
+- `gd pin 30= hi= lo=`: PB1 with GP0 held high and low.
+- `gd comp`: the comparator's registers read back after gp0gate.h's writes. All zeros means no
+  comparator there, or its clock is off. Then TIM3's share of TIM15's time, first ungated
+  (`free`, 1000 if TIM3 counts at all), then per thousand with GP0 low, high, on the IF stream and
+  on the mic stream (`l h i m`, about 0, 1000, 500 and 500 on a working route), and COMP1OUT low
+  and high (`o`).
+- `gd sel 0-7` and `gd dac=32/64/96/112`: the same for every comparator input and four
+  thresholds, in case PB1 is another input on this part.
+- `gd back`: REG_30, REG_33, REG_34, the comparator, the timers' clocks and PB1, read back.
+- `gd key` (keyed, PA off, on 440.850 only, after the CW ID): the mic stream on code 12 under
+  five sets of chip registers. Tyler Carr's sotto voice works with the K6's own mic on his 0x4819
+  "Orange" (flux_radio daa8f70d, 2026-12-23), with the same comparator setup as gp0gate.h. On that
+  chip his route sets only REG_30's MICIN bit. It leaves REG_47/48 and REG_50 alone, ORs 0xF807
+  into REG_18, sets REG_7D's low bits to 31, then clears REG_33 bit 8, sets REG_34 to 12 and waits
+  800 ms. micgp0's take differed in three ways: it also set REG_30's AF DAC bit, REG_50's TX mute
+  and AF select 4 (REG_47/48), all for the PA11 half. The variants are Tyler's set (`t`), then
+  `+dac`, `+mute` and `+sel` added one at a time, and `-mic` (Tyler's set without MICIN) as the
+  control. Each line gives the comparator's share (`m`, about 500 when the stream runs) and PB1's
+  edges.
+
+**The bench run (job k6-gp0diag-b, 2026-12-24, cable in, no sound):** every part works.
+
+- PB1 carries the IF stream and the mic stream: about 12,000 edges in 20,000 reads, about half ones.
+  The mic stream runs in receive even without MICIN.
+- The comparator is there and switches. Its registers read back as written. TIM3 counts ungated.
+  With GP0 held low and high it gives 0 and 1000 per thousand, on either stream about 505, and
+  COMP1OUT follows.
+- PB1 is COMP1 input 4, as Tyler found. Input 1 reads high whatever GP0 does. Thresholds 64 to 112
+  all work; 32 reads all ones.
+- Keyed with the PA off, the mic stream runs under all four sets, Tyler's 0x4819 one and micgp0's
+  full one alike (m = 505 or 506). Without MICIN it sticks high (m = 1000), not low.
+
+So micgp0's set-up was right, yet its take saw TIM3 count nothing: its rest was all zeros (-1.0),
+which no setting here produces. What differs is that the take was the first gg_start after a boot,
+and gp0diag ran after the take's gg_stop had reset TIM3. A timer's registers outlive its clock. The
+boot left COMP's CSR at 0x00080012, so something before our firmware sets that block up, and it may
+have left TIM3 with a prescaler or a mode that gg_start didn't overwrite. gp0gate.h now resets both
+timers before setting them up. gp0diag prints TIM3 as it finds it (`gd t3`), so a run straight
+after a boot will show what was there.
+
+**That theory failed its test (jobs k6-gp0reset-a and -b, 2026-12-24).** Each job rebooted the K6
+by the watchdog (doghang), then ran gp0diag as the first use after the boot. TIM3 and TIM15 sat at
+their reset values (PSC 0, ARR 0xFFFF, CR1 0), and the comparator read normally with and without
+the reset (h=1000, i about 505, m about 507). The reset stays in gp0gate.h as hygiene
+(`GG_RESET=0` builds the old set-up), but the flat take is still unexplained. Next is micgp0's own
+take with no key and no sound carrier (`MG_NOWAIT=1`, cable in), straight after a reboot.
+
+**Found (2026-12-24).** The hands-free take read flat too (jobs k6-micgp0-nowait-c, -d and -e).
+-d printed the gate just before the GP0 half: the comparator, TIM3 and PB1 were all set up right,
+and TIM3 counted nothing in 1 ms. -e set the gate up before keying and was just as flat. The cause
+was micgp0's REG_33 write. It read REG_33 before `tx_on` and wrote that value back with bit 8
+cleared after keying. Keying lights the red TX LED (REG_33 bit 5, `fd6818.rs` `set_tx_led`), and
+the core refuses a module's REG_33 write that changes any bit but 8 and 0. So the write was
+refused, GP0 never drove PB1, and the comparator saw a floating pin. gp0diag escaped only because
+its receive part had already left GP0 driven before it keyed. micgp0 and gp0diag now clear bit 8
+on REG_33 as it reads after keying, and micgp0 checks that it took (-11 if not). The emulator's
+`tx_on` now lights the LED in REG_33, which makes the old micgp0 fail its test. The base's mic path
+(`pager.rs`) reads REG_33 fresh, so it never had this bug.
+
+The fixed take (k6-micgp0-nowait-f, cable in, a quiet room): TIM3 high for 0.506 of the time, the
+GP0 half's rest +0.013 of full scale, room noise rms 0.0014. The route works on our K6.
+
+**The tone take (2026-12-24 evening, job k6-micgp0-tones-f, K6 on main 3643af3).** The operator
+played a five-tone chord (200, 300, 450, 700, 1000 Hz) from a phone at the mic, cable out.
+Each tone's level under its own route's 1000 Hz, GP0 minus PA11: 200 Hz -0.7 dB, 300 Hz -1.7 dB,
+450 Hz -2.3 dB, 700 Hz -1.3 dB. So the two routes have nearly the same low end; GP0 carries no
+extra high-pass worth fixing. (An earlier take the same evening, k6-micgp0-tones-e on the image
+before 3643af3, had the phone speaker's highs cut by its crossover, so its 1000 Hz was too weak to
+serve as the reference.)
+
+`tests/test_k6_gp0diag.py` runs it in the emulator against a working route, a comparator that
+holds its registers but never switches, one that isn't there, PB1 on another input, and a chip
+whose stream stops under the TX mute, and a TIM3 left with a prescaler (gp0gate.h's reset clears it). It also checks the transmit rules: 440.850 only, AG7EW,
+keyed once, and the mic bit only with the PA off.
+
 ## Where this leaves the K6
 
 (Written before the cable was noticed. Superseded by micaf above: the mic does reach the MCU, keyed with the PA off.)

@@ -38,10 +38,19 @@ NAMES = ["say", "ticks", "fd_read", "fd_write", "delay_us", "tune", "rx_hz", "ms
          "udiv",
          "dec",
          "spk",
-         "key_locked"]
+         "key_locked",
+         "mic"]
 FL_LO, FL_HI, FL_READ_HI = 0x0F0000, 0x100000, 0x200000   # level 5's flash (c/k6/k6_mod.h)
 OB_LO, OB_HI = 0x190000, 0x1A0000                         # level 15's outbox (fl_prog, fl_erase too)
 REFUSED = (0x30, 0x33, 0x36, 0x37)
+
+
+def mic_air_ok(hz):
+    """c/common/mic.h's transmit gate: the mic converter on with the PA on (API level 20) only
+    keyed in 70 cm or on the 145.750 / 223.440 test channels, 10 kHz in from each edge"""
+    e = 10_000
+    return (430_000_000 + e <= hz <= 450_000_000 - e or 145_737_500 + e <= hz <= 145_762_500 - e
+            or 223_420_000 + e <= hz <= 223_460_000 - e)
 PERIOD = 400            # samples between modelled DFS edges
 
 
@@ -57,7 +66,8 @@ def run(regs, moder=0, i2s_en=(0x31, 1), gp0_gate=True, src=SRC, model=None, spa
     lets a module change REG_33's GP0 bits (8 and 0); False = an image that refuses REG_33.
     From level 14 a write of REG_30 that changes only bits 9, 2 and 1 lands (bit 2, the mic ADC,
     not while the PA is on: after tx_on or tx_pa(1), which clears it), and tx_on / tx_off leave
-    the core's words there (0xC1FA, 0xBFF1).
+    the core's words there (0xC1FA, 0xBFF1); tx_on also lights the red TX LED (REG_33 bit 5
+    high and driven) and tx_off puts it out.
     model(sel, reads, regs) -> 0/1 replaces that GP0 model while GP0 drives. spare: the scratch
     RAM the module is given, at RAM + scratch_at (0x6000 leaves room for about 7 KB under the
     stack; a bigger one goes past the API table: put it at 0x10000). mmio: (base, size, read(uc, off, size, st), write(uc, off, size,
@@ -196,6 +206,18 @@ def run(regs, moder=0, i2s_en=(0x31, 1), gp0_gate=True, src=SRC, model=None, spa
     for b, n, r, w in mmio:
         mu.mmio_map(b, n, r, st, w, st)
 
+    def mic_close():
+        """level 20's mic input closed: REG_30's mic bit, REG_33 bit 8 and REG_34's select back"""
+        if core is None or not core.get("mic_open"):
+            return 0
+        r30, r33, r34 = core["mic_saved"]
+        regs[0x34] = (regs.get(0x34, 0) & 0xFFF0) | (r34 & 15)
+        regs[0x33] = (regs.get(0x33, 0) & ~0x0100) | (r33 & 0x0100)
+        regs[0x30] = (regs.get(0x30, 0) & ~4) | (r30 & 4)
+        core["mic_open"] = False
+        core.setdefault("mic_log", []).append(("close", st["us"], core["mic_lost"]))
+        return core["mic_lost"]
+
     def on_stub(uc, addr, size, _):
         name = NAMES[(addr - stubs) // 16]
         if calls is not None:
@@ -229,8 +251,10 @@ def run(regs, moder=0, i2s_en=(0x31, 1), gp0_gate=True, src=SRC, model=None, spa
             if r0 == 0x33 and gp0_gate and not (regs.get(0x33, 0) ^ r1) & ~0x0101 & 0xFFFF:
                 regs[r0] = r1
             elif (r0 == 0x30 and level >= 14 and not (regs.get(0x30, 0) ^ r1) & ~0x0206 & 0xFFFF
-                  and not (r1 & 4 and st.get("pa"))):
+                  and not (r1 & 4 and st.get("pa")
+                           and not (level >= 20 and st.get("keyed") and mic_air_ok(rx_hz)))):
                 regs[r0] = r1                      # level 14: the audio block enables, no mic with the PA on
+                                                   # (level 20: unless the transmit gate takes it)
             elif r0 in REFUSED:
                 ret = -1
             else:
@@ -297,11 +321,17 @@ def run(regs, moder=0, i2s_en=(0x31, 1), gp0_gate=True, src=SRC, model=None, spa
             if level >= 14:                        # the core's REG_30 words, and the PA's state
                 if name == "tx_on" and tx.get("on_ret", 0) == 0:
                     regs[0x30], st["pa"] = 0xC1FA, True
+                    # the red TX LED: the driver drives REG_33's GPIO5 high (fd6818.rs set_tx_led), so
+                    # a REG_33 value read before tx_on is stale once keyed (2026-12-24, micgp0)
+                    regs[0x33] = (regs.get(0x33, 0) & ~0x2000) | 0x0020
                 elif name == "tx_off":
+                    if core is not None and core.get("mic_open"):
+                        mic_close()                # level 20: tx_off closes the mic input
                     regs[0x30], st["pa"] = 0xBFF1, False
+                    regs[0x33] = regs.get(0x33, 0) & ~0x0020
                 elif st["us"] < tx.get("dead_us", float("inf")):
                     st["pa"] = bool(r0)
-                    if r0:
+                    if r0 and not (level >= 20 and st.get("keyed") and mic_air_ok(rx_hz)):
                         regs[0x30] = regs.get(0x30, 0) & ~4
             if name == "tx_on":
                 ret = tx.get("on_ret", 0)
@@ -436,6 +466,48 @@ def run(regs, moder=0, i2s_en=(0x31, 1), gp0_gate=True, src=SRC, model=None, spa
                     st["us"] += 20000
                 core["spk_open"] = False
                 ret = 0
+            else:
+                ret = -1
+        elif name == "mic":
+            # level 20: the mic input. core["mic_fn"](k) is sample k (8 kHz from the open; default
+            # 0); core["mic_log"] logs ("open" | "close", us, ret); core["mic_lost"] the samples a
+            # full ring dropped. Keyed only; -4 with the PA on outside the transmit gate
+            assert level >= 20 and core is not None, f"mic called (level {level})"
+            n = r2 if r2 < 1 << 31 else -1
+            log = core.setdefault("mic_log", [])
+            if r0 == 0:
+                if not st.get("keyed") or core.get("mic_open") or not r1 or n <= 0:
+                    ret = -1
+                elif st.get("pa") and not mic_air_ok(rx_hz):
+                    ret = -4
+                elif n < 16 or n & (n - 1):
+                    ret = -3
+                else:
+                    core.update(mic_open=True, mic_t0=st["us"], mic_taken=0, mic_ring=n, mic_lost=0,
+                                mic_saved=(regs.get(0x30, 0), regs.get(0x33, 0), regs.get(0x34, 0)))
+                    regs[0x34] = (regs.get(0x34, 0) & 0xFFF0) | 12
+                    regs[0x33] = regs.get(0x33, 0) & ~0x0100
+                    regs[0x30] = regs.get(0x30, 0) | 4
+                    ret = 1
+                log.append(("open", st["us"], ret))
+            elif r0 == 1:
+                ret = 0
+                if core.get("mic_open") and r1 and n > 0:
+                    due = (st["us"] - core["mic_t0"]) // 125
+                    waiting = due - core["mic_taken"]
+                    if waiting > core["mic_ring"]:
+                        core["mic_lost"] += waiting - core["mic_ring"]
+                        core["mic_taken"] = due - core["mic_ring"]
+                        waiting = core["mic_ring"]
+                    ret = min(n, waiting)
+                    fn = core.get("mic_fn") or (lambda k: 0)
+                    k0 = core["mic_taken"]
+                    uc.mem_write(r1, struct.pack(f"<{ret}h", *(max(-32768, min(32767, int(fn(k))))
+                                                             for k in range(k0, k0 + ret))))
+                    core["mic_taken"] += ret
+                    st["us"] += 2 + ret // 8
+            elif r0 == 2:
+                ret = mic_close()
             else:
                 ret = -1
         elif name == "key_locked":

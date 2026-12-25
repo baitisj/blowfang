@@ -369,6 +369,8 @@ mod ffi {
         pub spk: unsafe extern "C" fn(i32, *const i16, i32) -> i32,
         // level 19: the keypad lock's state
         pub key_locked: unsafe extern "C" fn() -> i32,
+        // level 20: the mic input (docs/mic.md)
+        pub mic: unsafe extern "C" fn(i32, *mut i16, i32) -> i32,
     }
     /// c/k6/k6_lib.h kl_flash_t and kl_info_t
     #[repr(C)]
@@ -414,7 +416,7 @@ const KM_READY: i32 = 3;
 /// through MOD_CTX, set only while a module runs.
 static MOD_API: ffi::K6Api = ffi::K6Api {
     abi: 1,
-    level: 19,
+    level: 20,
     say: mod_say,
     ticks: mod_ticks,
     fd_read: mod_fd_read,
@@ -457,6 +459,7 @@ static MOD_API: ffi::K6Api = ffi::K6Api {
     dec: mod_dec,
     spk: mod_spk,
     key_locked: mod_key_locked,
+    mic: mod_mic,
 };
 
 // ---- level 11: a sotto receiver's message played (Jeff 2026-11-19, "proceed with playback") ----
@@ -875,6 +878,9 @@ struct ModCtx {
     /// chip's REG_47 (its audio) before it was muted
     spk: u8,
     spk_r47: u16,
+    /// level 20: the mic input open (docs/mic.md), and REG_30, REG_33 and REG_34 before it
+    mic: bool,
+    mic_r: [u16; 3],
 }
 static mut MOD_CTX: ModCtx = ModCtx {
     app: core::ptr::null_mut(),
@@ -894,6 +900,8 @@ static mut MOD_CTX: ModCtx = ModCtx {
     lamp: false,
     spk: 0,
     spk_r47: 0,
+    mic: false,
+    mic_r: [0; 3],
 };
 
 /// The registers a module may not write: the chip's TX/RX state, its GPIO lines, the PA and
@@ -910,6 +918,12 @@ static mut MOD_CTX: ModCtx = ModCtx {
 /// A module never puts the mic on the air: the MICIN bit is refused while the PA is on
 /// (REG_36's PACTL), and tx_pa(1) clears it first. tx_on, tx_off and the retune after the
 /// module write REG_30 whole again.
+///
+/// Level 20 (Jeff 2026-12-23, "add the mic input in the base firmware image"; docs/mic.md):
+/// the transmit gate. While a module is keyed by tx_on (the radio's low power, the module band
+/// lock) on a frequency c/common/mic.h's mic_air_ok takes (430-450 MHz, or the standing
+/// 145.750 / 223.440 test channels), the MICIN bit may be on with the PA on too. Anywhere else
+/// the old rule holds. REG_36 and REG_37 stay refused.
 const MOD_NO_WRITE: [u8; 4] = [0x30, 0x33, 0x36, 0x37];
 const MOD_GPIO: u8 = 0x33;
 const MOD_GP0_BITS: u16 = 0x0101;
@@ -945,6 +959,7 @@ unsafe extern "C" fn mod_fd_write(reg: u8, value: u16) -> i32 {
         if reg == MOD_STATE
             && value & MOD_MIC_BIT != 0
             && app.radio.fd6818.reg_read(syst, MOD_PA) & MOD_PACTL != 0
+            && !mic_air()
         {
             return -1;
         }
@@ -1202,8 +1217,9 @@ unsafe extern "C" fn mod_tx_off() {
         if !c.tx || c.app.is_null() {
             return;
         }
-        c.tx = false;
     }
+    mic_close(); // the mic input runs only keyed (its interrupt needs the armed vector table)
+    unsafe { (*addr_of_mut!(MOD_CTX)).tx = false };
     let (app, syst) = unsafe { mod_ctx() };
     app.radio.enter_rx(syst); // not end_tx: no roger tone
     let power = app.sides[app.master].cfg.power;
@@ -1221,7 +1237,7 @@ unsafe extern "C" fn mod_tx_pa(on: i32) -> i32 {
     let (app, syst) = unsafe { mod_ctx() };
     if on != 0 {
         let state = app.radio.fd6818.reg_read(syst, MOD_STATE);
-        if state & MOD_MIC_BIT != 0 {
+        if state & MOD_MIC_BIT != 0 && !mic_air() {
             app.radio.fd6818.reg_write(syst, MOD_STATE, state & !MOD_MIC_BIT);
         }
         app.radio.cw_carrier_on(syst);
@@ -3434,6 +3450,8 @@ fn run_module(app: &mut App, syst: &mut SYST) -> bool {
             lamp: false,
             spk: 0,
             spk_r47: 0,
+            mic: false,
+            mic_r: [0; 3],
         };
     }
     // a reply-wanted upload whose header asks for telemetry: keep the say lines
@@ -4079,6 +4097,135 @@ fn spk_close() {
     c.spk = 0;
 }
 
+// ---- level 20: the mic input (docs/mic.md; Jeff 2026-12-23, "add the mic input in the base firmware image") ----
+//
+// c/common/mic.h is the shared part (the transmit gate's rule, the sample feed), c/k6/mic_k6.c
+// the K6's backend: the FD6818's mic converter stream on GP0 (PB1), counted by COMP1 gating
+// TIM3, sampled at 8 kHz by TIM15's compare interrupt into a ring in the module's scratch.
+
+#[cfg(not(feature = "lean"))]
+extern "C" {
+    fn mic_air_ok(hz: u32) -> i32;
+    fn mic_k6_open(ring: *mut i16, n: u32) -> i32;
+    fn mic_k6_isr();
+    fn mic_k6_read(out: *mut i16, n: u32) -> u32;
+    fn mic_k6_close() -> u32;
+}
+
+const MIC_OPEN: i32 = 0;
+const MIC_READ: i32 = 1;
+const MIC_CLOSE: i32 = 2;
+/// c/common/mic.h MIC_GP0: the source this image's mic input reads
+#[cfg(not(feature = "lean"))]
+const MIC_GP0: i32 = 1;
+/// REG_33 bit 8: GP0's output enable-bar; REG_34 bits 3:0: what GP0 carries (12, the mic converter)
+#[cfg(not(feature = "lean"))]
+const MIC_GP0_OE: u16 = 0x0100;
+#[cfg(not(feature = "lean"))]
+const MIC_GP0_SEL: u16 = 0x000F;
+#[cfg(not(feature = "lean"))]
+const MIC_GP0_MIC: u16 = 12;
+
+/// The transmit gate: a module keyed by tx_on on a frequency mic_air_ok takes
+#[cfg(not(feature = "lean"))]
+fn mic_air() -> bool {
+    let c = unsafe { &*addr_of!(MOD_CTX) };
+    c.tx && unsafe { mic_air_ok(c.rx_hz) } != 0
+}
+
+#[cfg(feature = "lean")]
+fn mic_air() -> bool {
+    false
+}
+
+/// op 0 opens, keyed only (tx_on): COMP1, TIM3 and TIM15 claimed, the chip's mic converter on
+/// and its stream on GP0 (REG_30 bit 2, REG_34 = 12, REG_33 bit 8 clear), and 8 kHz samples
+/// (signed, +-24000 full scale, the stream's offset left in) into buf, n samples (a power of two,
+/// 16 or more), which must stay the module's until it closes. Returns the source (1, the GP0
+/// stream), or -1 (not keyed, open already, or no vector table), -2 (TIM3 or TIM15 in use: the
+/// module has them), -3 (the ring), -4 (the PA is on outside the transmit gate). op 1 moves up
+/// to n samples into buf and returns how many (0 when none, or closed); it never waits. op 2
+/// closes: everything as it was, and the samples lost to a full ring. tx_off and the module's
+/// return close it too. Each call is a check-in.
+#[cfg(not(feature = "lean"))]
+unsafe extern "C" fn mod_mic(op: i32, buf: *mut i16, n: i32) -> i32 {
+    api_in();
+    mod_tx_guard();
+    let c = unsafe { &mut *addr_of_mut!(MOD_CTX) };
+    match op {
+        MIC_OPEN => {
+            if !c.tx || c.mic || c.app.is_null() || buf.is_null() || n <= 0 {
+                return -1;
+            }
+            let (app, syst) = unsafe { mod_ctx() };
+            if app.radio.fd6818.reg_read(syst, MOD_PA) & MOD_PACTL != 0 && !mic_air() {
+                return -4;
+            }
+            if !crate::hal::txdog::irq_vector(crate::hal::txdog::V_TIM15, mic_k6_isr) {
+                return -1;
+            }
+            let r = unsafe { mic_k6_open(buf, n as u32) };
+            if r < 0 {
+                return r;
+            }
+            let r30 = app.radio.fd6818.reg_read(syst, MOD_STATE);
+            let r33 = app.radio.fd6818.reg_read(syst, MOD_GPIO);
+            let r34 = app.radio.fd6818.reg_read(syst, 0x34);
+            c.mic_r = [r30, r33, r34];
+            c.mic = true;
+            app.radio.fd6818.reg_write(syst, 0x34, (r34 & !MIC_GP0_SEL) | MIC_GP0_MIC);
+            app.radio.fd6818.reg_write(syst, MOD_GPIO, r33 & !MIC_GP0_OE);
+            app.radio.fd6818.reg_write(syst, MOD_STATE, r30 | MOD_MIC_BIT);
+            crate::hal::txdog::irq(crate::hal::txdog::IRQ_TIM15, true);
+            MIC_GP0
+        }
+        MIC_READ if c.mic && !buf.is_null() && n > 0 => unsafe { mic_k6_read(buf, n as u32) as i32 },
+        MIC_READ => 0,
+        MIC_CLOSE => mic_close().min(i32::MAX as u32) as i32,
+        _ => -1,
+    }
+}
+
+/// The lean images have no mic input: open refuses, read finds nothing
+#[cfg(feature = "lean")]
+unsafe extern "C" fn mod_mic(op: i32, _buf: *mut i16, _n: i32) -> i32 {
+    api_in();
+    match op {
+        MIC_OPEN => -1,
+        MIC_READ | MIC_CLOSE => 0,
+        _ => -1,
+    }
+}
+
+/// The mic input closed, if open: the interrupt masked, the parts put back, REG_30's mic bit,
+/// REG_33's GP0 enable and REG_34's GP0 select as they were. The samples lost to a full ring.
+#[cfg(not(feature = "lean"))]
+fn mic_close() -> u32 {
+    let c = unsafe { &mut *addr_of_mut!(MOD_CTX) };
+    if !c.mic {
+        return 0;
+    }
+    crate::hal::txdog::irq(crate::hal::txdog::IRQ_TIM15, false);
+    let lost = unsafe { mic_k6_close() };
+    c.mic = false;
+    if !c.app.is_null() {
+        let [r30, r33, r34] = c.mic_r;
+        let (app, syst) = unsafe { mod_ctx() };
+        let now = app.radio.fd6818.reg_read(syst, 0x34);
+        app.radio.fd6818.reg_write(syst, 0x34, (now & !MIC_GP0_SEL) | (r34 & MIC_GP0_SEL));
+        let now = app.radio.fd6818.reg_read(syst, MOD_GPIO);
+        app.radio.fd6818.reg_write(syst, MOD_GPIO, (now & !MIC_GP0_OE) | (r33 & MIC_GP0_OE));
+        let now = app.radio.fd6818.reg_read(syst, MOD_STATE);
+        app.radio.fd6818.reg_write(syst, MOD_STATE, (now & !MOD_MIC_BIT) | (r30 & MOD_MIC_BIT));
+    }
+    lost
+}
+
+#[cfg(feature = "lean")]
+fn mic_close() -> u32 {
+    0
+}
+
 /// A key while a card is up, or MENU held to show one: true when help took the key
 #[cfg(banded)]
 #[inline(never)]
@@ -4328,6 +4475,8 @@ fn if_session(app: &mut App, syst: &mut SYST) {
             lamp: false,
             spk: 0,
             spk_r47: 0,
+            mic: false,
+            mic_r: [0; 3],
         };
     }
     // the chip's packet engine off for the session (no FIFO, no interrupts); arm() after

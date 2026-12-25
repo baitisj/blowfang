@@ -214,6 +214,9 @@ jobs:
             -o "$RUNNER_TEMP/mods/micprobe-af.m5u"
           python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/micrec.c \
             -o "$RUNNER_TEMP/mods/micrec.m5u"
+          # the GP0 wiring check (mod/gp0find.c, docs/mic.md): receive only, level 1
+          python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/gp0find.c \
+            -o "$RUNNER_TEMP/mods/gp0find.m5u"
           JL_LIBA="$HOME/jieli/liba" python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/miccodec.c \
             --jl-lib media.a:audio_adc.c.o -D MC_SELFTEST=1 -o "$RUNNER_TEMP/mods/miccodec-st.m5u"
           JL_LIBA="$HOME/jieli/liba" python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/miccodec.c \
@@ -850,6 +853,11 @@ jobs:
           cc -std=c99 -Wall -Wextra -Werror -fsanitize=address,undefined -I radios/uv5rmini/mod \
             radios/uv5rmini/mod/host/ssb_host.c -lm -o "$RUNNER_TEMP/ssb_host"
           "$RUNNER_TEMP/ssb_host"
+          # and the GP0 wiring check (mod/gp0find.c) against a model of the ports: GP0 wired to no
+          # pin, to PB1, and inverted to PC4; 0x33's path switches never move, all put back
+          cc -std=c99 -Wall -Wextra -Werror -fsanitize=address,undefined -I radios/uv5rmini/mod \
+            radios/uv5rmini/mod/host/gp0find_host.c -o "$RUNNER_TEMP/gp0find_host"
+          "$RUNNER_TEMP/gp0find_host"
           # and the fast-scan TV demodulator (mod/fstv_core.h): sync, line numbers, strips, a weak
           # card blended over bursts, NBFM, and no lock on noise
           cc -std=c99 -Wall -Wextra -Werror -fsanitize=address,undefined -I radios/uv5rmini/mod \
