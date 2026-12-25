@@ -1,0 +1,45 @@
+[
+ {
+  "name": "ramp.cf32.json",
+  "bytes": 151,
+  "sha256": "f91515422833672c19ce5b56a6bc11b1d318a49731eb40b42747b8072adfdefa",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-ramp2m-a/ramp.cf32.json"
+ },
+ {
+  "name": "mod.run.out",
+  "bytes": 320,
+  "sha256": "fd0f23737ecda5cd3159e2c7bacb63b8ba345deda4b678e1a61be645cc032238",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-ramp2m-a/mod.run.out"
+ },
+ {
+  "name": "logger.out",
+  "bytes": 854,
+  "sha256": "eb265ee596d00c9e8bab15a3eeb2f276edb47d488df2aa23229e4d59121c585f",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-ramp2m-a/logger.out"
+ },
+ {
+  "name": "k6mod.log",
+  "bytes": 1253,
+  "sha256": "983805ac1ca497e88fccb7794bcaffae246515921db36608396b5fad0f57b208",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-ramp2m-a/k6mod.log"
+ },
+ {
+  "name": "ramp_carrier.json",
+  "bytes": 167206,
+  "sha256": "34648660c4d1c885378a6cb68beb07eca4a261a9a4bd3b71dc384dc89adf2a00",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-ramp2m-a/ramp_carrier.json"
+ },
+ {
+  "name": "ramp.cf32",
+  "bytes": 192000000,
+  "sha256": "665a3490a277e58588742514339dde35eba3889272dedd7f6a4a811a89411641",
+  "returned": false,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-ramp2m-a/ramp.cf32",
+  "kept": "not text (audio, IQ, images and dumps stay on hamlet)"
+ }
+]
