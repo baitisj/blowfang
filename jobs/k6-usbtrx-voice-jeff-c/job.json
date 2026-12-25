@@ -1,0 +1,73 @@
+{
+ "id": "k6-usbtrx-voice-jeff-c",
+ "who": "usbvfo",
+ "freq_mhz": "bench",
+ "minutes": 50,
+ "sources_commit": "b35ddd93233dee2d500043fe335e535477005843",
+ "steps": [
+  {
+   "do": "wait",
+   "seconds": 60
+  },
+  {
+   "do": "mod.run",
+   "radio": "k6",
+   "args": [
+    "usbtrx",
+    "UV_HOME_HZ=145750000",
+    "UV_ARM=2400",
+    "UV_ARM_AFTER_MS=40000",
+    "UV_RUN_MS=2700000"
+   ],
+   "seconds": 20,
+   "background": true
+  },
+  {
+   "do": "wait",
+   "seconds": 28
+  },
+  {
+   "do": "logger",
+   "seconds": 3000,
+   "file": "k6mod.log",
+   "background": true
+  },
+  {
+   "do": "arm",
+   "file": "k6mod.log",
+   "until": "ready",
+   "ready_s": 120
+  },
+  {
+   "do": "arm",
+   "file": "k6mod.log",
+   "seconds": 2400
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "rx",
+    "run:voice.cf32",
+    "--hz",
+    "145748000",
+    "--seconds",
+    "120",
+    "--gain",
+    "0"
+   ],
+   "timeout": 900
+  },
+  {
+   "do": "decode",
+   "args": [
+    "usbwav",
+    "run:voice.cf32",
+    "run:voice.wav"
+   ],
+   "timeout": 600
+  },
+  {
+   "do": "logger.stop"
+  }
+ ]
+}
