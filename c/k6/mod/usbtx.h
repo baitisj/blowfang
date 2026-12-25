@@ -252,6 +252,13 @@ static void uv_hold_step(void *ctx, uint32_t k);   /* the receiver's registers b
 static const uint8_t UV_HOLD_G[UV_HOLD_SEGS] = {0, 8, 16, 32, 64, 96, 32, 16, 16, 32};
 static const uint8_t UV_HOLD_G2[UV_HOLD_SEGS] = {0, 8, 16, 32, 64, 96, 32, 24, 24, 32};
 static const uint8_t UV_HOLD_EVERY[UV_HOLD_SEGS] = {1, 1, 1, 1, 1, 1, 1, 1, 8, 1};
+static void uv_hold_g32(const k6_api_t *api, uv_tx_t *t) {
+  api->fd_write(0x36, (uint16_t)(t->apc | uv_cut(0xD6u, (uint8_t)t->low)));
+  api->fd_write(0x70, 0x80u | 32u);
+  api->delay_us(300000u);
+  api->fd_write(0x36, (uint16_t)(t->apc | t->env));
+}
+
 static int uv_hold(const k6_api_t *api, uv_tx_t *t, void *ctx) {
   uint8_t on = uv_cut(0xD6u, (uint8_t)t->low), least = uv_cut(0x40u, (uint8_t)t->low);
   uint32_t k, i;
@@ -288,20 +295,22 @@ static const char *uv_tx(const k6_api_t *api, uint32_t dial, int (*held)(void *)
     t->apc = w & 0xFF00u;
     t->low = w & 0x00FFu;
   }
+  sl_init(&t->sl, 0, UV_TX_DRIVE);
+  t->gain = uv_gain_at(t, 0);
+  t->env = uv_cut(0x40u, (uint8_t)t->low);
+  t->ph[0] = t->ph[1] = 0;
+  api->fd_write(0x36, (uint16_t)(t->apc | t->env));   /* the PA at its least for the preamble */
+  /* the modem first, then the mic: the mic open (its converter on) when the modem started
+     halved every held-FSK offset (k6-ssbhold-d, docs/k6-usbvfo.md) */
+  uv_fsk_hold(api);
+#ifdef UV_TX_HOLD
+  uv_hold_g32(api, t);                  /* g32 before the mic opens, 300 ms */
+#endif
   if (api->mic(KM_MIC_OPEN, t->mic, UV_MIC_RING) != KM_MIC_GP0) {
     why = "TX: NO MIC";
   } else {
-    sl_init(&t->sl, 0, UV_TX_DRIVE);
-    t->gain = uv_gain_at(t, 0);
-    t->env = uv_cut(0x40u, (uint8_t)t->low);
-    t->ph[0] = t->ph[1] = 0;
-    api->fd_write(0x36, (uint16_t)(t->apc | t->env));   /* the PA at its least for the preamble */
-    uv_fsk_hold(api);
 #ifdef UV_TX_HOLD
-    api->fd_write(0x36, (uint16_t)(t->apc | uv_cut(0xD6u, (uint8_t)t->low)));
-    api->fd_write(0x70, 0x80u | 32u);    /* g32 before the player opens, 300 ms */
-    api->delay_us(300000u);
-    api->fd_write(0x36, (uint16_t)(t->apc | t->env));
+    uv_hold_g32(api, t);                /* and after, before the player opens */
 #endif
     if (api->ssb(KM_SSB_OPEN, &t->ring, UV_TX_RING)) {
       why = "TX: OUTSIDE THE GATE";
