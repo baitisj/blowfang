@@ -1,0 +1,82 @@
+[
+ {
+  "name": "apc70.cf32.json",
+  "bytes": 148,
+  "sha256": "132e7d20b3d33739888312b88ade4ca1fc600afdd8b6d052c6bce36f2df27856",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-pamap-a/apc70.cf32.json"
+ },
+ {
+  "name": "pa2m.cf32.json",
+  "bytes": 149,
+  "sha256": "69fad0ef29692ce8b4657d892ab7569ac26189b61d7d84c6f2730036659d2536",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-pamap-a/pa2m.cf32.json"
+ },
+ {
+  "name": "grid70.cf32.json",
+  "bytes": 150,
+  "sha256": "932d98c2f238ca83dafd4400e6c20531b926166d51cbb294a4b46ffca2e6c9b4",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-pamap-a/grid70.cf32.json"
+ },
+ {
+  "name": "k6mod.log",
+  "bytes": 1284,
+  "sha256": "6e1f722333f05d9e393a457e3e4f226597cce80c4e65ce7da4c718f814ac56d4",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-pamap-a/k6mod.log"
+ },
+ {
+  "name": "mod.run.out",
+  "bytes": 1434,
+  "sha256": "0cdf090d710b704d6ab0e9b24f09658041d43d3b675142778db2e8603a25dbe9",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-pamap-a/mod.run.out"
+ },
+ {
+  "name": "apc70_slice.json",
+  "bytes": 137774,
+  "sha256": "3da0735969f6adeada260e11b22d1ac873bc1e290874b89e77159754418fd8c8",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-pamap-a/apc70_slice.json"
+ },
+ {
+  "name": "pa2m_slice.json",
+  "bytes": 190041,
+  "sha256": "1b156bb8c90725b56eeb50da4cf2b09210debbe14374a517074c0c2aeb828c1c",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-pamap-a/pa2m_slice.json"
+ },
+ {
+  "name": "grid70_slice.json",
+  "bytes": 191110,
+  "sha256": "575ca2e9622d9c1110eff16551d8657dd62eef60c00c1b96025be3eff64651a0",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-pamap-a/grid70_slice.json"
+ },
+ {
+  "name": "apc70.cf32",
+  "bytes": 57600000,
+  "sha256": "64e3311d7fc9513b54668cd3ebd930af3bcd9e772e30298d0c8eb81ffe537394",
+  "returned": false,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-pamap-a/apc70.cf32",
+  "kept": "not text (audio, IQ, images and dumps stay on hamlet)"
+ },
+ {
+  "name": "pa2m.cf32",
+  "bytes": 57600000,
+  "sha256": "69038818ddd68080cbf407a836c286bc08b351cea97d1075acc66d07d5d66cc8",
+  "returned": false,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-pamap-a/pa2m.cf32",
+  "kept": "not text (audio, IQ, images and dumps stay on hamlet)"
+ },
+ {
+  "name": "grid70.cf32",
+  "bytes": 67200000,
+  "sha256": "170099bfccbfa0eedfab3eedb777f4947b2f3d80e597341aa8f98f6201103d97",
+  "returned": false,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-pamap-a/grid70.cf32",
+  "kept": "not text (audio, IQ, images and dumps stay on hamlet)"
+ }
+]
