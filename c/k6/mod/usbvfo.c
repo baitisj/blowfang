@@ -420,8 +420,10 @@ static void transmit(uv_t *s, uint32_t test) {
   speaker(s, 0);
   p = put(dial_say(put(l, "usbvfo tx "), s->hz), test ? " test" : "");
   api->say(l);
-  rx_back(s);                           /* keyed with the pager's own settings: with the
-                                           receiver's, every held-FSK offset came out at half
+  rx_back(s);                           /* keyed with the pager's own settings */
+  api->tune(s->hz, 1);                  /* and wide: the core keys in the bandwidth the last tune
+                                           chose (enter_tx writes REG_43 from it), and narrow halves
+                                           the transmitter's deviation, so every held-FSK offset
                                            (k6-ssbhold-a..d, docs/k6-usbvfo.md) */
   why = uv_tx(api, s->hz, uv_held, &h, test);
   api->say(why ? why : "usbvfo tx end");
