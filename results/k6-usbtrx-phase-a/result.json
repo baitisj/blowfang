@@ -1,12 +1,139 @@
 {
  "id": "k6-usbtrx-phase-a",
- "status": "running",
- "since": "2026-12-25T09:53:59Z",
+ "who": "usbvfo",
+ "started": "2026-12-25T09:54:10Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mod.run",
+   "started": "2026-12-25T09:54:10Z",
+   "ended": "2026-12-25T09:54:12Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "pluto",
+   "started": "2026-12-25T09:54:12Z",
+   "ended": "2026-12-25T09:54:50Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "wait",
+   "started": "2026-12-25T09:54:50Z",
+   "ended": "2026-12-25T09:54:50Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "decode",
+   "started": "2026-12-25T09:54:50Z",
+   "ended": "2026-12-25T09:54:52Z",
+   "rc": 0
+  },
+  {
+   "n": 5,
+   "do": "mod.run",
+   "started": "2026-12-25T09:54:52Z",
+   "ended": "2026-12-25T09:54:54Z",
+   "rc": 0
+  },
+  {
+   "n": 6,
+   "do": "pluto",
+   "started": "2026-12-25T09:54:54Z",
+   "ended": "2026-12-25T09:55:32Z",
+   "rc": 0
+  },
+  {
+   "n": 7,
+   "do": "wait",
+   "started": "2026-12-25T09:55:32Z",
+   "ended": "2026-12-25T09:55:32Z",
+   "rc": 0
+  },
+  {
+   "n": 8,
+   "do": "decode",
+   "started": "2026-12-25T09:55:32Z",
+   "ended": "2026-12-25T09:55:34Z",
+   "rc": 0
+  },
+  {
+   "n": 9,
+   "do": "mod.run",
+   "started": "2026-12-25T09:55:34Z",
+   "ended": "2026-12-25T09:55:36Z",
+   "rc": 0
+  },
+  {
+   "n": 10,
+   "do": "pluto",
+   "started": "2026-12-25T09:55:36Z",
+   "ended": "2026-12-25T09:56:14Z",
+   "rc": 0
+  },
+  {
+   "n": 11,
+   "do": "wait",
+   "started": "2026-12-25T09:56:14Z",
+   "ended": "2026-12-25T09:56:14Z",
+   "rc": 0
+  },
+  {
+   "n": 12,
+   "do": "decode",
+   "started": "2026-12-25T09:56:14Z",
+   "ended": "2026-12-25T09:56:16Z",
+   "rc": 0
+  },
+  {
+   "n": 13,
+   "do": "mod.run",
+   "started": "2026-12-25T09:56:16Z",
+   "ended": "2026-12-25T09:56:18Z",
+   "rc": 0
+  },
+  {
+   "n": 14,
+   "do": "pluto",
+   "started": "2026-12-25T09:56:18Z",
+   "ended": "2026-12-25T09:56:56Z",
+   "rc": 0
+  },
+  {
+   "n": 15,
+   "do": "wait",
+   "started": "2026-12-25T09:56:56Z",
+   "ended": "2026-12-25T09:56:56Z",
+   "rc": 0
+  },
+  {
+   "n": 16,
+   "do": "decode",
+   "started": "2026-12-25T09:56:56Z",
+   "ended": "2026-12-25T09:56:59Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-3eb9d33fad08",
+ "head": "3eb9d33fad0825cd73ac8d4f7fbe4417b8f53642",
+ "sources": "/home/baitisj/blowfang-work/worktrees/src-50fd9a5b7d8f",
+ "sources_head": "50fd9a5b7d8f5d01cb7b67da798092297ea36869",
+ "ended": "2026-12-25T09:56:59Z",
+ "battery": {
+  "k6": {
+   "state": "CHARGER",
+   "why": "8570 mV: on the charger or just off it",
+   "mv": 8570
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "34dee5bc366cbcef341f9bccf0ea375f045e0d46",
   "path": "jobs/k6-usbtrx-phase-a"
  },
  "runner_commit": "3eb9d33fad0825cd73ac8d4f7fbe4417b8f53642",
- "updated": "2026-12-25T09:53:59Z"
+ "updated": "2026-12-25T09:57:11Z"
 }
