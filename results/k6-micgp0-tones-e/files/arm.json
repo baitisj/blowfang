@@ -1,0 +1,11 @@
+{
+ "phase": "armed",
+ "file": "k6mod.log",
+ "armed_utc": "2026-12-25T01:38:35Z",
+ "line": "ARM ready name=START_TON go=any dtmf=-1 cue=0 wait_s=10500",
+ "name": "START TON",
+ "go_key": "any",
+ "dtmf": "-1",
+ "cue": "0",
+ "wait_s": "10500"
+}

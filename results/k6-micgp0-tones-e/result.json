@@ -1,7 +1,80 @@
 {
  "id": "k6-micgp0-tones-e",
- "status": "running",
- "since": "2026-12-25T01:38:24Z",
+ "who": "micgp0",
+ "started": "2026-12-25T01:38:33Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mod.run",
+   "started": "2026-12-25T01:38:34Z",
+   "ended": "2026-12-25T01:38:36Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "arm",
+   "started": "2026-12-25T01:38:36Z",
+   "ended": "2026-12-25T01:38:36Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "wait",
+   "started": "2026-12-25T01:38:36Z",
+   "ended": "2026-12-25T01:48:26Z",
+   "rc": 1,
+   "why": "no /micgp0 done/ in /home/baitisj/blowfang-work/runs/queue/k6-micgp0-tones-e/k6mod.log"
+  },
+  {
+   "n": 4,
+   "do": "logger",
+   "started": "2026-12-25T01:48:26Z",
+   "ended": "2026-12-25T01:48:28Z",
+   "rc": 0
+  },
+  {
+   "n": 5,
+   "do": "wait",
+   "started": "2026-12-25T01:48:28Z",
+   "ended": "2026-12-25T02:13:08Z",
+   "rc": 0
+  },
+  {
+   "n": 6,
+   "do": "wait",
+   "started": "2026-12-25T02:13:08Z",
+   "ended": "2026-12-25T02:13:08Z",
+   "rc": 0
+  },
+  {
+   "n": 7,
+   "do": "wait",
+   "started": "2026-12-25T02:13:08Z",
+   "ended": "2026-12-25T02:13:08Z",
+   "rc": 0
+  },
+  {
+   "n": 8,
+   "do": "wait",
+   "started": "2026-12-25T02:13:08Z",
+   "ended": "2026-12-25T02:13:13Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-3643af350b38",
+ "head": "3643af350b38a49eb6ef82e032b3fd1e81b752ae",
+ "sources": "/home/baitisj/blowfang-work/worktrees/src-099fac5708cb",
+ "sources_head": "099fac5708cb35b56769a6b272c30683ff25caca",
+ "ended": "2026-12-25T02:13:13Z",
+ "battery": {
+  "k6": {
+   "state": "CHARGER",
+   "why": "8470 mV: on the charger or just off it",
+   "mv": 8470,
+   "bars": 4
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "ffca73f858fdff8159669df555e01b9663981684",
@@ -19,5 +92,5 @@
   "wait_s": "10500"
  },
  "runner_commit": "3643af350b38a49eb6ef82e032b3fd1e81b752ae",
- "updated": "2026-12-25T01:38:36Z"
+ "updated": "2026-12-25T02:13:18Z"
 }

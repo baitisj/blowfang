@@ -1,0 +1,37 @@
+[
+ {
+  "name": "arm.json",
+  "bytes": 240,
+  "sha256": "4725f8543002dce2db3f89b8992b97d3235d6ec0f170ae988817107151a3cf40",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-micgp0-tones-e/arm.json"
+ },
+ {
+  "name": "k6mod.log",
+  "bytes": 310,
+  "sha256": "20f1ffd954ba4c22b63624e036ff1831367accd7e1d8474651ceb03723eeb701",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-micgp0-tones-e/k6mod.log"
+ },
+ {
+  "name": "mod.run.out",
+  "bytes": 1809,
+  "sha256": "836b0914f2806dd8915107100bc60b32fc445b9dedf73aee05e65dbb640cbf8f",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-micgp0-tones-e/mod.run.out"
+ },
+ {
+  "name": "logger.out",
+  "bytes": 27436,
+  "sha256": "218fa97854af833a72d00b9de9fa6b0d58e1776e358efbec21b33b3230d38e5d",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-micgp0-tones-e/logger.out"
+ },
+ {
+  "name": "k6.log",
+  "bytes": 34182,
+  "sha256": "f1b0b1e13510dfb032e30e8e9501ec010d6e8744519519d3057bd3c8aa8eb487",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-micgp0-tones-e/k6.log"
+ }
+]
