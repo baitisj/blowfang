@@ -1,0 +1,49 @@
+{
+ "id": "k6-fskhold-a",
+ "who": "usbvfo",
+ "freq_mhz": 440.85,
+ "minutes": 10,
+ "sources_commit": "42f99ed151466e2166ed15342414bab9fe58505d",
+ "steps": [
+  {
+   "do": "pluto",
+   "args": [
+    "rx",
+    "run:fh.cf32",
+    "--hz",
+    "440845000",
+    "--seconds",
+    "40",
+    "--gain",
+    "10"
+   ],
+   "background": true,
+   "timeout": 150
+  },
+  {
+   "do": "wait",
+   "seconds": 4
+  },
+  {
+   "do": "mod.run",
+   "radio": "k6",
+   "args": [
+    "fskhold"
+   ],
+   "seconds": 60
+  },
+  {
+   "do": "wait",
+   "seconds": 30
+  },
+  {
+   "do": "decode",
+   "args": [
+    "carrier",
+    "run:fh.cf32",
+    "run:fh_carrier.json"
+   ],
+   "timeout": 600
+  }
+ ]
+}
