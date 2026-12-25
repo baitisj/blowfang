@@ -1,12 +1,12 @@
 {
  "id": "k6-usbtrx-ramp2m-a",
- "status": "queued",
- "queued": "2026-12-25T21:39:46Z",
+ "status": "running",
+ "since": "2026-12-25T21:39:53Z",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "197fe02f108203b2cd1ab360365134ea53dd5128",
   "path": "jobs/k6-usbtrx-ramp2m-a"
  },
  "runner_commit": "0b0a825cb2d8be7b3ee5d3693c6c6204588e788f",
- "updated": "2026-12-25T21:39:46Z"
+ "updated": "2026-12-25T21:39:53Z"
 }
