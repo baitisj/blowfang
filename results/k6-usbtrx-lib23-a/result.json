@@ -1,12 +1,41 @@
 {
  "id": "k6-usbtrx-lib23-a",
- "status": "running",
- "since": "2026-12-25T17:53:54Z",
+ "who": "usbvfo",
+ "started": "2026-12-25T17:53:59Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "radio.identify",
+   "started": "2026-12-25T17:53:59Z",
+   "ended": "2026-12-25T17:54:11Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "mod.run",
+   "started": "2026-12-25T17:54:11Z",
+   "ended": "2026-12-25T17:54:13Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-0b0a9a5cdd52",
+ "head": "0b0a9a5cdd52be7759bf0aa579547fb25990bb33",
+ "sources": "/home/baitisj/blowfang-work/worktrees/src-6c7441aa1f21",
+ "sources_head": "6c7441aa1f21982ab00f31d4e7ab44625970f21b",
+ "ended": "2026-12-25T17:54:13Z",
+ "battery": {
+  "k6": {
+   "state": "CHARGER",
+   "why": "8520 mV: on the charger or just off it",
+   "mv": 8520
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "ce9a4149d0d47a37ab74983c5a7a245a77252646",
   "path": "jobs/k6-usbtrx-lib23-a"
  },
  "runner_commit": "0b0a9a5cdd52be7759bf0aa579547fb25990bb33",
- "updated": "2026-12-25T17:53:54Z"
+ "updated": "2026-12-25T17:54:14Z"
 }

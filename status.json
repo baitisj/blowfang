@@ -4,22 +4,18 @@
  "autoupdate": true,
  "paused": null,
  "ic7100_held": null,
- "running": {
-  "id": "k6-usbtrx-lib23-a",
-  "who": "usbvfo",
-  "since": "2026-12-25T17:53:54Z"
- },
+ "running": null,
  "waiting": [],
  "last_poll": "2026-12-25T17:53:46Z",
  "error": null,
  "update": null,
  "battery": {
   "k6": {
-   "utc": "2026-12-25T17:50:10Z",
+   "utc": "2026-12-25T17:54:14Z",
    "state": "CHARGER",
-   "why": "8570 mV: on the charger or just off it",
-   "mv": 8570,
-   "seen": "2026-12-25T17:50:10Z"
+   "why": "8520 mV: on the charger or just off it",
+   "mv": 8520,
+   "seen": "2026-12-25T17:54:14Z"
   },
   "uv21": {
    "utc": "2026-12-25T17:50:13Z",
@@ -68,5 +64,5 @@
   "since": null
  },
  "k6_resident": null,
- "updated": "2026-12-25T17:53:54Z"
+ "updated": "2026-12-25T17:54:14Z"
 }

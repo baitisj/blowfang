@@ -1,0 +1,11 @@
+2026-12-25T17:53:59Z job k6-usbtrx-lib23-a by usbvfo, checkout /home/baitisj/blowfang-work/worktrees/inbox-0b0a9a5cdd52 at 0b0a9a5cdd52be7759bf0aa579547fb25990bb33, module sources /home/baitisj/blowfang-work/worktrees/src-6c7441aa1f21 at 6c7441aa1f21982ab00f31d4e7ab44625970f21b
+2026-12-25T17:53:59Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-0b0a9a5cdd52/tools/bench_identify.py k6 --port /dev/ttyUSB2 --out /home/baitisj/blowfang-work/runs/queue/k6-usbtrx-lib23-a
+identify k6: OK: its own answer: K6 CFG why=tick chip=4819 freq=440850000 phy=F frames=XL baud=1800 rates=F12,F18,D24 stream=0 reg58=3f01 reg2b=8000 inv=
+2026-12-25T17:54:11Z identified the k6: its own answer: K6 CFG why=tick chip=4819 freq=440850000 phy=F frames=XL baud=1800 rates=F12,F18,D24 stream=0 reg58=3f01 reg2b=8000 inv=
+2026-12-25T17:54:11Z step 1 (radio.identify) rc=0
+2026-12-25T17:54:11Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-0b0a9a5cdd52/tools/k6_install.py --port /dev/ttyUSB2 --key-file /home/baitisj/.config/sotto/k6-mod.key run /home/baitisj/blowfang-work/worktrees/src-6c7441aa1f21/c/k6/mod/usbtrx.c --install 23 --log /home/baitisj/blowfang-work/runs/queue/k6-usbtrx-lib23-a/k6mod.log --seconds 120
+  K6: K6 CABLE on
+  K6: K6 LIB put slot=23 r=7874
+  slot 23 module USB TRX        7874 B kept (K6 LIB put slot=23)
+2026-12-25T17:54:13Z step 2 (mod.run) rc=0
+2026-12-25T17:54:13Z job k6-usbtrx-lib23-a done

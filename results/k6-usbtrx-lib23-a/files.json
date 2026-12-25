@@ -1,0 +1,16 @@
+[
+ {
+  "name": "identify-k6.json",
+  "bytes": 242,
+  "sha256": "78624b99b54d9e5d642f85465f0b073df4338542eb72c359e6958c383fe56d22",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-lib23-a/identify-k6.json"
+ },
+ {
+  "name": "identity.json",
+  "bytes": 248,
+  "sha256": "6615061958f809d89feb71db3097a900df31c592dffaf7d412fca27ae256794d",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-lib23-a/identity.json"
+ }
+]
