@@ -1,7 +1,7 @@
 {
  "id": "k6-fastsynth-3643af3",
- "status": "queued",
- "queued": "2026-12-25T02:11:01Z",
+ "status": "running",
+ "since": "2026-12-25T02:13:20Z",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "0c55d519a2a9e635723600b614ddd2475675e813",
@@ -19,5 +19,5 @@
   ]
  },
  "runner_commit": "3643af350b38a49eb6ef82e032b3fd1e81b752ae",
- "updated": "2026-12-25T02:11:01Z"
+ "updated": "2026-12-25T02:13:20Z"
 }
