@@ -1,0 +1,51 @@
+{
+ "id": "uv21-tx-flash-a",
+ "who": "micpb1",
+ "freq_mhz": "bench",
+ "minutes": 20,
+ "sources_commit": "3eb9d33fad0825cd73ac8d4f7fbe4417b8f53642",
+ "steps": [
+  {
+   "do": "radio.identify",
+   "radio": "uv21"
+  },
+  {
+   "do": "kdh.probe",
+   "args": [
+    "--wait-boot-s",
+    "60"
+   ]
+  },
+  {
+   "do": "kdh.flash",
+   "image": "job:uv21-base.zip",
+   "ci_artifact": 17835590309,
+   "commit": "b78cab5ace54fa7ca308f0a2e5cc42db437ccd4e",
+   "fetch": true
+  },
+  {
+   "do": "wait",
+   "seconds": 10
+  },
+  {
+   "do": "radio.identify",
+   "radio": "uv21"
+  },
+  {
+   "do": "mod.run",
+   "radio": "uv21",
+   "args": [
+    "hello"
+   ],
+   "seconds": 30
+  },
+  {
+   "do": "mod.run",
+   "radio": "uv21",
+   "args": [
+    "txcheck"
+   ],
+   "seconds": 60
+  }
+ ]
+}
