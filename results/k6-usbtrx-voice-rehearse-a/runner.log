@@ -4,3 +4,12 @@
 2026-12-25T10:05:08Z step 2 (wait) rc=0
 2026-12-25T10:05:08Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/bin/k6_bench.py serial-hold usbvfo -- timeout -s INT --kill-after=10 300 /usr/bin/python3 -m modem.k6_harness listen --k6 /dev/ttyUSB2 --log /home/baitisj/blowfang-work/runs/queue/k6-usbtrx-voice-rehearse-a/k6mod.log
 2026-12-25T10:05:10Z step 3 (logger) rc=0
+2026-12-25T10:05:21Z ARMED 2026-12-25T10:05:21Z: USB VOICE waits for its go (key any, DTMF 1)
+2026-12-25T10:05:21Z step 4 (arm) rc=0
+2026-12-25T10:05:21Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-3eb9d33fad08/tools/pluto_bench.py --as usbvfo send /home/baitisj/blowfang-work/runs/inbox/k6-usbtrx-voice-rehearse-a/go.wav --hz 145750000 --gain -10
+/home/baitisj/blowfang-work/worktrees/inbox-3eb9d33fad08/tools/pluto_bench.py:522: WavFileWarning: Chunk (non-data) not understood, skipping it.
+  fs, x = wavfile.read(a.wav)
+send: wav peak 0.700 of full scale -> 2100 Hz before pre-emphasis
+outside 70 cm under Jeff's OK, the standing channel 145750000 Hz: standing 2 m experimental/digital simplex channel (ARRL and WWARA 145.50-145.80 MHz miscellaneous and experimental segment), Jeff 2026-12-09
+send go.wav: 9.8 s on 145750000 Hz (LO 145750000.0), gain -10.0 dB, rate 2400000, RF on
+start 10:05:23Z
