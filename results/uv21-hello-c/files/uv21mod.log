@@ -1,0 +1,7 @@
+retry: um w 0000 55324d -> um bad hex at=0000
+retry: um w 0000 55324d -> um bad hex at=0000
+retry: um w 0030 0e29f9 -> um bad hex at=0030
+retry: um w 00c0 207266 -> um bad line at=0000
+hello uv21 rf=4829 ram=2f20
+um stk=08f4
+um end 00004829
