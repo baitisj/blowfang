@@ -1,12 +1,12 @@
 {
  "id": "k6-usbtrx-late0-a",
- "status": "queued",
- "queued": "2026-12-25T09:40:22Z",
+ "status": "running",
+ "since": "2026-12-25T09:40:29Z",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "c41c6059e0db51fe7f5614393ab454e39498c085",
   "path": "jobs/k6-usbtrx-late0-a"
  },
  "runner_commit": "3eb9d33fad0825cd73ac8d4f7fbe4417b8f53642",
- "updated": "2026-12-25T09:40:22Z"
+ "updated": "2026-12-25T09:40:29Z"
 }
