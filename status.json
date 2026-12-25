@@ -4,11 +4,7 @@
  "autoupdate": true,
  "paused": null,
  "ic7100_held": null,
- "running": {
-  "id": "uv21-mictones-c",
-  "who": "mictones",
-  "since": "2026-12-25T19:48:49Z"
- },
+ "running": null,
  "waiting": [
   {
    "id": "k6-usbtrx-voice-jeff-b",
@@ -16,7 +12,7 @@
    "not_before": null
   }
  ],
- "last_poll": "2026-12-25T19:52:55Z",
+ "last_poll": "2026-12-25T19:54:02Z",
  "error": null,
  "update": null,
  "battery": {
@@ -29,13 +25,13 @@
    "seen": "2026-12-25T19:31:18Z"
   },
   "uv21": {
-   "utc": "2026-12-25T19:48:55Z",
+   "utc": "2026-12-25T19:54:01Z",
    "state": "OK",
-   "why": "ADC 2935, 3 bars, about 8.79 V (the firmware's default calibration, not measured; the state goes by the bars)",
-   "adc": 2935,
+   "why": "ADC 2804, 3 bars, about 8.40 V (the firmware's default calibration, not measured; the state goes by the bars)",
+   "adc": 2804,
    "bars": 3,
-   "est_mv": 8792,
-   "seen": "2026-12-25T19:48:55Z"
+   "est_mv": 8400,
+   "seen": "2026-12-25T19:54:01Z"
   },
   "rt950": {
    "utc": "2026-12-25T19:31:47Z",
@@ -75,5 +71,5 @@
   "since": null
  },
  "k6_resident": null,
- "updated": "2026-12-25T19:52:56Z"
+ "updated": "2026-12-25T19:54:02Z"
 }

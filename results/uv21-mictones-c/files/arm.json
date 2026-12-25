@@ -1,0 +1,11 @@
+{
+ "phase": "armed",
+ "file": "uv21mod.log",
+ "armed_utc": "2026-12-25T19:49:30Z",
+ "line": "ARM ready name=UV21_MIC_TONES go=ANY dtmf=-1 cue=0 wait_s=11700",
+ "name": "UV21 MIC TONES",
+ "go_key": "ANY",
+ "dtmf": "-1",
+ "cue": "0",
+ "wait_s": "11700"
+}
