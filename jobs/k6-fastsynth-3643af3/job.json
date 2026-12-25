@@ -1,0 +1,30 @@
+{
+ "id": "k6-fastsynth-3643af3",
+ "who": "fastsynth",
+ "freq_mhz": "bench",
+ "minutes": 25,
+ "steps": [
+  {
+   "do": "radio.identify",
+   "radio": "k6"
+  },
+  {
+   "do": "k6.install",
+   "bundle": "job:blowfang-k6-3643af3.zip",
+   "ci_artifact": 17814312609,
+   "commit": "3643af350b38a49eb6ef82e032b3fd1e81b752ae",
+   "args": [
+    "--no-backup",
+    "--verify"
+   ]
+  },
+  {
+   "do": "mod.run",
+   "radio": "k6",
+   "args": [
+    "hello"
+   ],
+   "seconds": 60
+  }
+ ]
+}
