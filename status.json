@@ -5,8 +5,14 @@
  "paused": null,
  "ic7100_held": null,
  "running": null,
- "waiting": [],
- "last_poll": "2026-12-25T20:13:00Z",
+ "waiting": [
+  {
+   "id": "uv21-mictones-d",
+   "who": "mictones",
+   "not_before": null
+  }
+ ],
+ "last_poll": "2026-12-25T20:16:07Z",
  "error": null,
  "update": null,
  "battery": {
@@ -63,5 +69,5 @@
   "since": null
  },
  "k6_resident": null,
- "updated": "2026-12-25T20:13:11Z"
+ "updated": "2026-12-25T20:16:08Z"
 }
