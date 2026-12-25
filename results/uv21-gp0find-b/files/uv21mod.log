@@ -1,0 +1,38 @@
+hello uv21 rf=4829 ram=2f20
+um stk=08fc
+um end 00004829
+gf found r30=bff1 r33=df00 r34=0000 hz=439500000
+gf port a mode=1569a95f pull=00100000 in=254c
+gf port b mode=89555551 pull=10000004 in=5f1b
+gf port c mode=40000000 pull=14000000 in=e000
+gf port f mode=00004000 pull=00001000 in=0043
+gf inputs a=8003 b=4002 c=7fff f=ff7f
+gf follow a=0000 b=0002 c=0000 f=0000
+gf inv a=0000 b=0000 c=0000 f=0000
+gf ctl follow a=0000 b=0000 c=0000 f=0000
+gf ctl inv a=0000 b=0000 c=0000 f=0000
+gf code=0 a=0000 b=0000 c=0000 f=0000 max=0 t=41
+gf code=1 a=0000 b=0000 c=0000 f=0000 max=0 t=40
+gf code=2 a=0000 b=0000 c=0000 f=0000 max=0 t=41
+gf code=3 a=0000 b=0000 c=0000 f=0000 max=0 t=40
+gf code=4 a=0000 b=0000 c=0000 f=0000 max=0 t=41
+gf code=5 a=0000 b=0000 c=0000 f=0000 max=0 t=40
+gf code=6 a=0000 b=0000 c=0000 f=0000 max=0 t=41
+gf code=7 a=0000 b=0000 c=0000 f=0000 max=0 t=40
+gf code=8 a=0000 b=0000 c=0000 f=0000 max=0 t=41
+gf code=9 a=0000 b=0000 c=0000 f=0000 max=2 t=41
+gf code=10 a=0000 b=0000 c=0000 f=0000 max=0 t=41
+gf code=11 a=0000 b=0000 c=0000 f=0000 max=0 t=41
+gf code=12 a=0000 b=0000 c=0000 f=0000 max=0 t=41
+gf code=13 a=0000 b=0002 c=0000 f=0000 max=1926 t=45
+gf code=14 a=0000 b=0002 c=0000 f=0000 max=1956 t=46
+gf code=15 a=0000 b=0002 c=0000 f=0000 max=29 t=41
+gf ctl code=13 a=0000 b=0000 c=0000 f=0000 max=0 t=41
+gf back r33=df00 r34=0000 ok
+gf port a mode=1569a95f pull=00100000 in=254c
+gf port b mode=89555551 pull=10000004 in=5f1b
+gf port c mode=40000000 pull=14000000 in=e000
+gf port f mode=00004000 pull=00001000 in=0043
+gf end 0
+um stk=08fc
+um end 00000000

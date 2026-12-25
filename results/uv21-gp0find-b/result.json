@@ -1,12 +1,50 @@
 {
  "id": "uv21-gp0find-b",
- "status": "running",
- "since": "2026-12-25T06:03:41Z",
+ "who": "gp0find",
+ "started": "2026-12-25T06:03:43Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "serial.identify",
+   "started": "2026-12-25T06:03:43Z",
+   "ended": "2026-12-25T06:04:08Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "mod.run",
+   "started": "2026-12-25T06:04:08Z",
+   "ended": "2026-12-25T06:04:09Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "mod.run",
+   "started": "2026-12-25T06:04:09Z",
+   "ended": "2026-12-25T06:04:11Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-f76d23c8ae8b",
+ "head": "f76d23c8ae8bcdee9d14df587500bf1c5357eef8",
+ "sources": "/home/baitisj/blowfang-work/worktrees/src-f76d23c8ae8b",
+ "sources_head": "f76d23c8ae8bcdee9d14df587500bf1c5357eef8",
+ "ended": "2026-12-25T06:04:11Z",
+ "battery": {
+  "uv21": {
+   "state": "OK",
+   "why": "ADC 2720, 3 bars, about 8.15 V (the firmware's default calibration, not measured; the state goes by the bars)",
+   "adc": 2720,
+   "bars": 3,
+   "est_mv": 8148
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "37e7a8a63e070030542a41a70c40bb11e9b61383",
   "path": "jobs/uv21-gp0find-b"
  },
  "runner_commit": "f76d23c8ae8bcdee9d14df587500bf1c5357eef8",
- "updated": "2026-12-25T06:03:41Z"
+ "updated": "2026-12-25T06:04:21Z"
 }
