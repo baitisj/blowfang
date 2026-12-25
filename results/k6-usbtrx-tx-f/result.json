@@ -1,12 +1,63 @@
 {
  "id": "k6-usbtrx-tx-f",
- "status": "running",
- "since": "2026-12-25T06:10:26Z",
+ "who": "usbvfo",
+ "started": "2026-12-25T06:10:32Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mod.run",
+   "started": "2026-12-25T06:10:32Z",
+   "ended": "2026-12-25T06:10:34Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "pluto",
+   "started": "2026-12-25T06:10:34Z",
+   "ended": "2026-12-25T06:11:48Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "wait",
+   "started": "2026-12-25T06:11:48Z",
+   "ended": "2026-12-25T06:11:48Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "decode",
+   "started": "2026-12-25T06:11:48Z",
+   "ended": "2026-12-25T06:11:51Z",
+   "rc": 0
+  },
+  {
+   "n": 5,
+   "do": "decode",
+   "started": "2026-12-25T06:11:51Z",
+   "ended": "2026-12-25T06:11:54Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-f76d23c8ae8b",
+ "head": "f76d23c8ae8bcdee9d14df587500bf1c5357eef8",
+ "sources": "/home/baitisj/blowfang-work/worktrees/src-be2683e15867",
+ "sources_head": "be2683e1586771ab60b75d4d86cfeae704f02101",
+ "ended": "2026-12-25T06:11:54Z",
+ "battery": {
+  "k6": {
+   "state": "CHARGER",
+   "why": "8570 mV: on the charger or just off it",
+   "mv": 8570,
+   "bars": 4
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "83933ac399d0b520b4ee3a02e3c07b795df38e9d",
   "path": "jobs/k6-usbtrx-tx-f"
  },
  "runner_commit": "f76d23c8ae8bcdee9d14df587500bf1c5357eef8",
- "updated": "2026-12-25T06:10:26Z"
+ "updated": "2026-12-25T06:11:56Z"
 }
