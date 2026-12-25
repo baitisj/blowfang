@@ -75,7 +75,7 @@ pub const TLM_BYTES: usize = 696;
 const _: () = assert!(ARENA_BYTES % 4 == 0 && DEC_OFF % 4 == 0);
 const _: () = assert!(ARENA_BYTES >= DEC_OFF);
 #[cfg(feature = "hiss")]
-const _: () = assert!(DEC_BYTES >= 4280); // sotto_pager.c's SP_DEC_MAX with SP_HISS + FX_SYNTH_STATE
+const _: () = assert!(DEC_BYTES >= 4924); // sotto_pager.c's SP_DEC_MAX with SP_HISS + FX_SYNTH_STATE + FX_FAST_SYNTH
 #[cfg(not(small_arena))]
 const _: () = assert!(ARENA_BYTES - TLM_BYTES >= DEC_OFF); // telemetry clear of the ring
 

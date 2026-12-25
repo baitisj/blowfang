@@ -22,7 +22,18 @@
 # SPDX-License-Identifier: MIT
 CC ?= cc
 CFLAGS ?= -O2 -g -Wall -Wextra -Wno-unused-parameter
-K6FLAGS = -std=c99 -DSOTTO_V36 -DSOTTO_PITCH_THIRD -DFX_NARROW_MUL -DFX_CHECK -I.. -DFX_CS512_CONST -DFX_YIELD_HOOK
+# FX_FAST_SYNTH: the radios' synthesizer (tools/k6_build.sh); the tests' reference decoders are
+# sotto's, built with FXFLAGS="-DFX_CHECK -DFX_FAST_SYNTH" (.github/workflows/k6-firmware.yml)
+K6FLAGS = \
+	-std=c99 \
+	-DSOTTO_V36 \
+	-DSOTTO_PITCH_THIRD \
+	-DFX_NARROW_MUL \
+	-DFX_CHECK \
+	-I.. \
+	-DFX_CS512_CONST \
+	-DFX_FAST_SYNTH \
+	-DFX_YIELD_HOOK
 DECFLAGS = -Dcalloc=sp_calloc -Dfree=sp_free
 OBJS = host/sotto_pager.o host/sotto_fx_dec.o host/sp_cb.o host/sp_vlr.o host/fx_math.o host/fx_tables.o
 

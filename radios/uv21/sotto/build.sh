@@ -45,7 +45,7 @@ RES=$("$CC" -print-resource-dir)
 CFLAGS="--target=thumbv7em-none-eabi -mcpu=cortex-m4 -mthumb -mfloat-abi=soft -nostdinc
   -isystem $ROOT/c/fixed/cm4/inc -isystem $RES/include -ffunction-sections -fdata-sections -std=c99
   -ffreestanding -fno-builtin-calloc -fno-builtin-free -Wall -Wno-unused-function -Werror
-  -DSOTTO_V36 -DSOTTO_PITCH_THIRD -DFX_CS512_CONST -DFX_MP_ROWGEN -DFX_SYNTH_STATE -DFX_YIELD_HOOK
+  -DSOTTO_V36 -DSOTTO_PITCH_THIRD -DFX_CS512_CONST -DFX_MP_ROWGEN -DFX_SYNTH_STATE -DFX_FAST_SYNTH -DFX_YIELD_HOOK
   -DSP_LR -DSP_DEC_POOL -DFX_CB_SPI -DSP_CB_CRC=$CRC -DFX_NO_ARM_DSP -DFX_WIDE_MUL -I$ROOT/c -Oz"
 
 $CC $CFLAGS -c "$ROOT/c/k6/sotto_pager.c" -o "$OUT/sotto_pager.o"

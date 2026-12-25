@@ -132,7 +132,8 @@ jobs:
           git -C sotto log --oneline -1
       - name: host libraries the tests call
         run: |
-          make -C sotto/c VARIANT=v3.7 fixed PYTHON=false
+          # the reference decoders with the radios' synthesizer (FX_FAST_SYNTH, tools/k6_build.sh)
+          make -C sotto/c VARIANT=v3.7 fixed PYTHON=false FXFLAGS="-DFX_CHECK -DFX_FAST_SYNTH"
           make -C c/k6
           make -C c/common
       # Each shard: its share of the tests, spread over the runner's cores (-n auto, work stealing), so the
