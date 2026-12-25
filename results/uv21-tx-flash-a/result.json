@@ -1,7 +1,73 @@
 {
  "id": "uv21-tx-flash-a",
- "status": "running",
- "since": "2026-12-25T09:07:28Z",
+ "who": "micpb1",
+ "started": "2026-12-25T09:07:38Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "radio.identify",
+   "started": "2026-12-25T09:07:39Z",
+   "ended": "2026-12-25T09:07:41Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "kdh.probe",
+   "started": "2026-12-25T09:07:41Z",
+   "ended": "2026-12-25T09:07:43Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "kdh.flash",
+   "started": "2026-12-25T09:07:43Z",
+   "ended": "2026-12-25T09:07:52Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "wait",
+   "started": "2026-12-25T09:07:52Z",
+   "ended": "2026-12-25T09:08:02Z",
+   "rc": 0
+  },
+  {
+   "n": 5,
+   "do": "radio.identify",
+   "started": "2026-12-25T09:08:02Z",
+   "ended": "2026-12-25T09:08:05Z",
+   "rc": 0
+  },
+  {
+   "n": 6,
+   "do": "mod.run",
+   "started": "2026-12-25T09:08:05Z",
+   "ended": "2026-12-25T09:08:05Z",
+   "rc": 0
+  },
+  {
+   "n": 7,
+   "do": "mod.run",
+   "started": "2026-12-25T09:08:05Z",
+   "ended": "2026-12-25T09:08:16Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-3eb9d33fad08",
+ "head": "3eb9d33fad0825cd73ac8d4f7fbe4417b8f53642",
+ "sources": "/home/baitisj/blowfang-work/worktrees/src-3eb9d33fad08",
+ "sources_head": "3eb9d33fad0825cd73ac8d4f7fbe4417b8f53642",
+ "ended": "2026-12-25T09:08:16Z",
+ "battery": {
+  "uv21": {
+   "state": "OK",
+   "why": "ADC 2804, 3 bars, about 8.40 V (the firmware's default calibration, not measured; the state goes by the bars)",
+   "adc": 2804,
+   "bars": 3,
+   "est_mv": 8400
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "f5c60c21d61d6339ee103eb293bb14ae1eaff80b",
@@ -19,5 +85,5 @@
   ]
  },
  "runner_commit": "3eb9d33fad0825cd73ac8d4f7fbe4417b8f53642",
- "updated": "2026-12-25T09:07:28Z"
+ "updated": "2026-12-25T09:08:26Z"
 }

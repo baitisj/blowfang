@@ -1,0 +1,12 @@
+hello uv21 rf=4829 ram=2f20
+um stk=099c
+um end 00004829
+tc start level=2 hz=440850000 rssi=-117.0
+tc on=0 36=92d7
+tc open=1
+tc off n=4096 rest=-249 dev=143 lo=-799 hi=421
+tc on n=4096 rest=-248 dev=145 lo=-821 hi=444
+tc close keyed=1
+tc pass
+um stk=099c
+um end 00000021

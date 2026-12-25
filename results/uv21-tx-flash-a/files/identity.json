@@ -1,0 +1,16 @@
+[
+ {
+  "how": "its own answer",
+  "evidence": "um abi=2 room=3000 stk=08f4",
+  "port": "/dev/ttyUSB0",
+  "at": "2026-12-25T09:07:41Z",
+  "radio": "uv21"
+ },
+ {
+  "how": "its own answer",
+  "evidence": "um abi=2 room=3000 stk=09cc",
+  "port": "/dev/ttyUSB0",
+  "at": "2026-12-25T09:08:05Z",
+  "radio": "uv21"
+ }
+]

@@ -1,0 +1,85 @@
+2026-12-25T09:07:39Z job uv21-tx-flash-a by micpb1, checkout /home/baitisj/blowfang-work/worktrees/inbox-3eb9d33fad08 at 3eb9d33fad0825cd73ac8d4f7fbe4417b8f53642, module sources /home/baitisj/blowfang-work/worktrees/src-3eb9d33fad08 at 3eb9d33fad0825cd73ac8d4f7fbe4417b8f53642
+2026-12-25T09:07:39Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-3eb9d33fad08/tools/bench_identify.py uv21 --port /dev/ttyUSB0 --out /home/baitisj/blowfang-work/runs/queue/uv21-tx-flash-a
+identify uv21: OK: its own answer: um abi=2 room=3000 stk=08f4
+2026-12-25T09:07:41Z identified the uv21: its own answer: um abi=2 room=3000 stk=08f4
+2026-12-25T09:07:41Z step 1 (radio.identify) rc=0
+2026-12-25T09:07:41Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-3eb9d33fad08/tools/uv21_kdh.py probe --port /dev/ttyUSB0 --out /home/baitisj/blowfang-work/runs/queue/uv21-tx-flash-a --wait-boot-s 60
+waiting up to 60 s for a power-on: switch the radio off and on now
+the bootloader answered command 42: flash mode
+handshake: ack
+2026-12-25T09:07:43Z step 2 (kdh.probe) rc=0
+2026-12-25T09:07:43Z the uv21 answered 2 s ago on /dev/ttyUSB0 (its own answer): um abi=2 room=3000 stk=08f4
+2026-12-25T09:07:43Z the uv21's battery: OK (ADC 2932, 3 bars, about 8.78 V (the firmware's default calibration, not measured; the state goes by the bars))
+2026-12-25T09:07:43Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-3eb9d33fad08/tools/uv21_kdh.py flash --port /dev/ttyUSB0 --out /home/baitisj/blowfang-work/runs/queue/uv21-tx-flash-a --image /home/baitisj/blowfang-work/runs/inbox/uv21-tx-flash-a/uv21-base/base.bin --sha256 bb67b50cb15da94c2be9661150c2d6b96cfa006c6bafd3bb87734033e19c9d1e --key-file /home/baitisj/.config/sotto/k6-mod.key
+module key written over the placeholder
+package 1/46
+package 2/46
+package 3/46
+package 4/46
+package 5/46
+package 6/46
+package 7/46
+package 8/46
+package 9/46
+package 10/46
+package 11/46
+package 12/46
+package 13/46
+package 14/46
+package 15/46
+package 16/46
+package 17/46
+package 18/46
+package 19/46
+package 20/46
+package 21/46
+package 22/46
+package 23/46
+package 24/46
+package 25/46
+package 26/46
+package 27/46
+package 28/46
+package 29/46
+package 30/46
+package 31/46
+package 32/46
+package 33/46
+package 34/46
+package 35/46
+package 36/46
+package 37/46
+package 38/46
+package 39/46
+package 40/46
+package 41/46
+package 42/46
+package 43/46
+package 44/46
+package 45/46
+package 46/46
+flash: ok (46/46 packages)
+2026-12-25T09:07:52Z the uv21's identification is used up by this flash
+2026-12-25T09:07:52Z step 3 (kdh.flash) rc=0
+2026-12-25T09:08:02Z step 4 (wait) rc=0
+2026-12-25T09:08:02Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-3eb9d33fad08/tools/bench_identify.py uv21 --port /dev/ttyUSB0 --out /home/baitisj/blowfang-work/runs/queue/uv21-tx-flash-a
+identify uv21: OK: its own answer: um abi=2 room=3000 stk=09cc
+2026-12-25T09:08:05Z identified the uv21: its own answer: um abi=2 room=3000 stk=09cc
+2026-12-25T09:08:05Z step 5 (radio.identify) rc=0
+2026-12-25T09:08:05Z $ /usr/bin/python3 -m modem.uv21mod run /dev/ttyUSB0 /home/baitisj/blowfang-work/worktrees/src-3eb9d33fad08/radios/uv21/mod/hello.c --key-file /home/baitisj/.config/sotto/k6-mod.key --log /home/baitisj/blowfang-work/runs/queue/uv21-tx-flash-a/uv21mod.log --run-timeout 30
+hello uv21 rf=4829 ram=2f20
+um stk=099c
+um end 00004829
+2026-12-25T09:08:05Z step 6 (mod.run) rc=0
+2026-12-25T09:08:05Z $ /usr/bin/python3 -m modem.uv21mod run /dev/ttyUSB0 /home/baitisj/blowfang-work/worktrees/src-3eb9d33fad08/radios/uv21/mod/txcheck.c --key-file /home/baitisj/.config/sotto/k6-mod.key --log /home/baitisj/blowfang-work/runs/queue/uv21-tx-flash-a/uv21mod.log --run-timeout 60
+tc start level=2 hz=440850000 rssi=-117.0
+tc on=0 36=92d7
+tc open=1
+tc off n=4096 rest=-249 dev=143 lo=-799 hi=421
+tc on n=4096 rest=-248 dev=145 lo=-821 hi=444
+tc close keyed=1
+tc pass
+um stk=099c
+um end 00000021
+2026-12-25T09:08:16Z step 7 (mod.run) rc=0
+2026-12-25T09:08:16Z job uv21-tx-flash-a done
