@@ -1,0 +1,5 @@
+2026-12-25T22:48:15Z job k6-usbtrx-ladder-flac-a by usbvfo, checkout /home/baitisj/blowfang-work/worktrees/inbox-0dadb6b91ebc at 0dadb6b91ebc182f1b0c3cdbf0c46cdd01499df3
+2026-12-25T22:48:15Z $ /usr/bin/python3 tools/bench_flac.py /home/baitisj/blowfang-work/runs/queue/k6-usbtrx-ladder-jeff-c/take7100.wav /home/baitisj/blowfang-work/runs/queue/k6-usbtrx-ladder-flac-a/ladder7100.flac
+{"flac": "ladder7100.flac", "seconds": 478.0, "rate": 16000, "channels": 1, "bytes": 6009162, "ratio": 0.393}
+2026-12-25T22:48:16Z step 1 (decode) rc=0
+2026-12-25T22:48:16Z job k6-usbtrx-ladder-flac-a done

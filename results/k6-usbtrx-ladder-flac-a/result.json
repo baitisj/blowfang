@@ -1,12 +1,25 @@
 {
  "id": "k6-usbtrx-ladder-flac-a",
- "status": "running",
- "since": "2026-12-25T22:48:13Z",
+ "who": "usbvfo",
+ "started": "2026-12-25T22:48:15Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "decode",
+   "started": "2026-12-25T22:48:15Z",
+   "ended": "2026-12-25T22:48:16Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-0dadb6b91ebc",
+ "head": "0dadb6b91ebc182f1b0c3cdbf0c46cdd01499df3",
+ "ended": "2026-12-25T22:48:16Z",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "174d3eff5bf0dbb2924488528bdc180c1133bae7",
   "path": "jobs/k6-usbtrx-ladder-flac-a"
  },
  "runner_commit": "0dadb6b91ebc182f1b0c3cdbf0c46cdd01499df3",
- "updated": "2026-12-25T22:48:13Z"
+ "updated": "2026-12-25T22:48:16Z"
 }
