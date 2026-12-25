@@ -1,12 +1,12 @@
 {
  "id": "k6-usbtrx-ladder-jeff-b",
- "status": "queued",
- "queued": "2026-12-25T21:53:03Z",
+ "status": "running",
+ "since": "2026-12-25T21:53:05Z",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "57310f34dd935c99b3a962db929f81a011e2ebe9",
   "path": "jobs/k6-usbtrx-ladder-jeff-b"
  },
  "runner_commit": "0b0a825cb2d8be7b3ee5d3693c6c6204588e788f",
- "updated": "2026-12-25T21:53:03Z"
+ "updated": "2026-12-25T21:53:05Z"
 }
