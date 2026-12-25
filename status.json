@@ -10,44 +10,45 @@
   "since": "2026-12-25T21:08:04Z"
  },
  "waiting": [],
- "last_poll": "2026-12-25T21:10:07Z",
+ "last_poll": "2026-12-25T21:20:18Z",
  "error": null,
  "update": null,
  "battery": {
   "k6": {
-   "utc": "2026-12-25T21:08:31Z",
-   "state": "UNKNOWN",
-   "why": "no battery field in its lines",
-   "seen": "2026-12-25T21:08:31Z"
+   "utc": "2026-12-25T21:18:31Z",
+   "state": "CHARGER",
+   "why": "8560 mV: on the charger or just off it (from the job's logs)",
+   "mv": 8560,
+   "seen": "2026-12-25T21:18:31Z"
   },
   "uv21": {
-   "utc": "2026-12-25T20:43:55Z",
+   "utc": "2026-12-25T21:18:36Z",
    "state": "OK",
-   "why": "ADC 2935, 3 bars, about 8.79 V (the firmware's default calibration, not measured; the state goes by the bars)",
-   "adc": 2935,
+   "why": "ADC 2934, 3 bars, about 8.79 V (the firmware's default calibration, not measured; the state goes by the bars)",
+   "adc": 2934,
    "bars": 3,
-   "est_mv": 8792,
-   "seen": "2026-12-25T20:43:55Z"
+   "est_mv": 8789,
+   "seen": "2026-12-25T21:18:36Z"
   },
   "rt950": {
-   "utc": "2026-12-25T20:44:20Z",
+   "utc": "2026-12-25T21:19:01Z",
    "state": "UNKNOWN",
    "why": "no line from the radio",
-   "seen": "2026-12-25T20:44:20Z"
+   "seen": "2026-12-25T21:19:01Z"
   },
   "uv380": {
-   "utc": "2026-12-25T20:44:20Z",
+   "utc": "2026-12-25T21:19:01Z",
    "state": "MISSING",
    "why": "not on USB since its last answer at 2026-12-01T03:45:47Z (the UV-380: 0 ports with USB ids 0483:5740 (want one: is it on and on the probe image? UV380_DEV in the unit overrides)): off, flat or unplugged; a battery that ran down would look like this"
   },
   "uv5rmini": {
-   "utc": "2026-12-25T20:44:21Z",
+   "utc": "2026-12-25T21:19:02Z",
    "state": "OK",
    "why": "8069 mV (reading 742 of 1023, 185 on the stock firmware's scale, 43.5 mV a count, not yet checked with a meter; LOW under 150, WARN under 160)",
    "adc": 742,
    "n8": 185,
    "mv": 8069,
-   "seen": "2026-12-25T20:44:21Z"
+   "seen": "2026-12-25T21:19:02Z"
   }
  },
  "saver": {
@@ -67,5 +68,5 @@
   "since": null
  },
  "k6_resident": null,
- "updated": "2026-12-25T21:10:07Z"
+ "updated": "2026-12-25T21:20:19Z"
 }
