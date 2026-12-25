@@ -1,0 +1,12 @@
+{
+ "id": "k6-usbtrx-pa70-a",
+ "status": "queued",
+ "queued": "2026-12-25T08:46:40Z",
+ "inbox": {
+  "branch": "claude/bench-jobs",
+  "commit": "20c0b92193b5b974a6a278694b2ce8a3d913e3f7",
+  "path": "jobs/k6-usbtrx-pa70-a"
+ },
+ "runner_commit": "29ef8d42c4a6563fbbea363974283a57d08ff1c9",
+ "updated": "2026-12-25T08:46:40Z"
+}
