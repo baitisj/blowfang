@@ -1,12 +1,12 @@
 {
  "id": "uv21-hello-c",
- "status": "queued",
- "queued": "2026-12-25T06:22:15Z",
+ "status": "running",
+ "since": "2026-12-25T06:22:22Z",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "d5d1e78fbecd1de22793f442714cf1125e60befe",
   "path": "jobs/uv21-hello-c"
  },
  "runner_commit": "f76d23c8ae8bcdee9d14df587500bf1c5357eef8",
- "updated": "2026-12-25T06:22:15Z"
+ "updated": "2026-12-25T06:22:22Z"
 }
