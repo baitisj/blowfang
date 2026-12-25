@@ -1,12 +1,12 @@
 {
  "id": "k6-fskhold-2m-a",
- "status": "queued",
- "queued": "2026-12-25T04:58:43Z",
+ "status": "running",
+ "since": "2026-12-25T04:58:50Z",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "2bed4ffe08978c9295d406587f320a79aceda502",
   "path": "jobs/k6-fskhold-2m-a"
  },
  "runner_commit": "73dd8f1d385d976539afc559bb2dd71ffff4bfe7",
- "updated": "2026-12-25T04:58:43Z"
+ "updated": "2026-12-25T04:58:50Z"
 }
