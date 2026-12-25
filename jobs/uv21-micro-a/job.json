@@ -1,0 +1,79 @@
+{
+ "id": "uv21-micro-a",
+ "who": "sotto-tts",
+ "freq_mhz": "bench",
+ "minutes": 25,
+ "sources_commit": "e229ca77f55b7853a953caf33247414e30ca5cc4",
+ "steps": [
+  {
+   "do": "radio.identify",
+   "radio": "uv21"
+  },
+  {
+   "do": "mod.run",
+   "radio": "uv21",
+   "args": [
+    "hello"
+   ],
+   "seconds": 30
+  },
+  {
+   "do": "mod.run",
+   "radio": "uv21",
+   "args": [
+    "ttsspi",
+    "TT_OP=0"
+   ],
+   "seconds": 30,
+   "continue_on_error": true
+  },
+  {
+   "do": "mod.run",
+   "radio": "uv21",
+   "args": [
+    "ttsspi",
+    "TT_OP=1"
+   ],
+   "seconds": 60
+  },
+  {
+   "do": "mod.run",
+   "radio": "uv21",
+   "args": [
+    "ttsspi",
+    "TT_OP=0"
+   ],
+   "seconds": 30
+  },
+  {
+   "do": "kdh.probe",
+   "args": [
+    "--wait-boot-s",
+    "60"
+   ]
+  },
+  {
+   "do": "kdh.flash",
+   "image": "job:uv21-base.zip",
+   "ci_artifact": 17875892013,
+   "commit": "e229ca77f55b7853a953caf33247414e30ca5cc4",
+   "fetch": true
+  },
+  {
+   "do": "wait",
+   "seconds": 10
+  },
+  {
+   "do": "radio.identify",
+   "radio": "uv21"
+  },
+  {
+   "do": "mod.run",
+   "radio": "uv21",
+   "args": [
+    "hello"
+   ],
+   "seconds": 30
+  }
+ ]
+}
