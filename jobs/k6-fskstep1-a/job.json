@@ -1,0 +1,52 @@
+{
+ "id": "k6-fskstep1-a",
+ "who": "usbvfo",
+ "freq_mhz": 440.85,
+ "minutes": 12,
+ "sources_commit": "873b36495e4a52a81c755bb729ffcc4e0dab8a31",
+ "steps": [
+  {
+   "do": "mod.run",
+   "radio": "k6",
+   "args": [
+    "fskhold",
+    "FH_DELAY_MS=6000",
+    "FH_STEP=1",
+    "FH_GMAX=47",
+    "FH_HOLD_MS=80"
+   ],
+   "seconds": 60,
+   "background": true
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "rx",
+    "run:s1.cf32",
+    "--hz",
+    "440845000",
+    "--seconds",
+    "25",
+    "--gain",
+    "10"
+   ],
+   "timeout": 580
+  },
+  {
+   "do": "wait",
+   "file": "k6mod.log",
+   "pattern": "fh end",
+   "seconds": 60,
+   "continue_on_error": true
+  },
+  {
+   "do": "decode",
+   "args": [
+    "carrier",
+    "run:s1.cf32",
+    "run:s1_carrier.json"
+   ],
+   "timeout": 600
+  }
+ ]
+}
