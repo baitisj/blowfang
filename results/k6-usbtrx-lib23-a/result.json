@@ -1,12 +1,12 @@
 {
  "id": "k6-usbtrx-lib23-a",
- "status": "queued",
- "queued": "2026-12-25T17:53:46Z",
+ "status": "running",
+ "since": "2026-12-25T17:53:54Z",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "ce9a4149d0d47a37ab74983c5a7a245a77252646",
   "path": "jobs/k6-usbtrx-lib23-a"
  },
  "runner_commit": "0b0a9a5cdd52be7759bf0aa579547fb25990bb33",
- "updated": "2026-12-25T17:53:46Z"
+ "updated": "2026-12-25T17:53:54Z"
 }
