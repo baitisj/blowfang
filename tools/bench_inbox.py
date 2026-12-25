@@ -25,14 +25,15 @@ The branch:
   jobs/ID/cancel           (any content) cancel it
   results/ID/result.json   queued | refused | running | done | failed | cancelled, with reasons
   results/ID/runner.log    the run's log, its tail if long
-  results/ID/files/...     the run folder's small text files (files.json lists them all; audio, IQ,
-                           images and anything big stay on hamlet)
+  results/ID/files/...     the run folder's small text files and the flac decoder's FLAC (files.json
+                           lists them all; other audio, IQ, images and anything big stay on hamlet)
   status.json              the runner: its commit, the running job, the queue, the last poll
 
 A job from the inbox differs from a local one in what it may name, because whoever can push to
 the repository can queue it:
   - files only as "job:NAME" (a file pushed in the job's folder) or "run:NAME" (the job's run
-    folder on hamlet, for outputs such as a Pluto capture); no hamlet paths
+    folder on hamlet, for outputs such as a Pluto capture), and a decode's input also as
+    "done:JOB/NAME" (an earlier job's run folder, to decode a capture again); no hamlet paths
   - the tools run from main: "tools_commit" may pin a commit on main (default: main's tip). The
     UV-380 module steps may build the checkout's module sources from any pushed commit
     ("sources_commit"), once the module's #include files are checked to stay inside that tree
@@ -96,6 +97,12 @@ MAX_JOB = 32 << 20
 RETURN_TYPES = (".json", ".jsonl", ".log", ".txt", ".out", ".md", ".csv", ".tsv")
 RETURN_FILE_MAX = 512 << 10        # a run's file that comes back in results/ID/files
 RETURN_JOB_MAX = 4 << 20
+# FLAC comes back too, only ever made on purpose by the flac decoder (a job asks for it), so that a
+# take can be heard off hamlet. Jeff 2026-12-25 22:08Z, about his own voice on the air: "I don't
+# mind my voice out there". Keep it to takes of our own transmissions.
+RETURN_AUDIO_TYPES = (".flac",)
+RETURN_AUDIO_FILE_MAX = 16 << 20
+RETURN_AUDIO_JOB_MAX = 32 << 20
 LOG_MAX = 512 << 10
 KEEP_WORKTREES = 6                 # inbox-* / src-* worktrees kept beside the ones in use
 FINAL = ("done", "failed", "refused", "cancelled")
@@ -193,15 +200,26 @@ def _br():
     return BR
 
 
-def return_why(rel, size, budget):
-    """None when a run's file comes back in the branch, else why it stays on hamlet"""
+def return_why(rel, size, budget, audio_budget=RETURN_AUDIO_JOB_MAX):
+    """None when a run's file comes back in the branch, else why it stays on hamlet; the text
+    budget and the FLAC budget are separate (is_audio_return says which a file spends)"""
+    if is_audio_return(rel):
+        if size > RETURN_AUDIO_FILE_MAX:
+            return f"over {RETURN_AUDIO_FILE_MAX >> 20} MB"
+        if size > audio_budget:
+            return f"over the job's {RETURN_AUDIO_JOB_MAX >> 20} MB of FLAC"
+        return None
     if not rel.lower().endswith(RETURN_TYPES):
-        return "not text (audio, IQ, images and dumps stay on hamlet)"
+        return "not text or FLAC (other audio, IQ, images and dumps stay on hamlet)"
     if size > RETURN_FILE_MAX:
         return f"over {RETURN_FILE_MAX >> 10} KB"
     if size > budget:
         return f"over the job's {RETURN_JOB_MAX >> 20} MB"
     return None
+
+
+def is_audio_return(rel):
+    return rel.lower().endswith(RETURN_AUDIO_TYPES)
 
 
 def utcnow():
@@ -226,7 +244,7 @@ def job_refs(job):
                 continue
             if v.startswith("--") and "=" in v:
                 v = v.split("=", 1)[1]
-            for pfx in ("job:", "run:"):
+            for pfx in ("job:", "run:", "done:"):
                 if v.startswith(pfx):
                     out.append((pfx, v[len(pfx):]))
     return out
@@ -307,10 +325,21 @@ def remote_rules(job, jid=None):
             x = v.split("=", 1)[1] if v.startswith("--") and "=" in v else v
             if x.startswith(("/", "~")):
                 p.append(f"{what}: '{v}': name files as job:NAME or run:NAME, not hamlet paths")
+            if x.startswith("done:") and not decode_input(br, s, v):
+                p.append(f"{what}: '{v}': done:JOB/NAME (an earlier job's run folder) is only a decode's input")
+            elif x.startswith("done:") and len(x[len("done:"):].split("/")) < 2:
+                p.append(f"{what}: '{v}': done:JOB/NAME, an earlier job's id, then the file in its run folder")
     for pfx, n in job_refs(job):
         if not safe_name(n):
             p.append(f"'{pfx}{n}': a plain relative name (no /, .., or leading dot)")
     return p
+
+
+def decode_input(br, s, v):
+    """is v one of a decode step's inputs (not its output)?"""
+    args = s.get("args") or []
+    d = br.DECODERS.get(args[0]) if s.get("do") == "decode" and args else None
+    return bool(d) and any(a == v and k == "in" for k, a in zip(d["args"], args[1:]))
 
 
 def ci_step_rules(s, what):
@@ -911,7 +940,7 @@ class Inbox:
                 data = b"(the log's first %d bytes are on hamlet)\n" % (len(data) - LOG_MAX) + data[-LOG_MAX:]
             files.append((f"results/{jid}/runner.log", data))
         if status in FINAL and os.path.isdir(rd):
-            listing, budget = [], RETURN_JOB_MAX
+            listing, budget, abudget = [], RETURN_JOB_MAX, RETURN_AUDIO_JOB_MAX
             allf = []
             for dp, _, fs in os.walk(rd):
                 for f in fs:
@@ -921,7 +950,7 @@ class Inbox:
                         continue
                     allf.append((os.path.getsize(p), rel, p))
             for size, rel, p in sorted(allf):
-                kept = return_why(rel, size, budget)
+                kept = return_why(rel, size, budget, abudget)
                 back = kept is None
                 h = hashlib.sha256()
                 with open(p, "rb") as fh:
@@ -931,7 +960,9 @@ class Inbox:
                 if kept:
                     e["kept"] = kept
                 listing.append(e)
-                if back:
+                if back and is_audio_return(rel):
+                    abudget -= size
+                elif back:
                     budget -= size
                     files.append((f"results/{jid}/files/{rel}", open(p, "rb").read()))
             files.append((f"results/{jid}/files.json", (json.dumps(listing, indent=1) + "\n").encode()))
@@ -1239,7 +1270,8 @@ def module_rel(br, step):
 
 def materialize(job, stage, rd, co, src, meta, sotto=None):
     """the job as the runner runs it: job:NAME -> the staged file, run:NAME -> the run folder,
-    the checkout, sources and sotto worktrees, and where it came from"""
+    done:JOB/NAME -> an earlier job's run folder (a decode's input), the checkout, sources and
+    sotto worktrees, and where it came from"""
     j = copy.deepcopy(job)
 
     def fix(v):
@@ -1249,7 +1281,7 @@ def materialize(job, stage, rd, co, src, meta, sotto=None):
         if v.startswith("--") and "=" in v:
             pre, x = v.split("=", 1)
             pre += "="
-        for pfx, base in (("job:", stage), ("run:", rd)):
+        for pfx, base in (("job:", stage), ("run:", rd), ("done:", os.path.dirname(rd))):
             if x.startswith(pfx):
                 return pre + os.path.join(base, x[len(pfx):])
         return v
