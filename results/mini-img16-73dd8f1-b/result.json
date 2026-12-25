@@ -1,7 +1,7 @@
 {
  "id": "mini-img16-73dd8f1-b",
- "status": "queued",
- "queued": "2026-12-25T05:20:18Z",
+ "status": "running",
+ "since": "2026-12-25T05:20:25Z",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "73db40c05461915d904fad41b1771263c850e51c",
@@ -25,5 +25,5 @@
   }
  },
  "runner_commit": "73dd8f1d385d976539afc559bb2dd71ffff4bfe7",
- "updated": "2026-12-25T05:20:18Z"
+ "updated": "2026-12-25T05:20:25Z"
 }
