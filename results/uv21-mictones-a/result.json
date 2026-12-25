@@ -1,7 +1,67 @@
 {
  "id": "uv21-mictones-a",
- "status": "running",
- "since": "2026-12-25T18:15:13Z",
+ "who": "mictones",
+ "started": "2026-12-25T18:15:19Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mod.run",
+   "started": "2026-12-25T18:15:19Z",
+   "ended": "2026-12-25T18:15:51Z",
+   "rc": 1
+  },
+  {
+   "n": 2,
+   "do": "logger",
+   "started": "2026-12-25T18:15:51Z",
+   "ended": "2026-12-25T18:15:53Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "arm",
+   "started": "2026-12-25T18:15:53Z",
+   "ended": "2026-12-25T18:15:53Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "wait",
+   "started": "2026-12-25T18:15:53Z",
+   "ended": "2026-12-25T19:00:54Z",
+   "rc": 1,
+   "why": "no /mt done/ in /home/baitisj/blowfang-work/runs/queue/uv21-mictones-a/uv21.log"
+  },
+  {
+   "n": 5,
+   "do": "wait",
+   "started": "2026-12-25T19:00:54Z",
+   "ended": "2026-12-25T19:00:54Z",
+   "rc": 0
+  },
+  {
+   "n": 6,
+   "do": "wait",
+   "started": "2026-12-25T19:00:54Z",
+   "ended": "2026-12-25T19:00:59Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-0b0a9a5cdd52",
+ "head": "0b0a9a5cdd52be7759bf0aa579547fb25990bb33",
+ "sources": "/home/baitisj/blowfang-work/worktrees/src-92a38a0119cd",
+ "sources_head": "92a38a0119cd2453c735b47c8ad34d0804127258",
+ "ended": "2026-12-25T19:00:59Z",
+ "battery": {
+  "uv21": {
+   "state": "OK",
+   "why": "ADC 2931, 3 bars, about 8.78 V (the firmware's default calibration, not measured; the state goes by the bars)",
+   "adc": 2931,
+   "bars": 3,
+   "est_mv": 8780
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "22f8d28e8bf8140675450dfea5f7d6187a96596d",
@@ -19,5 +79,5 @@
   "wait_s": "1800"
  },
  "runner_commit": "0b0a9a5cdd52be7759bf0aa579547fb25990bb33",
- "updated": "2026-12-25T18:15:55Z"
+ "updated": "2026-12-25T19:01:01Z"
 }
