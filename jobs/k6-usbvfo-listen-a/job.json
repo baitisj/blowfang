@@ -1,0 +1,66 @@
+{
+ "id": "k6-usbvfo-listen-a",
+ "who": "usbvfo",
+ "freq_mhz": "bench",
+ "minutes": 20,
+ "sources_commit": "44635ca336bf5da50e83d4d4eb4d6dea465a16b6",
+ "steps": [
+  {
+   "do": "mod.run",
+   "radio": "k6",
+   "args": [
+    "keygo"
+   ],
+   "seconds": 600,
+   "background": true
+  },
+  {
+   "do": "arm",
+   "file": "k6mod.log",
+   "seconds": 590,
+   "until": "go",
+   "ready_s": 180
+  },
+  {
+   "do": "mod.run",
+   "radio": "k6",
+   "args": [
+    "usbvfo",
+    "UV_HOME_HZ=145750000",
+    "UV_RUN_MS=150000"
+   ],
+   "seconds": 200,
+   "background": true
+  },
+  {
+   "do": "wait",
+   "file": "k6mod.log",
+   "pattern": "usbvfo 145.75000 USB",
+   "seconds": 90
+  },
+  {
+   "do": "wait",
+   "seconds": 2
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "send",
+    "job:voices.wav",
+    "--ssb",
+    "usb",
+    "--hz",
+    "145750000",
+    "--gain",
+    "-10"
+   ]
+  },
+  {
+   "do": "wait",
+   "file": "k6mod.log",
+   "pattern": "ret=",
+   "seconds": 180,
+   "continue_on_error": true
+  }
+ ]
+}
