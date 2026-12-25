@@ -1,0 +1,23 @@
+{
+ "id": "k6-fastsynth-3643af3",
+ "status": "queued",
+ "queued": "2026-12-25T02:11:01Z",
+ "inbox": {
+  "branch": "claude/bench-jobs",
+  "commit": "0c55d519a2a9e635723600b614ddd2475675e813",
+  "path": "jobs/k6-fastsynth-3643af3",
+  "ci": [
+   {
+    "artifact": 17814312609,
+    "name": "blowfang-k6-3643af3",
+    "digest": "sha256:d8115eaadd6a16ec1ffca95d1bfd33ab231a9fa7502e2da50f347379bcee76ca",
+    "run": 51699978678,
+    "workflow": ".github/workflows/k6-firmware.yml",
+    "branch": "main",
+    "commit": "3643af350b38a49eb6ef82e032b3fd1e81b752ae"
+   }
+  ]
+ },
+ "runner_commit": "3643af350b38a49eb6ef82e032b3fd1e81b752ae",
+ "updated": "2026-12-25T02:11:01Z"
+}
