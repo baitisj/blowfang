@@ -40,7 +40,9 @@ build/bringup.bin: build/bringup.elf
 
 # the base in C (base/): every .c there, and the shared C it uses from c/common, one image
 BASE_SRC := $(sort $(wildcard base/*.c))
-BASE_COMMON := ../../c/common/bk4829.c
+BASE_COMMON := ../../c/common/bk4829.c \
+	../../c/common/bk_power.c \
+	../../c/common/mic.c
 BASE_OBJ := $(patsubst base/%.c,build/base/%.o,$(BASE_SRC)) \
 	$(patsubst ../../c/common/%.c,build/base/common_%.o,$(BASE_COMMON)) \
 	build/base/uv21_surf.o
@@ -48,11 +50,12 @@ BASE_OBJ := $(patsubst base/%.c,build/base/%.o,$(BASE_SRC)) \
 build/base:
 	mkdir -p build/base
 
-build/base/%.o: base/%.c $(wildcard base/*.h) bringup/board.h ../../c/common/bk4829.h ../../c/common/bk_rx.inc | build/base
-	$(CC) $(CFLAGS) -DBUILD_ID='"$(BUILD_ID)"' -c -o $@ $<
+build/base/%.o: base/%.c $(wildcard base/*.h) bringup/board.h ../../c/common/bk4829.h ../../c/common/bk_rx.inc ../../c/common/bk_power.h ../../c/common/mic.h | build/base
+	$(CC) $(CFLAGS) -DBK_TX -DBUILD_ID='"$(BUILD_ID)"' -c -o $@ $<
 
+# (BK_TX: the shared bus gates every write with tx.c's bk_tx_gate; c/common/bk4829.c)
 build/base/common_%.o: ../../c/common/%.c ../../c/common/%.h | build/base
-	$(CC) $(CFLAGS) -c -o $@ $<
+	$(CC) $(CFLAGS) -DBK_TX -ffunction-sections -fdata-sections -c -o $@ $<
 
 # SURF (surf/, MIT, on c/common/surf_core.inc and bk_rx.inc)
 build/base/uv21_surf.o: surf/uv21_surf.c surf/uv21_surf.h ../../c/common/surf_core.inc ../../c/common/bk_rx.inc ../../c/common/surf_rx1.inc | build/base

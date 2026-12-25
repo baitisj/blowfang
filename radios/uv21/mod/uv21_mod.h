@@ -11,7 +11,7 @@
 #include "../../../c/common/radio_api.h"
 
 #define UM_ABI 2
-#define UM_LEVEL 1
+#define UM_LEVEL 2
 
 typedef struct um_api {
   /* The shared BK48xx/FD6818 prefix (c/common/radio_api.h), UM_ABI 2:
@@ -26,7 +26,35 @@ typedef struct um_api {
        ms           ms since boot */
   RADIO_API_PREFIX_FIELDS;
   int (*front_end)(int step);                   /* the receive band switch's mode (0 asks) */
+  /* level 2 (2026-12-25, Jeff: "Also let it transmit"; radios/uv21/base/tx.c has the rules):
+     tx_on keys up on the frequency tune() set last, only 430.010-449.990 MHz, FM, the radio's own
+     low power (the factory's low-power PA byte; the PA off on a radio with no calibration), no
+     sub-audio, the mic converter off, for at most max_ms (15 s at most): every other call checks
+     the time and keys down when it is up, tune() keys down first, and the base keys down when
+     the module returns. While keyed fd_write refuses (-1) REG_00, 30, 33, 36, 37, 38, 39 and 40;
+     the tone generator (REG_70 / 71) is the module's, for its own CW ID (every transmission IDs
+     as AG7EW). Returns 0 keyed, -1 refused, -2 keyed already, -3 the battery is low.
+     tx_pa(on): the PA on or off while keyed (CW keying, the PLL locked); -1 if not keyed.
+     mic(UM_MIC_OPEN, 0, 0), keyed only: the RF chip's mic converter on, its 1-bit stream on GP0
+       (REG_34 select 12, REG_33 bit 8 clear, REG_30 bit 2) and read on PB1; UM_MIC_GP0, or -1.
+       The mic gains (REG_18, REG_7D) are the module's.
+     mic(UM_MIC_READ, buf, n): n samples at UM_MIC_HZ (signed, +-UM_MIC_FS at all ones / all
+       zeros, the stream's offset left in) read now: it WAITS n / 8000 s, the CPU reading PB1
+       (unlike the K6's, which never waits). Returns how many, fewer if the time limit keyed down.
+     mic(UM_MIC_CLOSE, 0, 0): the converter off, REG_34 and REG_33 as they were; tx_off closes
+       it too. A module that must also run on a level 1 base reads api->level first. */
+  int (*tx_on)(uint32_t max_ms);
+  void (*tx_off)(void);
+  int (*tx_pa)(int on);
+  int (*mic)(int op, int16_t *buf, int n);
 } um_api_t;
+
+#define UM_MIC_OPEN 0
+#define UM_MIC_READ 1
+#define UM_MIC_CLOSE 2
+#define UM_MIC_GP0 1
+#define UM_MIC_HZ 8000u
+#define UM_MIC_FS 24000
 
 /* the entry: ram is the zeroed rest of the 12 KB arena, 8-aligned */
 int um_main(const um_api_t *api, uint8_t *ram, uint32_t ram_len);

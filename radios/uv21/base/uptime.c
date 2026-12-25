@@ -19,5 +19,6 @@ uint32_t uptime_ticks(void) {
   uint16_t n = (uint16_t)T14_CVAL;
   if (n < last) high += 0x10000u;
   last = n;
+  tx_clock_seen();
   return high + n;
 }

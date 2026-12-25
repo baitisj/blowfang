@@ -46,14 +46,16 @@ the repository can queue it:
     mini.flash) and no .c K6 modules: those stay a local submit on hamlet. A K6 module comes built
     (.bin), and the runner signs it. The flashes the inbox takes (Jeff, 2026-12-15: no overnight
     blocks): mini.next, the keyed trial image a mini.stage of the same job staged, onto a Mini
-    that runs a system image, after its report gave a battery over the floor; and k6.install of a
-    K6 bundle that CI built (ci_bundle): the job pushes the artifact's zip as it came from GitHub
+    that runs a system image, after its report gave a battery over the floor; k6.install of a
+    K6 bundle that CI built; and (2026-12-25) kdh.flash of a UV-21 Pro base image that CI built
+    (the uv21-base artifact of a passed "UV-21 Pro" run: its base.bin; the UV-21 only, never the
+    UV-32). Either (ci_bundle): the job pushes the artifact's zip as it came from GitHub
     with "ci_artifact" (its id) and "commit" (40 hex) (or, with "fetch": true, leaves the zip out
     and the runner downloads it on hamlet with gh: a cloud session can't always reach the host
     GitHub serves artifact zips from), and the runner asks GitHub that the zip's
-    sha256 is that artifact's digest, made by a passed "K6 pager firmware" run of that commit,
-    a commit on a pushed branch, before it unpacks it; then the runner's own checks (manifest,
-    keys, never-flash, identify gate, battery gate) as for a local k6.install
+    sha256 is that artifact's digest, made by a passed run of that radio's workflow on that
+    commit, a commit on a pushed branch, before it unpacks it; then the runner's own checks
+    (manifest, keys, never-flash, identify gate, battery gate) as for a local submit
   - every other check is the runner's own, unchanged (bench_runner.check_job)
 
 Standard library only. SPDX-License-Identifier: MIT
@@ -97,14 +99,22 @@ RETURN_JOB_MAX = 4 << 20
 LOG_MAX = 512 << 10
 KEEP_WORKTREES = 6                 # inbox-* / src-* worktrees kept beside the ones in use
 FINAL = ("done", "failed", "refused", "cancelled")
-REMOTE_NO_STEPS = ("k6.flash", "k6.update", "uv380.flash", "pluto.flash", "kdh.flash",
-                   "rt950.flash", "mini.flash")
+REMOTE_NO_STEPS = ("k6.flash", "k6.update", "uv380.flash", "pluto.flash", "rt950.flash",
+                   "mini.flash")
 # k6.install from the inbox: only a bundle CI built (ci_bundle). The repository whose Actions made
 # it and the workflow that must have made it; BENCH_GITHUB_API / BENCH_CI_REPO override for tests.
 GITHUB_API = "https://api.github.com"
 CI_REPO = "baitisj/blowfang"
 K6_CI_WORKFLOW = ".github/workflows/k6-firmware.yml"
 K6_CI_ARTIFACT = "blowfang-k6-"      # + the commit's first 7 hex (k6-firmware.yml's bundle)
+UV21_CI_WORKFLOW = ".github/workflows/uv21.yml"
+UV21_CI_ARTIFACT = "uv21-base"       # base.bin and base.elf (uv21.yml)
+# the steps the inbox takes a CI build for: the step's field that names the zip, the workflow, the
+# artifact's name for a commit, and the file in it the step then names (with its sha256)
+CI_STEPS = {
+    "k6.install": ("bundle", K6_CI_WORKFLOW, lambda c: K6_CI_ARTIFACT + c[:7], "manifest.json"),
+    "kdh.flash": ("image", UV21_CI_WORKFLOW, lambda c: UV21_CI_ARTIFACT, "base.bin"),
+}
 CI_ZIP_FILES = 64                    # members of an artifact zip
 CI_ZIP_MAX = 16 << 20                # bytes unpacked
 SOURCES_STEPS = (
@@ -283,10 +293,10 @@ def remote_rules(job, jid=None):
             p.append(f"{what}: push the built module (.bin) and its sha256; the inbox doesn't compile K6 modules")
         if s.get("do") == "k6.upload" and not s.get("sha256"):
             p.append(f"{what}: needs sha256 of the module")
-        if s.get("do") == "k6.install":
-            p += k6_install_rules(s, what)
+        if s.get("do") in CI_STEPS:
+            p += ci_step_rules(s, what)
         elif "ci_artifact" in s:
-            p.append(f"{what}: ci_artifact: only for k6.install")
+            p.append(f"{what}: ci_artifact: only for {', '.join(CI_STEPS)}")
         if s.get("do") == "mini.stage" and not (isinstance(s.get("battery"), str)
                                                 and 0 < len(s["battery"].strip()) <= 200):
             p.append(f"{what}: battery: Jeff's word on the battery, 1-200 characters (the runner refuses more)")
@@ -303,21 +313,25 @@ def remote_rules(job, jid=None):
     return p
 
 
-def k6_install_rules(s, what):
-    """an inbox k6.install: the CI artifact's zip as GitHub gave it, its id and the full commit; the
-    runner works out the rest (ci_bundle)"""
+def ci_step_rules(s, what):
+    """an inbox k6.install or kdh.flash: the CI artifact's zip as GitHub gave it, its id and the
+    full commit; the runner works out the rest (ci_bundle)"""
     p = []
-    b = s.get("bundle")
+    field = CI_STEPS[s["do"]][0]
+    b = s.get(field)
     if not (isinstance(b, str) and b.startswith("job:") and b.endswith(".zip")):
-        p.append(f"{what}: bundle: job:NAME.zip, the CI artifact's zip as GitHub gave it (gh api"
+        p.append(f"{what}: {field}: job:NAME.zip, the CI artifact's zip as GitHub gave it (gh api"
                  " repos/OWNER/REPO/actions/artifacts/ID/zip)")
     a = s.get("ci_artifact")
     if not (isinstance(a, int) and not isinstance(a, bool) and a > 0):
-        p.append(f"{what}: ci_artifact: the artifact's id (a number) from the K6 pager firmware run")
+        p.append(f"{what}: ci_artifact: the artifact's id (a number) from the radio's firmware run")
     if not (isinstance(s.get("commit"), str) and re.match(r"^[0-9a-f]{40}$", s["commit"])):
         p.append(f"{what}: commit: the whole commit (40 hex) the CI run built")
-    if "manifest_sha256" in s:
-        p.append(f"{what}: manifest_sha256: the runner reads it from the unpacked bundle")
+    for f in ("manifest_sha256", "sha256"):
+        if f in s:
+            p.append(f"{what}: {f}: the runner reads it from the unpacked artifact")
+    if s["do"] == "kdh.flash" and s.get("radio", "uv21") != "uv21":
+        p.append(f"{what}: from the inbox only the UV-21 Pro (its CI base image); the UV-32 stays local")
     if "fetch" in s and s["fetch"] is not True:
         p.append(f"{what}: fetch: true (the runner downloads the zip), or leave it out")
     return p
@@ -345,12 +359,14 @@ def github_zip(path, dst):
 
 
 def ci_bundle(stage, step, pushed):
-    """check an inbox k6.install's zip against GitHub (the artifact's digest, from a passed K6
-    pager firmware run of the job's commit, on a pushed branch: pushed(commit) says) and unpack it
-    beside it; -> (the unpacked folder's job: name, manifest sha256, what was checked). Raises
-    InboxError."""
+    """check an inbox k6.install's or kdh.flash's zip against GitHub (the artifact's digest, from
+    a passed run of the radio's workflow on the job's commit, on a pushed branch: pushed(commit)
+    says) and unpack it beside it; -> (the job: name the step then names: the unpacked folder for
+    a k6.install, its base.bin for a kdh.flash; the sha256 of its manifest / image; what was
+    checked). Raises InboxError."""
     import zipfile
-    name = step["bundle"][len("job:"):]
+    field, workflow, art_name, inner = CI_STEPS[step["do"]]
+    name = step[field][len("job:"):]
     zp = os.path.join(stage, name)
     commit, aid = step["commit"], step["ci_artifact"]
     repo = os.environ.get("BENCH_CI_REPO", CI_REPO)
@@ -362,7 +378,7 @@ def ci_bundle(stage, step, pushed):
         if os.path.getsize(zp) > CI_ZIP_MAX:
             raise InboxError(f"{name}: over {CI_ZIP_MAX >> 20} MB")
     if not os.path.isfile(zp):
-        raise InboxError(f"bundle {step['bundle']}: not pushed with the job")
+        raise InboxError(f"{field} {step[field]}: not pushed with the job")
     try:
         art = github_get(f"/repos/{repo}/actions/artifacts/{aid}")
         run_id = (art.get("workflow_run") or {}).get("id")
@@ -370,7 +386,7 @@ def ci_bundle(stage, step, pushed):
     except (OSError, ValueError) as e:
         raise InboxError(f"ci_artifact {aid}: can't ask GitHub ({e})")
     wr = art.get("workflow_run") or {}
-    want = f"{K6_CI_ARTIFACT}{commit[:7]}"
+    want = art_name(commit)
     probs = []
     if art.get("name") != want:
         probs.append(f"ci_artifact {aid} is {art.get('name')!r}, not {want}")
@@ -380,9 +396,9 @@ def ci_bundle(stage, step, pushed):
         probs.append(f"ci_artifact {aid} was built from {wr.get('head_sha')}, not {commit}")
     if wr.get("head_repository_id") != wr.get("repository_id"):
         probs.append(f"ci_artifact {aid} was built from a fork")
-    if run.get("path") != K6_CI_WORKFLOW or run.get("conclusion") != "success":
+    if run.get("path") != workflow or run.get("conclusion") != "success":
         probs.append(f"ci_artifact {aid}: run {run_id} is {run.get('path')} {run.get('conclusion')},"
-                     f" not a passed {K6_CI_WORKFLOW}")
+                     f" not a passed {workflow}")
     digest = sha256_bytes(open(zp, "rb").read())
     if art.get("digest") != "sha256:" + digest:
         probs.append(f"{name}: sha256 {digest} is not the artifact's digest {art.get('digest')}")
@@ -408,12 +424,13 @@ def ci_bundle(stage, step, pushed):
                     f.write(z.read(i))
     except zipfile.BadZipFile as e:
         raise InboxError(f"{name}: {e}")
-    mp = os.path.join(d, "manifest.json")
+    mp = os.path.join(d, inner)
     if not os.path.isfile(mp):
-        raise InboxError(f"{name}: no manifest.json at its top")
+        raise InboxError(f"{name}: no {inner} at its top")
     seen = {"artifact": aid, "name": art.get("name"), "digest": art.get("digest"), "run": run_id,
             "workflow": run.get("path"), "branch": wr.get("head_branch"), "commit": commit}
-    return "job:" + dname, sha256_bytes(open(mp, "rb").read()), seen
+    ref = "job:" + dname + ("" if step["do"] == "k6.install" else "/" + inner)
+    return ref, sha256_bytes(open(mp, "rb").read()), seen
 
 
 def lint(job):
@@ -815,11 +832,13 @@ class Inbox:
                 if probs:
                     return self.refuse(base, probs)
             for ks in job["steps"]:
-                if isinstance(ks, dict) and ks.get("do") == "k6.install":
+                if isinstance(ks, dict) and ks.get("do") in CI_STEPS and "ci_artifact" in ks:
                     def pushed(c):
                         full = rev(c, gd=self.gd())
                         return bool(full and out("for-each-ref", "--contains", full, "refs/heads", gd=self.gd()))
-                    ks["bundle"], ks["manifest_sha256"], seen = ci_bundle(stage, ks, pushed)
+                    field = CI_STEPS[ks["do"]][0]
+                    ks[field], sha, seen = ci_bundle(stage, ks, pushed)
+                    ks["manifest_sha256" if ks["do"] == "k6.install" else "sha256"] = sha
                     ks.pop("ci_artifact", None)
                     ks.pop("fetch", None)
                     meta.setdefault("ci", []).append(seen)
@@ -1295,9 +1314,9 @@ def cmd_submit(a):
     job = json.load(open(a.job))
     here = os.path.dirname(os.path.abspath(a.job))
     files = {}
-    fetched = {s["bundle"][4:] for s in job.get("steps") or []
-               if isinstance(s, dict) and s.get("do") == "k6.install" and s.get("fetch") is True
-               and isinstance(s.get("bundle"), str)}
+    fetched = {s[CI_STEPS[s["do"]][0]][4:] for s in job.get("steps") or []
+               if isinstance(s, dict) and s.get("do") in CI_STEPS and s.get("fetch") is True
+               and isinstance(s.get(CI_STEPS[s["do"]][0]), str)}
     for pfx, n in job_refs(job):
         if pfx == "job:" and safe_name(n) and n not in fetched:     # (a fetched zip: hamlet downloads it)
             p = os.path.join(a.dir or here, n)
@@ -1305,6 +1324,8 @@ def cmd_submit(a):
                 raise SystemExit(f"job:{n}: no file {p}")
             files[n] = p
     for s in job.get("steps") or []:                 # the sha256 of a job: module or image, when missing
+        if isinstance(s, dict) and s.get("do") in CI_STEPS:
+            continue                                 # (a CI zip: the runner takes the sha256 from it)
         for f in ("module", "image"):
             v = s.get(f) if isinstance(s, dict) else None
             if isinstance(v, str) and v.startswith("job:") and v[4:] in files and not s.get("sha256"):

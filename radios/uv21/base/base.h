@@ -47,6 +47,26 @@ uint32_t rx_path_get_mode(void);
 void bk_rf_gpio56(uint32_t on);         /* the chip's GPIO5/6 follow the band */
 void bk_xtal(uint32_t index);           /* calibration 0xF216: crystal trim index, 8 = none */
 void bk_tune(uint32_t hz, int wide);
+uint32_t bk_tuned_hz(void);             /* the last bk_tune's, 0 before one */
+int bk_tuned_wide(void);
+void bk_freq(uint32_t hz);              /* the frequency word alone (tx.c) */
+void bk_rx_pins_off(void);              /* PA13 / PA14 low (tx.c's key-up) */
+
+/* tx.c: the transmitter for RAM modules (um_api_t level 2) and the RF write gate */
+extern uint8_t surf_batt_t[6];       /* the battery thresholds (main.c, 0xF200) */
+#define TX_MAX_MS 15000u                /* the longest key-up a module gets */
+#define TX_PA_CAP 150u                  /* the most PA bias, whatever the tables say (low: 146) */
+int tx_on(uint32_t max_ms);             /* 0 keyed, -1 refused, -2 keyed already, -3 battery */
+void tx_off(void);
+int tx_poll(void);                      /* keys down at the limit; 1 while keyed */
+int tx_pa(int on);
+uint32_t tx_keyed(void);
+uint32_t tx_pa_word(void);              /* the PA word of the key-up, 0 for the PA off */
+uint32_t tx_pa_for(uint32_t hz);
+void tx_clock_seen(void);               /* uptime.c: the deadman reloaded while not keyed */
+int tx_mic_open(void);
+int tx_mic_read(int16_t *buf, int n);
+int tx_mic_close(void);
 
 /* panel.c: the ST7735S, 128 x 160 */
 void panel_pins_init(void);

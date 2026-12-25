@@ -170,7 +170,7 @@ def test_shared_radio_api_prefix(built, tmp_path):
     uv21mod.build(str(src))
     b = radio(built)
     ret, out = upload(b, signed(uv21mod.build(os.path.join(MOD, "apiprobe.c"))))
-    m = re.search(r"api 2/1 hz=439500000 moved=0 t16=\d+ ms=\d+ rssi=(-?[\d.]+)", out)
+    m = re.search(r"api 2/2 hz=439500000 moved=0 t16=\d+ ms=\d+ rssi=(-?[\d.]+)", out)
     assert m, out[-300:]
     assert ret == 0x55, (hex(ret), m.group(0))
     assert abs(float(m.group(1)) + 70) <= 2, m.group(0)

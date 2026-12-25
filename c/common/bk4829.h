@@ -21,7 +21,12 @@ void bk_write_bits(uint32_t byte);
 uint16_t bk_read_reg(uint32_t reg);
 /* what a write of v to reg becomes under the receive-only gate */
 uint16_t bk_rx_only(uint32_t reg, uint32_t v);
-/* every register write: through bk_rx_only */
+#ifdef BK_TX
+/* from a radio built with BK_TX: what a write of v to reg becomes (bk_rx_only's word while not
+   keyed), or -1 to refuse it */
+int32_t bk_tx_gate(uint32_t reg, uint32_t v);
+#endif
+/* every register write: through bk_rx_only (bk_tx_gate with BK_TX) */
 void bk_write_reg(uint32_t reg, uint32_t v);
 /* the chip's GPIO pin gpio (0-7) an output, high or low (REG_33 read, changed, written) */
 void bk_gpio_out(uint32_t gpio, uint32_t high);

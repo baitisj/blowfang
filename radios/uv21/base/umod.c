@@ -247,6 +247,7 @@ static void run_image(const um_api_t *api, uint32_t off, uint32_t len, uint32_t 
   int (*f)(const um_api_t *, uint8_t *, uint32_t) =
       (int (*)(const um_api_t *, uint8_t *, uint32_t))(((uint32_t)arena + off + entry) | 1u);
   int r = f(api, arena + ram_at, ARENA_BYTES - ram_at);
+  tx_off();                                /* a module that returns keyed is keyed down */
   con_puts("um");
   con_kv_hex("stk", stack_spare(), 4);
   con_nl();

@@ -418,6 +418,11 @@ c/common/rds.h
 # the BK4829 bus and receive-only gate the C base uses (radios/uv21/base), with its host test
 c/common/bk4829.*
 c/common/bk4829_host.c
+# the transmitter (radios/uv21/base/tx.c, 2026-12-25): the factory PA tables and the mic
+# input's 70 cm rule
+c/common/bk_power.*
+c/common/bk_power_host.c
+c/common/mic.*
 # the BK4819 family's receiver (base/bk.c, surf/uv21_surf.c), with its host test
 c/common/bk_rx.inc
 c/common/bk_rx_host.c

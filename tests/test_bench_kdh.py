@@ -143,11 +143,14 @@ def test_the_uv32_takes_the_same_steps_on_its_own_cable(work, monkeypatch):
         assert "--assign uv32" in str(e)
 
 
-def test_inbox_refuses_the_flash():
+def test_inbox_takes_a_flash_only_from_ci():
     spec = importlib.util.spec_from_file_location("bench_inbox", os.path.join(TOOLS, "bench_inbox.py"))
     bi = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(bi)
-    assert "kdh.flash" in bi.REMOTE_NO_STEPS
+    # (2026-12-25: the inbox takes a UV-21 flash only as a CI build of the base, tests/test_bench_inbox.py)
+    plain = {"id": "a", "who": "t", "freq_mhz": "bench", "minutes": 5,
+             "steps": [{"do": "kdh.flash", "image": "job:base.bin", "sha256": "0" * 64}]}
+    assert any("the CI artifact's zip" in p for p in bi.remote_rules(plain, "a"))
     assert "kdh.dump" not in bi.REMOTE_NO_STEPS and "kdh.probe" not in bi.REMOTE_NO_STEPS
 
 
