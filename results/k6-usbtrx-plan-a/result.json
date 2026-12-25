@@ -1,12 +1,97 @@
 {
  "id": "k6-usbtrx-plan-a",
- "status": "running",
- "since": "2026-12-25T08:28:37Z",
+ "who": "usbvfo",
+ "started": "2026-12-25T08:28:43Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mod.run",
+   "started": "2026-12-25T08:28:43Z",
+   "ended": "2026-12-25T08:28:45Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "pluto",
+   "started": "2026-12-25T08:28:45Z",
+   "ended": "2026-12-25T08:29:58Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "wait",
+   "started": "2026-12-25T08:29:58Z",
+   "ended": "2026-12-25T08:29:58Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "decode",
+   "started": "2026-12-25T08:29:58Z",
+   "ended": "2026-12-25T08:30:02Z",
+   "rc": 0
+  },
+  {
+   "n": 5,
+   "do": "decode",
+   "started": "2026-12-25T08:30:02Z",
+   "ended": "2026-12-25T08:30:05Z",
+   "rc": 0
+  },
+  {
+   "n": 6,
+   "do": "mod.run",
+   "started": "2026-12-25T08:30:05Z",
+   "ended": "2026-12-25T08:30:07Z",
+   "rc": 0
+  },
+  {
+   "n": 7,
+   "do": "pluto",
+   "started": "2026-12-25T08:30:07Z",
+   "ended": "2026-12-25T08:31:22Z",
+   "rc": 0
+  },
+  {
+   "n": 8,
+   "do": "wait",
+   "started": "2026-12-25T08:31:22Z",
+   "ended": "2026-12-25T08:31:22Z",
+   "rc": 0
+  },
+  {
+   "n": 9,
+   "do": "decode",
+   "started": "2026-12-25T08:31:22Z",
+   "ended": "2026-12-25T08:31:25Z",
+   "rc": 0
+  },
+  {
+   "n": 10,
+   "do": "decode",
+   "started": "2026-12-25T08:31:25Z",
+   "ended": "2026-12-25T08:31:28Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-29ef8d42c4a6",
+ "head": "29ef8d42c4a6563fbbea363974283a57d08ff1c9",
+ "sources": "/home/baitisj/blowfang-work/worktrees/src-6889d0b8a339",
+ "sources_head": "6889d0b8a3392f5a9e18e08c4bd0dc49955e7157",
+ "ended": "2026-12-25T08:31:28Z",
+ "battery": {
+  "k6": {
+   "state": "CHARGER",
+   "why": "8570 mV: on the charger or just off it",
+   "mv": 8570
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "7e43c2ba9e8e769985684faee573a0339e9b537e",
   "path": "jobs/k6-usbtrx-plan-a"
  },
  "runner_commit": "29ef8d42c4a6563fbbea363974283a57d08ff1c9",
- "updated": "2026-12-25T08:28:37Z"
+ "updated": "2026-12-25T08:31:33Z"
 }

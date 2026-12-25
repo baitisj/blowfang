@@ -1,0 +1,24 @@
+  K6: K6 CABLE on
+  running (7718 B image, serial 1798187324); reading its lines for 90 s
+  K6: K6 CABLE run
+  K6: K6 MOD run serial=1798187324 code=7694 B at 0x20001094 stack=2868 B scratch=8968 B
+  K6: K6 MOD say usbvfo 440.85000 USB
+  K6: K6 MOD say usbvfo tx 440.85000 test
+  K6: K6 MOD tx hz=440848800
+  K6: K6 MOD tx on hz=440848800 max=63000 ms
+  K6: K6 MOD tx off
+  K6: K6 MOD say usbvfo tx end
+  K6: K6 MOD say end
+  K6: K6 MOD ret=0 (0x0) in 40031 ms stack_free=412 B
+  K6: K6 CABLE on
+  running (7794 B image, serial 1798187406); reading its lines for 90 s
+  K6: K6 CABLE run
+  K6: K6 MOD run serial=1798187406 code=7770 B at 0x20001094 stack=2868 B scratch=8892 B
+  K6: K6 MOD say usbvfo 440.85000 USB
+  K6: K6 MOD say usbvfo tx 440.85000 test
+  K6: K6 MOD tx hz=440848800
+  K6: K6 MOD tx on hz=440848800 max=63000 ms
+  K6: K6 MOD tx off
+  K6: K6 MOD say usbvfo tx end
+  K6: K6 MOD say end
+  K6: K6 MOD ret=0 (0x0) in 40031 ms stack_free=412 B

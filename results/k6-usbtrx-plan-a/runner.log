@@ -1,0 +1,30 @@
+2026-12-25T08:28:43Z job k6-usbtrx-plan-a by usbvfo, checkout /home/baitisj/blowfang-work/worktrees/inbox-29ef8d42c4a6 at 29ef8d42c4a6563fbbea363974283a57d08ff1c9, module sources /home/baitisj/blowfang-work/worktrees/src-6889d0b8a339 at 6889d0b8a3392f5a9e18e08c4bd0dc49955e7157
+2026-12-25T08:28:43Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-29ef8d42c4a6/tools/k6_install.py --port /dev/ttyUSB2 --key-file /home/baitisj/.config/sotto/k6-mod.key run /home/baitisj/blowfang-work/worktrees/src-6889d0b8a339/c/k6/mod/usbtrx.c -D UV_HOME_HZ=440850000 -D UV_TX_TEST=8000 -D UV_TX_TEST_HZ=1000 -D UV_RUN_MS=40000 --log /home/baitisj/blowfang-work/runs/queue/k6-usbtrx-plan-a/k6mod.log --seconds 90
+2026-12-25T08:28:45Z step 1 (mod.run) rc=0
+2026-12-25T08:28:45Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-29ef8d42c4a6/tools/pluto_bench.py --as usbvfo rx /home/baitisj/blowfang-work/runs/queue/k6-usbtrx-plan-a/one.cf32 --hz 440845000 --seconds 40 --gain 10
+/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-plan-a/one.cf32: 40.0 s on 440845000 Hz at 240000 complex64 (/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-plan-a/one.cf32), floor -88.4 dBFS, signal on 25%, kept up
+2026-12-25T08:29:58Z step 2 (pluto) rc=0
+2026-12-25T08:29:58Z seen /usbvfo tx end|TX:|TX REFUSED/ in /home/baitisj/blowfang-work/runs/queue/k6-usbtrx-plan-a/k6mod.log
+2026-12-25T08:29:58Z step 3 (wait) rc=0
+2026-12-25T08:29:58Z $ /usr/bin/python3 tools/bench_carrier.py /home/baitisj/blowfang-work/runs/queue/k6-usbtrx-plan-a/one.cf32 /home/baitisj/blowfang-work/runs/queue/k6-usbtrx-plan-a/one_carrier.json
+one.cf32: 40.0 s, carrier +6285.5 Hz from 440845000, up 10.2 s, floor -85.5 dBFS, 1020 trace points, 226 windows
+carrier places: +5970.6 .. +6306.1 Hz, level -30.6 dBFS at most
+2026-12-25T08:30:02Z step 4 (decode) rc=0
+2026-12-25T08:30:02Z $ /usr/bin/python3 tools/bench_iqslice.py /home/baitisj/blowfang-work/runs/queue/k6-usbtrx-plan-a/one.cf32 /home/baitisj/blowfang-work/runs/queue/k6-usbtrx-plan-a/one_slice.json
+iqslice: line +6285.5 Hz, centre +8285.5 Hz, 12.50 s from 7.45 s, 8000 S/s, 260 KB
+2026-12-25T08:30:05Z step 5 (decode) rc=0
+2026-12-25T08:30:05Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-29ef8d42c4a6/tools/k6_install.py --port /dev/ttyUSB2 --key-file /home/baitisj/.config/sotto/k6-mod.key run /home/baitisj/blowfang-work/worktrees/src-6889d0b8a339/c/k6/mod/usbtrx.c -D UV_HOME_HZ=440850000 -D UV_TX_TEST=8000 -D UV_TX_TEST_HZ=700 -D UV_TX_TEST_HZ2=1900 -D UV_RUN_MS=40000 --log /home/baitisj/blowfang-work/runs/queue/k6-usbtrx-plan-a/k6mod.log --seconds 90
+2026-12-25T08:30:07Z step 6 (mod.run) rc=0
+2026-12-25T08:30:07Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-29ef8d42c4a6/tools/pluto_bench.py --as usbvfo rx /home/baitisj/blowfang-work/runs/queue/k6-usbtrx-plan-a/two.cf32 --hz 440845000 --seconds 40 --gain 10
+/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-plan-a/two.cf32: 40.0 s on 440845000 Hz at 240000 complex64 (/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-plan-a/two.cf32), floor -88.4 dBFS, signal on 25%, kept up
+2026-12-25T08:31:22Z step 7 (pluto) rc=0
+2026-12-25T08:31:22Z seen /usbvfo tx end|TX:|TX REFUSED/ in /home/baitisj/blowfang-work/runs/queue/k6-usbtrx-plan-a/k6mod.log
+2026-12-25T08:31:22Z step 8 (wait) rc=0
+2026-12-25T08:31:22Z $ /usr/bin/python3 tools/bench_carrier.py /home/baitisj/blowfang-work/runs/queue/k6-usbtrx-plan-a/two.cf32 /home/baitisj/blowfang-work/runs/queue/k6-usbtrx-plan-a/two_carrier.json
+two.cf32: 40.0 s, carrier +6019.2 Hz from 440845000, up 10.1 s, floor -84.8 dBFS, 1009 trace points, 226 windows
+carrier places: +6003.6 .. +6356.0 Hz, level -30.6 dBFS at most
+2026-12-25T08:31:25Z step 9 (decode) rc=0
+2026-12-25T08:31:25Z $ /usr/bin/python3 tools/bench_iqslice.py /home/baitisj/blowfang-work/runs/queue/k6-usbtrx-plan-a/two.cf32 /home/baitisj/blowfang-work/runs/queue/k6-usbtrx-plan-a/two_slice.json
+iqslice: line +6019.2 Hz, centre +8019.2 Hz, 12.45 s from 7.60 s, 8000 S/s, 259 KB
+2026-12-25T08:31:28Z step 10 (decode) rc=0
+2026-12-25T08:31:28Z job k6-usbtrx-plan-a done
