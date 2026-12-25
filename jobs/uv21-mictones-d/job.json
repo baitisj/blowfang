@@ -1,0 +1,70 @@
+{
+ "id": "uv21-mictones-d",
+ "who": "mictones",
+ "freq_mhz": "440.850",
+ "minutes": 240,
+ "sources_commit": "0273d3df90acc4a2cdf6d09cfd2ff6d244a91624",
+ "steps": [
+  {
+   "do": "mod.run",
+   "radio": "uv21",
+   "args": [
+    "mictones",
+    "WAIT_S=11700"
+   ],
+   "seconds": 30,
+   "continue_on_error": true
+  },
+  {
+   "do": "logger",
+   "radio": "uv21",
+   "file": "uv21.log",
+   "seconds": 14400
+  },
+  {
+   "do": "arm",
+   "file": "uv21mod.log",
+   "until": "ready",
+   "ready_s": 30
+  },
+  {
+   "do": "wait",
+   "file": "uv21.log",
+   "pattern": "mt done",
+   "seconds": 3600,
+   "continue_on_error": true
+  },
+  {
+   "do": "wait",
+   "file": "uv21.log",
+   "pattern": "mt done",
+   "seconds": 3600,
+   "continue_on_error": true
+  },
+  {
+   "do": "wait",
+   "file": "uv21.log",
+   "pattern": "mt done",
+   "seconds": 3600,
+   "continue_on_error": true
+  },
+  {
+   "do": "wait",
+   "file": "uv21.log",
+   "pattern": "mt done",
+   "seconds": 3600,
+   "continue_on_error": true
+  },
+  {
+   "do": "wait",
+   "file": "uv21.log",
+   "pattern": "um end",
+   "seconds": 960,
+   "continue_on_error": true
+  },
+  {
+   "do": "wait",
+   "seconds": 5
+  }
+ ]
+}
