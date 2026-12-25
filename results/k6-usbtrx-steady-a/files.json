@@ -1,0 +1,74 @@
+[
+ {
+  "name": "v2m.cf32.json",
+  "bytes": 148,
+  "sha256": "f97c54d6affbf8bdfe5b8c23361324a0f4d09c0c43ccb072ba2f15e2b5969617",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-steady-a/v2m.cf32.json"
+ },
+ {
+  "name": "u70.cf32.json",
+  "bytes": 150,
+  "sha256": "85626cb2b8aadbe1d0eb181cdbfaa3e7e2ce1f043252eeb703b0cec3a86616f5",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-steady-a/u70.cf32.json"
+ },
+ {
+  "name": "k6mod.log",
+  "bytes": 856,
+  "sha256": "21568a5b84fdc5ff394a248b7647554dba0dfea6908218b42d2b5bf125fc05da",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-steady-a/k6mod.log"
+ },
+ {
+  "name": "mod.run.out",
+  "bytes": 956,
+  "sha256": "b9b2b79b9c34a93d52c0ecbe3d14411f12b1b62ad163dec647129e65e9659e08",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-steady-a/mod.run.out"
+ },
+ {
+  "name": "v2m_carrier.json",
+  "bytes": 15882,
+  "sha256": "1b4757ee85ee3c6ea39bd183326d8e99e7c378309f346e196c7fd83ab83da632",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-steady-a/v2m_carrier.json"
+ },
+ {
+  "name": "u70_carrier.json",
+  "bytes": 16058,
+  "sha256": "2fdb1b40139db0951c46e080fcf31ac7070ff9e34073be4c87c2959adb0326ce",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-steady-a/u70_carrier.json"
+ },
+ {
+  "name": "u70_slice.json",
+  "bytes": 171907,
+  "sha256": "c86e51e6b3195a0bcf4f14a1d06518823db7bc4291e6155d552c187e7f22809d",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-steady-a/u70_slice.json"
+ },
+ {
+  "name": "v2m_slice.json",
+  "bytes": 172972,
+  "sha256": "41c595cc00d6f722ca7ba58af55997a0208d3a137f17c0e439a6730743758d67",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-steady-a/v2m_slice.json"
+ },
+ {
+  "name": "u70.cf32",
+  "bytes": 57600000,
+  "sha256": "f3db9cf1786e65573e272135db429a6486a199e1ded6470ecb25bbe282c6ef90",
+  "returned": false,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-steady-a/u70.cf32",
+  "kept": "not text (audio, IQ, images and dumps stay on hamlet)"
+ },
+ {
+  "name": "v2m.cf32",
+  "bytes": 57600000,
+  "sha256": "3c4d44d9f85e69454d71e932405c9825f6049452267fe58efbdfae954920bc22",
+  "returned": false,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-steady-a/v2m.cf32",
+  "kept": "not text (audio, IQ, images and dumps stay on hamlet)"
+ }
+]

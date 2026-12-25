@@ -1,12 +1,97 @@
 {
  "id": "k6-usbtrx-steady-a",
- "status": "running",
- "since": "2026-12-25T08:34:55Z",
+ "who": "usbvfo",
+ "started": "2026-12-25T08:35:00Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mod.run",
+   "started": "2026-12-25T08:35:00Z",
+   "ended": "2026-12-25T08:35:02Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "pluto",
+   "started": "2026-12-25T08:35:02Z",
+   "ended": "2026-12-25T08:35:58Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "wait",
+   "started": "2026-12-25T08:35:58Z",
+   "ended": "2026-12-25T08:35:58Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "decode",
+   "started": "2026-12-25T08:35:58Z",
+   "ended": "2026-12-25T08:36:01Z",
+   "rc": 0
+  },
+  {
+   "n": 5,
+   "do": "decode",
+   "started": "2026-12-25T08:36:01Z",
+   "ended": "2026-12-25T08:36:04Z",
+   "rc": 0
+  },
+  {
+   "n": 6,
+   "do": "mod.run",
+   "started": "2026-12-25T08:36:04Z",
+   "ended": "2026-12-25T08:36:06Z",
+   "rc": 0
+  },
+  {
+   "n": 7,
+   "do": "pluto",
+   "started": "2026-12-25T08:36:06Z",
+   "ended": "2026-12-25T08:37:03Z",
+   "rc": 0
+  },
+  {
+   "n": 8,
+   "do": "wait",
+   "started": "2026-12-25T08:37:03Z",
+   "ended": "2026-12-25T08:37:03Z",
+   "rc": 0
+  },
+  {
+   "n": 9,
+   "do": "decode",
+   "started": "2026-12-25T08:37:03Z",
+   "ended": "2026-12-25T08:37:06Z",
+   "rc": 0
+  },
+  {
+   "n": 10,
+   "do": "decode",
+   "started": "2026-12-25T08:37:06Z",
+   "ended": "2026-12-25T08:37:09Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-29ef8d42c4a6",
+ "head": "29ef8d42c4a6563fbbea363974283a57d08ff1c9",
+ "sources": "/home/baitisj/blowfang-work/worktrees/src-90a1df79a1ed",
+ "sources_head": "90a1df79a1ed6fd3d45137345f5755c798d8cb51",
+ "ended": "2026-12-25T08:37:09Z",
+ "battery": {
+  "k6": {
+   "state": "CHARGER",
+   "why": "8570 mV: on the charger or just off it",
+   "mv": 8570
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "f656414764e5b8ae2e3b27d346717d464a46fffa",
   "path": "jobs/k6-usbtrx-steady-a"
  },
  "runner_commit": "29ef8d42c4a6563fbbea363974283a57d08ff1c9",
- "updated": "2026-12-25T08:34:55Z"
+ "updated": "2026-12-25T08:37:11Z"
 }
