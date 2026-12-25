@@ -1,0 +1,24 @@
+{
+ "id": "uv21-micro-say-a",
+ "who": "sotto-tts",
+ "freq_mhz": "bench",
+ "minutes": 5,
+ "steps": [
+  {
+   "do": "radio.identify",
+   "radio": "uv21"
+  },
+  {
+   "do": "uv21.tts",
+   "args": [
+    "440850000"
+   ]
+  },
+  {
+   "do": "uv21.tts",
+   "args": [
+    "146520000"
+   ]
+  }
+ ]
+}
