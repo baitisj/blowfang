@@ -7,6 +7,17 @@
   "commit": "ffca73f858fdff8159669df555e01b9663981684",
   "path": "jobs/k6-micgp0-tones-e"
  },
+ "arm": {
+  "phase": "armed",
+  "file": "k6mod.log",
+  "armed_utc": "2026-12-25T01:38:35Z",
+  "line": "ARM ready name=START_TON go=any dtmf=-1 cue=0 wait_s=10500",
+  "name": "START TON",
+  "go_key": "any",
+  "dtmf": "-1",
+  "cue": "0",
+  "wait_s": "10500"
+ },
  "runner_commit": "3643af350b38a49eb6ef82e032b3fd1e81b752ae",
- "updated": "2026-12-25T01:38:24Z"
+ "updated": "2026-12-25T01:38:36Z"
 }
