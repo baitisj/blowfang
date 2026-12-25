@@ -14,6 +14,7 @@ curve: the APC target that holds each level KN, dB re the top target's), lv (eac
 SPDX-License-Identifier: MIT"""
 import base64
 import json
+import os
 import sys
 
 import numpy as np
@@ -25,6 +26,7 @@ STEP = 4                                   # slice samples a step
 APCS = [40, 48, 54, 58, 62, 66, 70, 76, 82, 90, 100, 112, 126, 140, 155, 170]
 # Tyler's 0x4819 driver code levels (ssb_paon_gen.py ORANGE), the probe's 11, as the fit's start
 LV0 = np.array([0, -3.4, -7.2, -9, -11.6, -13.9, -19.5, -20.9, -23.8, -27, -33.7])
+OFFSET = float(os.environ.get("PA_OFFSET", "0"))     # slice samples, for a look at the timing
 KN = np.array([-45, -38, -31, -25, -20, -15, -11, -8, -5.5, -3.5, -2, -1, 0, 2.])
 
 
@@ -63,21 +65,27 @@ def first_mark(pw):
     marks = [st for st in starts if len(ends[ends > st]) and 0.006 * FS <= ends[ends > st][0] - st <= 0.03 * FS]
     for m in marks:
         if any(abs(m2 - m - 4.08 * FS) <= 0.01 * FS for m2 in marks):
-            return m
+            return m, ends[ends > m][0]
     raise SystemExit("no marker bursts 4.08 s apart (found %d bursts of about 20 ms)" % len(marks))
 
 
 def fit(path, apcs=APCS):
     j, z = load(path)
     pw = np.abs(z) ** 2
-    m0 = first_mark(pw)
+    # Timing from the first marker's end: PACTL going off takes the carrier down at once, where the
+    # climb at its start is the loop's own (from APC 0 it shows only after about 10 ms). Aligning on
+    # a smoothed copy of the APC instead (as pa_fit.py does) made the loop look 3-4 ms faster here.
+    m0, fall = first_mark(pw)
+    L = 10 * np.log10(pw + 1e-14)
+    peak = L[m0:fall].max()
+    fall = m0 + int(np.flatnonzero(L[m0:fall + 16] > peak - 3)[-1]) + 1     # the last sample near the top
     a, k = sequence(apcs)
     cs = np.r_[0, np.cumsum(pw)]
     # the slice is int8: a step under about -42 dB reads 0, so the floor is the quantizing step's
     noise = max(np.median(pw[: max(m0 - FS // 10, FS // 20)]), (j["scale"] / 127) ** 2 / 4)
 
     def meas(o):
-        e = (m0 + FS * 0.05 + o + np.arange(N + 1) * STEP).astype(int)
+        e = (fall + FS * 0.03 + o + np.arange(N + 1) * STEP).astype(int)
         e = np.clip(e, 0, len(pw))
         return 10 * np.log10((cs[e[1:]] - cs[e[:-1]]) / STEP + 1e-14)
 
@@ -86,9 +94,11 @@ def fit(path, apcs=APCS):
     for i in range(N):
         v += (a[i] - v) * .3
         g[i] = v
-    best = max((np.corrcoef(np.maximum(meas(o), 10 * np.log10(noise + 1e-14)), np.log(g))[0, 1], o) for o in range(-120, 41))
-    print("marker at %.4f s in the slice, start offset %+d samples, corr %.3f" % (m0 / FS + j["t0"], best[1], best[0]))
-    D = np.maximum(meas(best[1]), 10 * np.log10(noise))
+    o = int(OFFSET)
+    c = np.corrcoef(np.maximum(meas(o), 10 * np.log10(noise + 1e-14)), np.log(g))[0, 1]
+    print("marker %.4f-%.4f s in the slice, offset %+d samples, corr with the smoothed APC %.3f" % (
+        m0 / FS + j["t0"], fall / FS + j["t0"], o, c))
+    D = np.maximum(meas(o), 10 * np.log10(noise))
     dt = STEP / FS * 1000                       # ms a step
     C, B = 200, 60
 

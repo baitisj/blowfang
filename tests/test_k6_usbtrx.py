@@ -8,6 +8,7 @@ upper-sideband receiver at the dial hears it (1000 Hz), the lower sideband's ima
 The voice path is Tyler F. Carr's live SSB DSP (c/k6/mod/ssb_live_dsp.h) on c/k6/mod/usbtx_tables.h.
 SPDX-License-Identifier: MIT"""
 import os
+import re
 import sys
 
 import pytest
@@ -26,7 +27,8 @@ DIAL = 1200                     # usbtx.h UV_TX_DIAL_HZ: the carrier this far un
 # 2 m (144.200, the tests' dial): our PA model, one driver code, the APC up to the low word's own,
 # quiet at SL_REST_APC 60, the CW at the voice's peaks (SL_HEAD 230 / 256 of 170)
 APC_MAX = 0xAA
-REST = 60 << 8 | 0xD7
+# 2 m's rest APC comes from our PA model (tools/k6_pa_models/2m.json, through the table tool)
+REST = int(re.search(r"define SL_REST_APC \(s->vhf \? (\d+) :", open(os.path.join(ROOT, "c/k6/mod/usbtx_tables.h")).read()).group(1)) << 8 | 0xD7
 CW_ON = (170 * 230 >> 8) << 8 | 0xD7
 # 70 cm: Tyler's Orange tables, the APC no higher than 60 (our K6's loop swings at 70-100)
 APC_MAX_70 = 60
