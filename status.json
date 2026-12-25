@@ -4,22 +4,19 @@
  "autoupdate": true,
  "paused": null,
  "ic7100_held": null,
- "running": {
-  "id": "k6-usbvfo-rx-a",
-  "who": "usbvfo",
-  "since": "2026-12-25T03:52:36Z"
- },
+ "running": null,
  "waiting": [],
- "last_poll": "2026-12-25T03:52:28Z",
+ "last_poll": "2026-12-25T03:54:23Z",
  "error": null,
  "update": null,
  "battery": {
   "k6": {
-   "utc": "2026-12-25T03:46:31Z",
+   "utc": "2026-12-25T03:54:23Z",
    "state": "CHARGER",
-   "why": "8540 mV: on the charger or just off it",
-   "mv": 8540,
-   "seen": "2026-12-25T03:46:31Z"
+   "why": "8570 mV: on the charger or just off it",
+   "mv": 8570,
+   "bars": 4,
+   "seen": "2026-12-25T03:54:23Z"
   },
   "uv21": {
    "utc": "2026-12-25T03:36:28Z",
@@ -65,5 +62,5 @@
   "since": null
  },
  "k6_resident": null,
- "updated": "2026-12-25T03:52:36Z"
+ "updated": "2026-12-25T03:54:24Z"
 }
