@@ -1,0 +1,12 @@
+{
+ "id": "uv21-mictones-c",
+ "status": "queued",
+ "queued": "2026-12-25T19:48:42Z",
+ "inbox": {
+  "branch": "claude/bench-jobs",
+  "commit": "b12f1211befd03fb0fe78685c1d673f678c0a54e",
+  "path": "jobs/uv21-mictones-c"
+ },
+ "runner_commit": "0b0a9a5cdd52be7759bf0aa579547fb25990bb33",
+ "updated": "2026-12-25T19:48:42Z"
+}
