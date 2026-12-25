@@ -1,12 +1,12 @@
 {
  "id": "k6-usbtrx-pamap-a",
- "status": "queued",
- "queued": "2026-12-25T08:40:04Z",
+ "status": "running",
+ "since": "2026-12-25T08:40:11Z",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "f1de4ad2c13b3dd9ea772f20e3c82fe81bcea163",
   "path": "jobs/k6-usbtrx-pamap-a"
  },
  "runner_commit": "29ef8d42c4a6563fbbea363974283a57d08ff1c9",
- "updated": "2026-12-25T08:40:04Z"
+ "updated": "2026-12-25T08:40:11Z"
 }

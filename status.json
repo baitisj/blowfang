@@ -4,14 +4,12 @@
  "autoupdate": true,
  "paused": null,
  "ic7100_held": null,
- "running": null,
- "waiting": [
-  {
-   "id": "k6-usbtrx-pamap-a",
-   "who": "usbvfo",
-   "not_before": null
-  }
- ],
+ "running": {
+  "id": "k6-usbtrx-pamap-a",
+  "who": "usbvfo",
+  "since": "2026-12-25T08:40:11Z"
+ },
+ "waiting": [],
  "last_poll": "2026-12-25T08:40:03Z",
  "error": null,
  "update": null,
@@ -70,5 +68,5 @@
   "since": null
  },
  "k6_resident": null,
- "updated": "2026-12-25T08:40:04Z"
+ "updated": "2026-12-25T08:40:11Z"
 }
