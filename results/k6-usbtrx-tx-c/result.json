@@ -1,12 +1,12 @@
 {
  "id": "k6-usbtrx-tx-c",
- "status": "queued",
- "queued": "2026-12-25T05:57:21Z",
+ "status": "running",
+ "since": "2026-12-25T05:57:28Z",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "5bea08426179ef58444f23bec5d6fc6749608251",
   "path": "jobs/k6-usbtrx-tx-c"
  },
  "runner_commit": "f76d23c8ae8bcdee9d14df587500bf1c5357eef8",
- "updated": "2026-12-25T05:57:21Z"
+ "updated": "2026-12-25T05:57:28Z"
 }
