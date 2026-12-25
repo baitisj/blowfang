@@ -1,0 +1,23 @@
+{
+ "id": "uv21-micro-twice-a",
+ "status": "queued",
+ "queued": "2026-12-25T23:16:35Z",
+ "inbox": {
+  "branch": "claude/bench-jobs",
+  "commit": "ed4ebf8225c78a8c005a657c8eb2ad6e021c9905",
+  "path": "jobs/uv21-micro-twice-a",
+  "ci": [
+   {
+    "artifact": 17877373057,
+    "name": "uv21-base",
+    "digest": "sha256:8ae9bf6c6740d0d5ff75cdfaa9d5e7cb0f6a8fcf66c0b6387f31d73cd5154a1b",
+    "run": 51861470367,
+    "workflow": ".github/workflows/uv21.yml",
+    "branch": "claude/uv21-tts-twice-1798239095",
+    "commit": "69a207f6189587b72ef144ca35de9385b6e418ed"
+   }
+  ]
+ },
+ "runner_commit": "0dadb6b91ebc182f1b0c3cdbf0c46cdd01499df3",
+ "updated": "2026-12-25T23:16:35Z"
+}
