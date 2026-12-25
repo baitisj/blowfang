@@ -388,6 +388,9 @@ static void transmit(uv_t *s, uint32_t test) {
   speaker(s, 0);
   p = put(dial_say(put(l, "usbvfo tx "), s->hz), test ? " test" : "");
   api->say(l);
+  api->fd_write(0x43, s->r43);          /* the pager's own filter word: the narrowest (BW_NARROWER)
+                                           halves the transmitter's deviation, so the held-FSK
+                                           offsets with it (k6-ssbhold-b, docs/k6-usbvfo.md) */
   why = uv_tx(api, s->hz, uv_held, &h, test);
   api->say(why ? why : "usbvfo tx end");
   (void)p;

@@ -17,7 +17,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from test_k6_i2s import ROOT, START, mic_pa_ok, need_clang, run  # noqa: E402
 from test_k6_micprobe import build  # noqa: E402
 from test_k6_txrules import INV  # noqa: E402
-from test_k6_usbvfo import AURA, gpioa  # noqa: E402
+from test_k6_usbvfo import AURA, BW_NARROWER, gpioa  # noqa: E402
 
 SRC = os.path.join(ROOT, "c", "k6", "mod", "usbtrx.c")
 LOW = 0xAAD7
@@ -53,6 +53,19 @@ def test_builds_inside_the_arena():
     need_clang()
     code, _ = build(SRC)
     assert len(code) < 11776
+
+
+def test_keyed_with_the_pagers_own_filter_word(trx):
+    # the narrowest filter (the receiver's, BW_NARROWER) halves the transmitter's deviation and so
+    # every held-FSK offset (k6-ssbhold-b): keyed with the pager's own word, narrow again after
+    ret, said, regs, writes, tx = trx
+    on = [us for n, _, us in tx["log"] if n == "tx_on"][0]
+    off = [us for n, _, us in tx["log"] if n == "tx_off"][-1]
+    before = [v for r, v, us in tx["w"] if r == 0x43 and us <= on]
+    during = [v for r, v, us in tx["w"] if r == 0x43 and on < us < off]
+    after = [v for r, v, us in tx["w"] if r == 0x43 and us >= off]
+    assert before[-1] == AURA[0x43] and not during, (before[-3:], during)
+    assert after and after[0] == BW_NARROWER
 
 
 def test_keys_600_hz_under_the_dial_and_ends_clean(trx):
