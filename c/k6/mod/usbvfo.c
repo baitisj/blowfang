@@ -34,6 +34,8 @@
      PTT             line 5: "TX: NEEDS NEW BASE" (PA10 low for 50 ms; the cable's own bytes are
                      shorter)
      EXIT            leave (after the key's release, so the pager doesn't see it)
+   The keypad's auto-lock (SETTINGS AUTO LOCK, level 18) works here as everywhere: line 5 then
+   says LOCKED: HOLD * 3S (level 19's key_locked), and holding * for 3 s unlocks it.
 
    Lines (K6 MOD say ...): "usbvfo 144.20000 USB" at the start and after MENU (with the level:
    "usbvfo 144.20000 USB -121"), "end".
@@ -248,7 +250,8 @@ static void draw(uv_t *s) {
   p = put(ui_sdec(p, dbm), "dBm");
   ui_text(&s->u, 4, l);
   if (s->u.on) s->api->lcd_bar(4, dbm < -141 ? 0u : dbm > -63 ? 78u : (uint32_t)(dbm + 141), 78u);
-  if (s->ned) ui_text(&s->u, 5, "#/MENU:GO EXIT:DROP");
+  if (s->api->level >= 19 && s->api->key_locked()) ui_text(&s->u, 5, "LOCKED: HOLD * 3S");
+  else if (s->ned) ui_text(&s->u, 5, "#/MENU:GO EXIT:DROP");
   else if (!s->note) ui_text(&s->u, 5, "#STEP A/B:MODE *GAIN");
 }
 

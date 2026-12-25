@@ -33,7 +33,7 @@ def taps(keys, t0=300_000, gap=250_000, hold=100_000):
     return [(t0 + i * gap, t0 + i * gap + hold, k) for i, k in enumerate(keys)]
 
 
-def go(keys, ptt=(), level=18, regs=None):
+def go(keys, ptt=(), level=18, regs=None, core=None):
     from modem import k6mod
     code, entry = k6mod.build(SRC)
     tunes = []
@@ -43,7 +43,7 @@ def go(keys, ptt=(), level=18, regs=None):
                                   keys=[(a, b) for a, b, _ in keys],
                                   tune=lambda hz, wide, us: tunes.append((hz, wide, us)),
                                   count=300_000_000, mmio=[gpioa(ptt)], paint=True,
-                                  core={"mv": 7900})
+                                  core={"mv": 7900, **(core or {})})
     return ret, said, regs, writes, lcd, tunes
 
 
@@ -184,3 +184,9 @@ def test_bench_build_logs_levels(tmp_path):
     assert ret == 0 and said[0] == "usbvfo 145.74900 USB"
     lv = [s.split() for s in said if s.startswith("lv ")]
     assert 5 <= len(lv) <= 7 and all(v[2] == "-120" and v[3] == "37" for v in lv), lv
+
+
+def test_locked_keypad_says_how_to_unlock():
+    need_clang()
+    ret, said, regs, writes, lcd, tunes = go(taps(["X"], t0=600_000), level=19, core={"locked": True})
+    assert frame_at(lcd, 500_000)["text"][5] == "LOCKED: HOLD * 3S"
