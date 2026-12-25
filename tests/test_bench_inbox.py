@@ -183,6 +183,8 @@ def test_job_round_trip(env, monkeypatch):
 
     def command(job, step, rd):
         open(os.path.join(rd, "cap.txt"), "w").write("captured\n")
+        open(os.path.join(rd, "take.flac"), "wb").write(b"fLaC" + bytes(600 << 10))   # over text's 512 KB
+        open(os.path.join(rd, "take.wav"), "wb").write(b"RIFF")
         return [sys.executable, "-c", "print('sent ident')"], rd, False
     monkeypatch.setattr(br, "command", command)
     monkeypatch.setattr(br, "checkout_clean", lambda co: (True, "abc1234"))
@@ -202,6 +204,9 @@ def test_job_round_trip(env, monkeypatch):
     monkeypatch.chdir(env["client"])
     assert bi.main(["get", "p1", str(out)]) == 0
     assert (out / "files" / "cap.txt").read_text() == "captured\n"
+    # the flac decoder's FLAC comes back too (2026-12-25: listed as returned but never pushed)
+    assert (out / "files" / "take.flac").read_bytes()[:4] == b"fLaC"
+    assert not (out / "files" / "take.wav").exists()
     status = json.loads(git("show", f"origin/{bi.BRANCH}:status.json", cwd=env["client"]))
     assert status["running"] is None and status["inbox"] is True
     # nothing new: no new commit

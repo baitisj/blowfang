@@ -960,10 +960,11 @@ class Inbox:
                 if kept:
                     e["kept"] = kept
                 listing.append(e)
-                if back and is_audio_return(rel):
-                    abudget -= size
-                elif back:
-                    budget -= size
+                if back:
+                    if is_audio_return(rel):
+                        abudget -= size
+                    else:
+                        budget -= size
                     files.append((f"results/{jid}/files/{rel}", open(p, "rb").read()))
             files.append((f"results/{jid}/files.json", (json.dumps(listing, indent=1) + "\n").encode()))
         return files
