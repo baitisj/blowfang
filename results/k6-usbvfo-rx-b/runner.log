@@ -1,0 +1,33 @@
+2026-12-25T03:58:44Z job k6-usbvfo-rx-b by usbvfo, checkout /home/baitisj/blowfang-work/worktrees/inbox-73dd8f1d385d at 73dd8f1d385d976539afc559bb2dd71ffff4bfe7, module sources /home/baitisj/blowfang-work/worktrees/src-10f04449139e at 10f04449139ee324ce003004519f79311a0afeea
+2026-12-25T03:58:44Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-73dd8f1d385d/tools/k6_install.py --port /dev/ttyUSB2 --key-file /home/baitisj/.config/sotto/k6-mod.key run /home/baitisj/blowfang-work/worktrees/src-10f04449139e/c/k6/mod/usbvfo.c -D UV_HOME_HZ=145749000 -D UV_RUN_MS=60000 -D UV_LOG_MS=250 --log /home/baitisj/blowfang-work/runs/queue/k6-usbvfo-rx-b/k6mod.log --seconds 130
+2026-12-25T03:58:46Z step 1 (mod.run) rc=0
+2026-12-25T03:58:46Z seen /usbvfo 145.74900 USB/ in /home/baitisj/blowfang-work/runs/queue/k6-usbvfo-rx-b/k6mod.log
+2026-12-25T03:58:46Z step 2 (wait) rc=0
+2026-12-25T03:58:51Z step 3 (wait) rc=0
+2026-12-25T03:58:51Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-73dd8f1d385d/tools/pluto_bench.py --as usbvfo cw VVV DE AG7EW --hz 145750000 --levels 0,-15,-30 --gain -30
+outside 70 cm under Jeff's OK, the standing channel 145750000 Hz: standing 2 m experimental/digital simplex channel (ARRL and WWARA 145.50-145.80 MHz miscellaneous and experimental segment), Jeff 2026-12-09
+cw: 'VVV DE AG7EW' at 20 wpm, levels 0,-15,-30 dB under gain -30.0 dB, 33.7 s on 145750000 Hz (LO 145500000.0, IF +250000 Hz), RF on
+start 03:58:53Z
+cw level 0 dB: 03:58:57Z to 03:59:03Z
+cw level -15 dB: 03:59:05Z to 03:59:12Z
+cw level -30 dB: 03:59:14Z to 03:59:21Z
+end 03:59:26Z: 33.7 s of signal in 33.6 s (kept up)
+2026-12-25T03:59:27Z step 4 (pluto) rc=0
+2026-12-25T03:59:46Z seen /ret=/ in /home/baitisj/blowfang-work/runs/queue/k6-usbvfo-rx-b/k6mod.log
+2026-12-25T03:59:46Z step 5 (wait) rc=0
+2026-12-25T03:59:51Z step 6 (wait) rc=0
+2026-12-25T03:59:51Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-73dd8f1d385d/tools/k6_install.py --port /dev/ttyUSB2 --key-file /home/baitisj/.config/sotto/k6-mod.key run /home/baitisj/blowfang-work/worktrees/src-10f04449139e/c/k6/mod/usbvfo.c -D UV_HOME_HZ=440849000 -D UV_RUN_MS=60000 -D UV_LOG_MS=250 --log /home/baitisj/blowfang-work/runs/queue/k6-usbvfo-rx-b/k6mod.log --seconds 130
+2026-12-25T03:59:53Z step 7 (mod.run) rc=0
+2026-12-25T03:59:53Z seen /usbvfo 440.84900 USB/ in /home/baitisj/blowfang-work/runs/queue/k6-usbvfo-rx-b/k6mod.log
+2026-12-25T03:59:53Z step 8 (wait) rc=0
+2026-12-25T03:59:58Z step 9 (wait) rc=0
+2026-12-25T03:59:58Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-73dd8f1d385d/tools/pluto_bench.py --as usbvfo cw VVV DE AG7EW --hz 440850000 --levels 0,-15,-30 --gain -60
+cw: 'VVV DE AG7EW' at 20 wpm, levels 0,-15,-30 dB under gain -60.0 dB, 33.7 s on 440850000 Hz (LO 440600000.0, IF +250000 Hz), RF on
+start 03:59:59Z
+cw level 0 dB: 04:00:03Z to 04:00:09Z
+cw level -15 dB: 04:00:11Z to 04:00:18Z
+cw level -30 dB: 04:00:20Z to 04:00:27Z
+end 04:00:33Z: 33.7 s of signal in 33.6 s (kept up)
+2026-12-25T04:00:33Z step 10 (pluto) rc=0
+2026-12-25T04:01:48Z step 11 (wait) rc=0
+2026-12-25T04:01:48Z job k6-usbvfo-rx-b done

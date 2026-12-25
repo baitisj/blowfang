@@ -1,0 +1,16 @@
+[
+ {
+  "name": "mod.run.out",
+  "bytes": 17440,
+  "sha256": "25d4353ee2405027c59355aaec339d16d9735be73adb34ca21b3ca49f4a1fd51",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-usbvfo-rx-b/mod.run.out"
+ },
+ {
+  "name": "k6mod.log",
+  "bytes": 18025,
+  "sha256": "c289499aa76085545f3e42b38c544e9f19ba217ea556805777435d45e569f219",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-usbvfo-rx-b/k6mod.log"
+ }
+]
