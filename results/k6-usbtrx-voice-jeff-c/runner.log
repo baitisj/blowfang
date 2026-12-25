@@ -5,3 +5,5 @@
 2026-12-25T20:08:51Z step 3 (wait) rc=0
 2026-12-25T20:08:51Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/bin/k6_bench.py serial-hold usbvfo -- timeout -s INT --kill-after=10 3000 /usr/bin/python3 -m modem.k6_harness listen --k6 /dev/ttyUSB2 --log /home/baitisj/blowfang-work/runs/queue/k6-usbtrx-voice-jeff-c/k6mod.log
 2026-12-25T20:08:53Z step 4 (logger) rc=0
+2026-12-25T20:09:04Z ARMED 2026-12-25T20:09:04Z: USB VOICE waits for its go (key any)
+2026-12-25T20:09:04Z step 5 (arm) rc=0
