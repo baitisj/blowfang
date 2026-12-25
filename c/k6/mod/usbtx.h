@@ -288,6 +288,39 @@ static int uv_hold(const k6_api_t *api, uv_tx_t *t, void *ctx) {
 #endif
 static int uv_ladder(const k6_api_t *api, uv_tx_t *t) {
   uint32_t c, i;
+#if UV_TX_LADDER == 5
+  /* -D UV_TX_LADDER=5: the PA loop's model, after Tyler's c/k6/mod/ssb_pa_dyn.c (flux_radio, MIT):
+     gain 32 held while REG_36 steps through pseudo-random APC targets (UV_PA_APCS, 16 of them,
+     each held 8-39 steps) and driver codes (11 of his 0x4819 ones, each held 1-8 steps), a step
+     each 4 player ticks (500 us), 8000 steps, between two marker bursts (20 ms at the low word,
+     then 30 ms off). tools/k6_pa_fit.py fits the model to the Pluto's slice. */
+#ifndef UV_PA_APCS
+#define UV_PA_APCS 40, 48, 54, 58, 62, 66, 70, 76, 82, 90, 100, 112, 126, 140, 155, 170
+#endif
+  static const uint8_t PA[16] = {UV_PA_APCS};
+  static const uint8_t PD[11] = {215, 214, 213, 207, 212, 206, 205, 211, 204, 210, 209};
+  uint32_t x = 2463534242u, ha = 0, hc = 0, av = 0, cc = 0, k;
+  uint16_t off = (uint16_t)uv_cut(0x40u, (uint8_t)t->low), mark = uv_word(t, 0xFFD7u);
+  if (uv_push(api, t, 0x80u | 32u, off, 2400u)) return -1;
+  for (k = 0; k < 2u; k++) {
+    if (k && uv_push(api, t, 0x80u | 32u, off, 240u)) return -1;
+    if (uv_push(api, t, 0x80u | 32u, mark, 160u) || uv_push(api, t, 0x80u | 32u, off, 240u)) return -1;
+    for (i = 0; !k && i < 8000u; i++) {
+      x ^= x << 13;
+      x ^= x >> 17;
+      x ^= x << 5;
+      if (!ha) av = PA[x & 15u], ha = 8u + (x >> 4 & 31u);
+      if (!hc) {
+        cc = x >> 12 & 15u;
+        if (cc > 10u) cc -= 11u;
+        hc = 1u + (x >> 16 & 7u);
+      }
+      ha--, hc--;
+      if (uv_push(api, t, 0x80u | 32u, uv_word(t, (uint16_t)(av << 8 | PD[cc])), 4u)) return -1;
+    }
+  }
+  return 0;
+#endif
 #if UV_TX_LADDER == 4
   /* -D UV_TX_LADDER=4: is the carrier steady at the planner's words? 400 ms each: through the
      player, gain 32 with REG_36 at the low word's own APC (0xD6), 88 (0xD7, the voice's loudest),

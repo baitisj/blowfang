@@ -261,3 +261,39 @@ def test_the_steadiness_probe_holds_each_word_then_writes_them_itself():
     on = [us for n, _, us in tx["log"] if n == "tx_on"][0]
     own = [v for r, v, us in tx["w"] if r == 0x36 and us > on]
     assert [0xAAD6, 0x58D7, 0x41D6] == [v for v in own if v in (0xAAD6, 0x58D7, 0x41D6)][-3:]
+
+
+def pa_sequence(apcs, n=8000):
+    """the probe's REG_36 steps (usbtx.h UV_TX_LADDER=5, Tyler's ssb_pa_dyn.c): (APC, code index) a step"""
+    m, x, ha, hc, av, cc, out = 0xFFFFFFFF, 2463534242, 0, 0, 0, 0, []
+    for _ in range(n):
+        x ^= (x << 13) & m
+        x ^= x >> 17
+        x ^= (x << 5) & m
+        if not ha:
+            av, ha = apcs[x & 15], 8 + (x >> 4 & 31)
+        if not hc:
+            cc = x >> 12 & 15
+            cc = cc - 11 if cc > 10 else cc
+            hc = 1 + (x >> 16 & 7)
+        ha, hc = ha - 1, hc - 1
+        out.append((av, cc))
+    return out
+
+
+PA_APCS = [40, 48, 54, 58, 62, 66, 70, 76, 82, 90, 100, 112, 126, 140, 155, 170]
+PA_CODES = [215, 214, 213, 207, 212, 206, 205, 211, 204, 210, 209]
+
+
+def test_the_pa_probe_plays_tylers_sequence_between_two_marks():
+    need_clang()
+    ret, said, regs, writes, tx = go(run_ms=16000, extra=[("UV_TX_LADDER", 5)])
+    assert ret == 0, (ret, said)
+    w = [r36 for _, r70, r36 in tx["ssb"]][56 * 320:]
+    assert all(r70 == 0x80 | 32 for _, r70, _ in tx["ssb"][56 * 320:-(62 * 320)])
+    assert w[:2400] == [0x0040] * 2400 and w[2400:2560] == [0xAAD7] * 160 and w[2560:2800] == [0x0040] * 240
+    steps = w[2800:2800 + 32000:4]
+    want = [min(a, 0xAA) << 8 | PA_CODES[c] for a, c in pa_sequence(PA_APCS)]
+    assert steps == want
+    assert w[2800 + 32000:2800 + 32000 + 240] == [0x0040] * 240 and w[35040:35200] == [0xAAD7] * 160
+    assert all(mic_pa_ok(v, LOW) for v in w)
