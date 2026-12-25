@@ -146,3 +146,21 @@ def test_the_hold_probe_plays_each_held_pair_in_turn():
     alt8 = [n for v, n in runs if v in (16, 24) and n == 8]
     assert len(alt8) > 250
     assert {r: regs[r] for r in TX_REGS} == {r: 0x1000 + r for r in TX_REGS}
+
+
+def test_a_tone_between_fft_bins_has_no_block_rate_sidebands():
+    # 400 Hz is FFT bin 6.4: with the window after the FFT only, the blocks' joins made sidebands at
+    # +-125 Hz (8000 / 64) 27 dB down, on the air too (k6-usbtrx-tx-e); SL_SQRT_WIN takes them
+    need_clang()
+    ret, said, regs, writes, tx = go(test_ms=3000, run_ms=9000, extra=[("UV_TX_TEST_HZ", 400)])
+    pairs = tx["ssb"][56 * 320:-(62 * 320)]
+    pairs = pairs[len(pairs) // 4:]
+    f = np.array([gain_hz(r70 & 0x7F) - 600 for _, r70, _ in pairs])
+    x = np.exp(2j * np.pi * np.cumsum(f) / 8000)
+    n = 1 << int(np.log2(len(x)))
+    spec = 10 * np.log10(np.abs(np.fft.fft(x[:n] * np.hanning(n))) ** 2)
+    hz = np.fft.fftfreq(n, 1 / 8000)
+    spec -= spec.max()
+    assert abs(hz[np.argmax(spec)] - 400) < 2
+    for side in (275, 525):
+        assert spec[np.abs(hz - side) < 8].max() < -40, side

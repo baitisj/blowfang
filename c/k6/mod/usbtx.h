@@ -134,6 +134,7 @@ static const struct {
 #define SL_YIELD() \
   do {             \
   } while (0)
+#define SL_SQRT_WIN 1           /* a sine window before the FFT too: no block-rate sidebands */
 #include "../../../radios/uv5rmini/mod/ssblive_core.h"
 
 static const uint32_t UV_CW_UNITS[2] = {0x5771771Du, 0x0001DD11u};
