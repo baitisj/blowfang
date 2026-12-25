@@ -1,0 +1,31 @@
+{
+ "id": "mini-img16-73dd8f1-b",
+ "who": "mini",
+ "freq_mhz": "bench",
+ "minutes": 30,
+ "borrow": [
+  "uv5rmini"
+ ],
+ "steps": [
+  {
+   "do": "mini.system",
+   "ask": "id"
+  },
+  {
+   "do": "mini.stage",
+   "core": "job:core.bin",
+   "sha256": "88c48d23cde14619351c670ea1cf94a6f434737e1ab613ea3962747d330db899",
+   "commit": "73dd8f1d385d976539afc559bb2dd71ffff4bfe7",
+   "battery": "read by mini.next from the image's report (mv= at least 7400)",
+   "boot": true
+  },
+  {
+   "do": "mini.next"
+  },
+  {
+   "do": "mini.system",
+   "ask": "id"
+  }
+ ],
+ "branch_tools_commit": "a8ac2e587b5dec07c2b8263060fc83ca62f144cc"
+}
