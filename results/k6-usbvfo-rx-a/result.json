@@ -1,0 +1,12 @@
+{
+ "id": "k6-usbvfo-rx-a",
+ "status": "queued",
+ "queued": "2026-12-25T03:52:29Z",
+ "inbox": {
+  "branch": "claude/bench-jobs",
+  "commit": "5f86bd7c4b3bea4acf738f3447759f0b6ef926e9",
+  "path": "jobs/k6-usbvfo-rx-a"
+ },
+ "runner_commit": "73dd8f1d385d976539afc559bb2dd71ffff4bfe7",
+ "updated": "2026-12-25T03:52:29Z"
+}

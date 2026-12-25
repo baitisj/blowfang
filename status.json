@@ -5,8 +5,14 @@
  "paused": null,
  "ic7100_held": null,
  "running": null,
- "waiting": [],
- "last_poll": "2026-12-25T03:46:18Z",
+ "waiting": [
+  {
+   "id": "k6-usbvfo-rx-a",
+   "who": "usbvfo",
+   "not_before": null
+  }
+ ],
+ "last_poll": "2026-12-25T03:52:28Z",
  "error": null,
  "update": null,
  "battery": {
@@ -61,5 +67,5 @@
   "since": null
  },
  "k6_resident": null,
- "updated": "2026-12-25T03:46:31Z"
+ "updated": "2026-12-25T03:52:29Z"
 }
