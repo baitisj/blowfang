@@ -9,8 +9,10 @@
  *   2 m (144-148 MHz), 1.25 m (222-225) and 70 cm bands, the 70 cm one from 430 (Lynden is north
  *   of Line A, so not 420-430), each MIC_AIR_EDGE in from its edge so a signal stays inside.
  *   That takes in the two standing test channels (145.750 and 223.440 MHz simplex) that were the
- *   gate's only 2 m and 1.25 m frequencies at level 20. 6 m (50-54) opens only after a harmonic
- *   check (the K6's VHF filter is built for 2 m): built with MIC_AIR_6M. The base adds what it
+ *   gate's only 2 m and 1.25 m frequencies at level 20.  6 m (50-54) stays receive only: the
+ *   K6's low-pass filter is built for 2 m, so its harmonics there pass (Tyler: 6 m needs a
+ *   filter). Once an outboard low-pass filter is fitted and a harmonic check passes, a build
+ *   with MIC_AIR_6M opens it (and the band lock in the radio's base must add it too). The base adds what it
  *   knows of its own transmitter: keyed by a module's tx_on, at the radio's low power.
  *   Outside these the base keeps the old rule, the mic only with the PA off. The callsign is the
  *   module's (every test transmission IDs as AG7EW).
@@ -54,7 +56,7 @@
 #define MIC_AIR_2M_HI 148000000u
 #define MIC_AIR_125_LO 222000000u
 #define MIC_AIR_125_HI 225000000u
-#define MIC_AIR_6M_LO 50000000u      /* with MIC_AIR_6M only (after the harmonic check) */
+#define MIC_AIR_6M_LO 50000000u      /* with MIC_AIR_6M only (filter fitted, harmonics checked) */
 #define MIC_AIR_6M_HI 54000000u
 
 /* the PA register's fields (REG_36) */

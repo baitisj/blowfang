@@ -19,7 +19,8 @@ reader's later stages (filters, AGC, the sotto encoder, SSB) stay in RAM modules
     2026-12-25) that is the US amateur 2 m, 1.25 m and 70 cm bands: 144-148, 222-225 and 430-450
     MHz (not 420-430: Lynden is north of Line A). Level 20 took 430-450 MHz and the standing
     145.750 / 223.440 MHz test channels only. Each limit sits 10 kHz in from the edge, so a
-    signal stays inside. 6 m (50-54 MHz) joins only after a harmonic check (`MIC_AIR_6M`).
+    signal stays inside. 6 m (50-54 MHz) joins only after an outboard
+    low-pass filter is fitted and a harmonic check passes (`MIC_AIR_6M`).
   - Anywhere else the old rule holds: the mic only with the PA off.
   - REG_37 stays refused. From level 21, inside the gate and keyed, a module may write REG_36
     (the PA's level, for a polar SSB envelope), each field at most the radio's calibrated low
@@ -92,7 +93,7 @@ at 100 Hz, 8 dB at 200 Hz and 5 dB at 325 Hz, like one high-pass pole near 450 H
   - The mic bit is taken with the PA on when keyed on a frequency `mic_air_ok` takes.
   - `tx_pa(1)` leaves the bit on there, and clears it anywhere else.
   - `tx_on` already forces low power and the module band lock (2 m and 70 cm; level 21 adds
-    1.25 m and the 50.190-50.210 MHz window of the 6 m harmonic check). REG_37 stays refused.
+    1.25 m; 6 m stays receive only until an outboard low-pass filter is fitted). REG_37 stays refused.
   - Level 21: REG_36 is taken keyed inside the gate when `mic_pa_ok` passes it against the
     driver's low power word (`fd6818.rs pa_low_word`).
 - **Cost.** +1,520 B of flash on the 8 kHz voice + EXPLORE image (3,160 B left), and +64 B of

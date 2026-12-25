@@ -3,7 +3,7 @@
    receive half (level 6: any image). Built as c/k6/mod/usbtrx.c (UV_TX, level 21) it transmits
    too: c/k6/mod/usbtx.h, polar SSB from the mic through the base's SSB player, at the radio's low
    power, inside the transmit gate (144-148, 222-225 and 430-450 MHz: Jeff's choice, 2026-12-25;
-   50-54 only after a harmonic check).
+   6 m is receive only until an outboard low-pass filter is fitted).
 
    It starts on 144.200 MHz in USB, whatever the radio was on. The receiver is the chip's own
    "USB" (AF 5 at the zero IF, REG_3D 0, the AFC off, the narrowest IF filter: c/common/bk_rx.inc,

@@ -267,10 +267,10 @@ def test_level_20_mic_in_70cm_with_the_pa_on():
 
 @need_clang
 def test_level_20_mic_outside_the_gate_only_with_the_pa_off():
-    # 50.200 MHz: inside the module band lock (the 6 m harmonic check's window), outside the gate
-    ret, core, regs, tx = api_go(rx_hz=50_200_000, pa=1)
+    # 425 MHz: inside the module band lock (70 cm from 420), outside the gate (from 430, Line A)
+    ret, core, regs, tx = api_go(rx_hz=425_000_000, pa=1)
     assert ret == -4 * 1000000 + 0 * 100000, ret                 # refused, and so was the mic bit
-    ret, core, regs, tx = api_go(rx_hz=50_200_000, pa=0)
+    ret, core, regs, tx = api_go(rx_hz=425_000_000, pa=0)
     assert ret == 1 * 1000000 + 1 * 100000 + 1, ret              # the old rule: PA off, fine
 
 
@@ -328,11 +328,19 @@ def test_level_21_tx_hz_keys_there_and_the_envelope_stays_at_low_power(hz):
 
 
 @need_clang
-def test_level_21_tx_hz_at_6m_keys_but_the_gate_keeps_the_envelope_off():
-    # 50.200: inside the band lock (the harmonic check's one carrier), outside the gate until it passes
-    ret, regs, tx = txhz_go(50_200_000)
-    assert tx["hz"] == [50_200_000]
+def test_level_21_tx_hz_at_425_keys_but_the_gate_keeps_the_envelope_off():
+    # 425 MHz: inside the band lock (70 cm from 420), outside the gate (from 430, Line A)
+    ret, regs, tx = txhz_go(425_000_000)
+    assert tx["hz"] == [425_000_000]
     assert ret == 0, ret
+
+
+@need_clang
+def test_level_21_tx_hz_refuses_6m():
+    # 6 m is receive only until an outboard low-pass filter is fitted (Jeff 2026-12-25)
+    ret, regs, tx = txhz_go(50_200_000)
+    assert ret == -201, ret
+    assert "hz" not in tx
 
 
 @need_clang
@@ -420,8 +428,8 @@ def test_level_21_ssb_player_plays_the_ring_keyed_with_the_mic_open():
 
 @need_clang
 def test_level_21_ssb_player_refused_outside_the_gate():
-    # 50.200: keyed (the harmonic check's carrier), the mic open with the PA off (the old rule),
-    # but the player needs the gate
-    ret, regs, tx, writes = ssb_go(50_200_000, pa=0)
+    # 425 MHz: keyed (inside the band lock), the mic open with the PA off (the old rule), but the
+    # player needs the gate
+    ret, regs, tx, writes = ssb_go(425_000_000, pa=0)
     assert ret == -201, ret
     assert "ssb" not in tx

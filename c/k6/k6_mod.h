@@ -328,7 +328,7 @@ typedef struct k6_api {
      transmission still IDs as AG7EW (the module's part). A module that must also run on older
      images reads api->level at run time and calls it only when it is 20 or more. */
   int (*mic)(int op, int16_t *buf, int n);
-  /* level 21 (2026-12-25, Jeff's USB transceiver: "Also 6 m, after a harmonic check";
+  /* level 21 (2026-12-25, Jeff's USB transceiver;
      docs/k6-usbvfo.md): tx_hz and ssb. The transmit gate (mic_air_ok) is the US amateur 2 m,
      1.25 m and 70 cm bands, 144-148, 222-225 and 430-450 MHz, 10 kHz in from each edge (it was 70
      cm and the two test channels). Inside it, keyed by tx_on, fd_write takes REG_36, the PA's
@@ -336,8 +336,9 @@ typedef struct k6_api {
      [2:0], bit 6) at most the radio's calibrated low power word there (c/common/mic.h mic_pa_ok),
      PACTL [7] on or off. So the PA goes from off to the radio's low power, never above it.
      REG_36 stays refused unkeyed and outside the gate, REG_37 always. tx_on's band lock adds
-     222-225 MHz and 50.190-50.210 MHz (the one carrier that checks the K6's 6 m harmonics; 6 m
-     joins the gate only once that check passes, mic.h MIC_AIR_6M).
+     222-225 MHz. 6 m stays receive only: the K6's low-pass filter is built for 2 m, so 6 m
+     transmit waits for an outboard filter and then a harmonic check (Jeff 2026-12-25; mic.h
+     MIC_AIR_6M).
      tx_hz(hz): the next tx_on keys on hz instead of the pager's own frequency (rx_hz), so a VFO
        transmits where it listens. hz must be inside tx_on's band lock: 0, -1 outside it (or a
        lean image), -2 while keyed. Each module run starts on rx_hz. The gate above follows the

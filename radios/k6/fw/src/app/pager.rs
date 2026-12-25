@@ -956,9 +956,9 @@ const MOD_PACTL: u16 = 0x0080;
 const MOD_PA_CAL_MIN_HZ: u32 = 130_000_000;
 
 /// The module transmitter's band lock: 2 m, 1.25 m, 70 cm (from 420, as the radio's FCC lock;
-/// the transmit gate starts at 430 for Line A) and 50.190-50.210 MHz, the window of the one
-/// low-power carrier that checks the K6's 6 m harmonics (Jeff 2026-12-25). 6 m opens wider, and
-/// to the mic and the envelope, only once that check passes (mic.h MIC_AIR_6M).
+/// the transmit gate starts at 430 for Line A). No 6 m: the K6's low-pass filter is built for
+/// 2 m, so 6 m transmit needs an outboard filter first (Tyler; Jeff 2026-12-25: receive only
+/// there until one is fitted, then a harmonic check; mic.h MIC_AIR_6M).
 #[cfg(not(feature = "lean"))]
 fn mod_tx_ranges() -> crate::device::radio::FreqRanges {
     use crate::device::radio::{FreqRange, FreqRanges};
@@ -969,7 +969,6 @@ fn mod_tx_ranges() -> crate::device::radio::FreqRanges {
         r(144_000_000, 148_000_000),
         r(222_000_000, 225_000_000),
         r(420_000_000, 450_000_000),
-        r(50_190_000, 50_210_000),
     ])
 }
 

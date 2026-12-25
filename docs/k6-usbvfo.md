@@ -60,10 +60,11 @@ back.
 ## Transmit
 
 Jeff's choice on 2026-12-25: the USB transmitter may key on 144-148, 222-225 and 430-450 MHz at
-the radio's low power. Automated bench tests stay on 145.750 and 70 cm. 50-54 MHz opens only after
-a harmonic check: one short low-power 50.2 MHz carrier into a dummy load, measured on the Pluto.
-The K6's VHF low-pass filter is built for 2 m, so the 2nd and 3rd harmonics, at 100.4 and 150.6
-MHz, pass through it.
+the radio's low power. Automated bench tests stay on 145.750 and 70 cm. 6 m stays receive only
+(Jeff, later the same day): the K6's VHF low-pass filter is built for 2 m, so on 6 m the 2nd and
+3rd harmonics (about 100 and 150 MHz) pass through it, and Tyler says 6 m needs a low-pass filter.
+Once Jeff fits an outboard one, a short low-power 50.2 MHz carrier into a dummy load, measured on
+the Pluto, decides whether 6 m opens.
 
 Today's base can't do it, for three reasons:
 
@@ -73,25 +74,25 @@ Today's base can't do it, for three reasons:
   (`radios/uv5rmini/mod/fmssb.c`, `ssblive_core.h`) and so does Tyler's K6 (flux_radio PR 46).
 - The level-20 mic gate lets the mic on the air only on 430-450 MHz and the 145.750 / 223.440 test
   channels.
-- The module transmitter's band lock is 144-148 and 420-450 MHz, so 222-225 and 50-54 MHz are
-  refused.
+- The module transmitter's band lock is 144-148 and 420-450 MHz, so 222-225 MHz is refused.
 
 API level 21 (this PR, not yet on the radio) lifts all three, with the gate written in C
 (`c/common/mic.c`):
 
 - `mic_air_ok` takes 144-148, 222-225 and 430-450 MHz, each 10 kHz in from the band edge. 50-54
-  MHz joins only in a build with `MIC_AIR_6M`, once the harmonic check passes.
+  MHz joins only in a build with `MIC_AIR_6M`, once a filter is fitted and the harmonic check
+  passes.
 - A module may write REG_36 while keyed inside that gate, and only at or below the radio's
   calibrated low power word, field by field (`mic_pa_ok`: APC target, driver gain, PA gain, and
   the reserved bit 6 only where the low word has it). REG_37 stays refused.
 - `tx_hz(hz)` sets where the next `tx_on` keys, so the VFO transmits on its own dial instead of
-  the pager's frequency. hz must be inside the module band lock, which now adds 222-225 MHz and
-  50.190-50.210 MHz (the harmonic check's one carrier). The gate follows the frequency keyed.
+  the pager's frequency. hz must be inside the module band lock, which now adds 222-225 MHz (not
+  6 m). The gate follows the frequency keyed.
 
 `tests/test_k6_mic_base.py` checks these from a level-21 module in the emulator: keying on 144.200,
 223.440 and 432.100 with the pager on 440.850, the envelope taking 0x40D7 and 0xAAD7 but not a
-higher APC or PA gain, REG_37 and unkeyed REG_36 refused, and 50.200 keying with the envelope
-still shut.
+higher APC or PA gain, REG_37 and unkeyed REG_36 refused, 425 MHz (inside the band lock, under the gate) keying with
+the envelope still shut, and 50.200 refused.
 
 ### The SSB player
 
