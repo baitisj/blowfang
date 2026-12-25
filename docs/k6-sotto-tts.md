@@ -199,7 +199,12 @@ runs near a gate are not decisive. `runs/micro_vw/micro.stts` stays the best Mic
 Preflight note: `eval_model.py` imports `pesq`, which the plan's Step 0 does not install;
 `pip install -r tools/tts_requirements.txt` into the venv covers it.
 
-Artifacts (not in git): `~/blowfang-work/sotto-tts/runs/{sweet,micro}_50fps/` (checkpoints,
+Voice blobs in git (int8, CRC-32 checked; for Phase 3 C parity work):
+`tools/sotto_tts/voices/sweet.stts` (17,326 B, from `runs/sweet_50fps/`, sha256 `515ad634…`) and
+`tools/sotto_tts/voices/micro.stts` (7,974 B, the `--v-weights` tuned Micro from `runs/micro_vw/`,
+sha256 `60c2c785…`).
+
+Other artifacts (not in git): `~/blowfang-work/sotto-tts/runs/{sweet,micro}_50fps/` (checkpoints,
 `.stts`, eval WAVs) and `~/blowfang-work/sotto-tts/listen/` (Round-1 samples 00/05/08/09 for
 both models).
 
