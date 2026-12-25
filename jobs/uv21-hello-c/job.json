@@ -1,0 +1,20 @@
+{
+ "id": "uv21-hello-c",
+ "who": "micpb1",
+ "freq_mhz": "bench",
+ "minutes": 4,
+ "steps": [
+  {
+   "do": "serial.identify",
+   "args": []
+  },
+  {
+   "do": "mod.run",
+   "radio": "uv21",
+   "args": [
+    "hello"
+   ],
+   "seconds": 30
+  }
+ ]
+}
