@@ -1,0 +1,16 @@
+03:46:18Z K6 CABLE run
+03:46:18Z K6 MOD run serial=1798170379 code=358 B at 0x20001094 stack=2876 B scratch=16304 B
+03:46:18Z K6 MOD say hello world from RAM at 0x20001095
+03:46:18Z K6 MOD say sum of squares 0x9f31fc58 in 0x000e ticks of 100 us
+03:46:18Z K6 MOD ret=107 (0x6b) in 1 ms stack_free=420 B
+03:46:19Z K6 CABLE run
+03:46:19Z K6 MOD run serial=1798170380 code=2224 B at 0x20001094 stack=2876 B scratch=14440 B
+03:46:19Z K6 MOD say mb start level=20 rx=1a46d650
+03:46:19Z K6 MOD tx on hz=440850000 max=30000 ms
+03:46:22Z K6 MOD say mb open=+1
+03:46:24Z K6 MOD say mb off n=4096 rest=+315 dev=26 lo=+213 hi=+440
+03:46:25Z K6 MOD say mb on n=4096 rest=+315 dev=26 lo=+208 hi=+443 36=aad7
+03:46:25Z K6 MOD say mb close lost=+0
+03:46:28Z K6 MOD tx off
+03:46:28Z K6 MOD say mb pass
+03:46:28Z K6 MOD ret=32 (0x20) in 9042 ms stack_free=420 B

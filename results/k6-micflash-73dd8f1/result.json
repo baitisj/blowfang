@@ -1,7 +1,50 @@
 {
  "id": "k6-micflash-73dd8f1",
- "status": "running",
- "since": "2026-12-25T03:44:15Z",
+ "who": "micbase",
+ "started": "2026-12-25T03:44:23Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "radio.identify",
+   "started": "2026-12-25T03:44:23Z",
+   "ended": "2026-12-25T03:44:35Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "k6.install",
+   "started": "2026-12-25T03:44:35Z",
+   "ended": "2026-12-25T03:46:17Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "mod.run",
+   "started": "2026-12-25T03:46:17Z",
+   "ended": "2026-12-25T03:46:18Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "mod.run",
+   "started": "2026-12-25T03:46:18Z",
+   "ended": "2026-12-25T03:46:28Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-73dd8f1d385d",
+ "head": "73dd8f1d385d976539afc559bb2dd71ffff4bfe7",
+ "sources": "/home/baitisj/blowfang-work/worktrees/src-741d2de5a55d",
+ "sources_head": "741d2de5a55db3459ae950b3e59f3e70b72b09b2",
+ "ended": "2026-12-25T03:46:28Z",
+ "battery": {
+  "k6": {
+   "state": "CHARGER",
+   "why": "8540 mV: on the charger or just off it",
+   "mv": 8540
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "b55e63d3042914628efcf4b1588fe5c329181a4e",
@@ -19,5 +62,5 @@
   ]
  },
  "runner_commit": "73dd8f1d385d976539afc559bb2dd71ffff4bfe7",
- "updated": "2026-12-25T03:44:15Z"
+ "updated": "2026-12-25T03:46:31Z"
 }
