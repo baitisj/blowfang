@@ -457,8 +457,10 @@ def test_branch_tools_commit_refusals(env, monkeypatch):
         assert r["status"] == "refused" and why in r["reason"], (jid, r)
     assert "tools/pluto_bench.py" in result(env, "r4")["reason"]            # what stayed main's is named
     # a flash stays a local submit, whatever the job brings
-    j = J("r8", {"do": "kdh.flash", "image": "job:x.bin", "sha256": "0" * 64}, branch_tools_commit=main[:12])
+    j = J("r8", {"do": "rt950.flash", "image": "job:x.bin", "sha256": "0" * 64}, branch_tools_commit=main[:12])
     assert any("flashes are a local submit" in p for p in bi.remote_rules(j, "r8"))
+    j = J("r9", {"do": "kdh.flash", "image": "job:x.bin", "sha256": "0" * 64}, branch_tools_commit=main[:12])
+    assert any("the CI artifact's zip" in p for p in bi.remote_rules(j, "r9"))   # only a CI build
 
 
 def test_branch_tools_commit_behind_main_keeps_mains_newer_tools(env, monkeypatch):
@@ -849,3 +851,85 @@ def test_k6_install_ci_commit_must_be_pushed_and_bundle_keyed(env, monkeypatch):
     bi.Inbox().tick(idle=False)
     assert "not on any pushed branch" in result(env, "f3")["reason"]
     assert "no module loader" in result(env, "f4")["reason"], result(env, "f4")
+
+
+# ---- a UV-21 Pro flash from the inbox: only a base image CI built (2026-12-25) ----
+
+def uv21_zip(tmp, image=None):
+    """uv21.yml's uv21-base artifact zipped as GitHub gives it: base.bin and base.elf at the top"""
+    import zipfile
+    image = image if image is not None else struct_image()
+    zp = tmp / "uv21-base.zip"
+    with zipfile.ZipFile(zp, "w") as z:
+        z.writestr("base.bin", image)
+        z.writestr("base.elf", b"\x7fELF")
+    return zp.read_bytes()
+
+
+def struct_image():
+    """a made-up base image: the bootloader's check (stack in RAM), the module key's placeholder"""
+    import struct
+    return struct.pack("<II", 0x20004000, 0x08001101) + b"\0" * 200 + br.PLACEHOLDER + b"\0" * 40
+
+
+def fake_uv21_github(monkeypatch, commit, digest, **over):
+    art = {"name": "uv21-base"}
+    art.update(over.get("art", {}))
+    run = {"path": bi.UV21_CI_WORKFLOW}
+    run.update(over.get("run", {}))
+    return fake_github(monkeypatch, commit, digest, art=art, run=run)
+
+
+def UVJ(jid, c, **step):
+    return J(jid, {"do": "radio.identify", "radio": "uv21"},
+             {"do": "kdh.probe", "args": ["--wait-boot-s", "60"]},
+             dict({"do": "kdh.flash", "image": "job:uv21-base.zip", "ci_artifact": 77, "commit": c}, **step),
+             freq_mhz="bench")
+
+
+def test_kdh_flash_rules():
+    c = "396c2b61e165282c2379f5ad44903496e69215df"
+    assert bi.remote_rules(UVJ("a", c), "a") == []
+    for step, why in (({"image": "job:base.bin"}, "job:NAME.zip"),
+                      ({"ci_artifact": None}, "artifact's id"),
+                      ({"commit": c[:7]}, "40 hex"),
+                      ({"sha256": "0" * 64}, "reads it from the unpacked"),
+                      ({"radio": "uv32"}, "only the UV-21 Pro"),
+                      ({"fetch": "yes"}, "fetch: true")):
+        assert why in " ".join(bi.remote_rules(UVJ("a", c, **step), "a")), step
+    plain = J("a", {"do": "kdh.flash", "image": "job:base.bin", "sha256": "0" * 64})
+    assert "job:NAME.zip" in " ".join(bi.remote_rules(plain, "a"))
+
+
+def test_kdh_flash_from_ci_artifact_names_its_base_bin(env, monkeypatch):
+    main = git("rev-parse", "main", cwd=env["origin"])
+    data = uv21_zip(env["tmp"])
+    fake_uv21_github(monkeypatch, main, bi.sha256_bytes(data))
+    got = []
+
+    def gz(path, dst):
+        got.append(path)
+        with open(dst, "wb") as f:
+            f.write(data)
+    monkeypatch.setattr(bi, "github_zip", gz)
+    assert submit(env, monkeypatch, UVJ("u1", main, fetch=True)) == 0
+    bi.Inbox().tick(idle=False)
+    assert result(env, "u1")["status"] == "queued", result(env, "u1")
+    st = br.waiting()[0]["steps"][2]
+    assert st["image"].endswith("/base.bin") and os.path.isfile(st["image"])
+    assert st["sha256"] == br.sha256(st["image"]) and "ci_artifact" not in st and "fetch" not in st
+
+
+@pytest.mark.parametrize("over,why", (
+    ({"art": {"name": "uv21-dumper"}}, "not uv21-base"),
+    ({"run": {"path": bi.K6_CI_WORKFLOW}}, "not a passed .github/workflows/uv21.yml"),
+    ({"run": {"conclusion": "failure"}}, "not a passed"),
+))
+def test_kdh_flash_ci_refusals(env, monkeypatch, over, why):
+    main = git("rev-parse", "main", cwd=env["origin"])
+    data = uv21_zip(env["tmp"])
+    fake_uv21_github(monkeypatch, main, bi.sha256_bytes(data), **over)
+    assert submit(env, monkeypatch, UVJ("u2", main), [("uv21-base.zip", data)]) == 0
+    bi.Inbox().tick(idle=False)
+    r = result(env, "u2")
+    assert r["status"] == "refused" and why in r["reason"], r
