@@ -37,11 +37,14 @@ FSK_TX |= {"minilink.c"}
 # fskhold.c (the USB transceiver's held-FSK frequency table) keys the modem holding one bit and steps REG_70's
 # tone-2 gain: tests/test_k6_fskhold.py checks the same rules
 FSK_TX |= {"fskhold.c"}
-FSK_TX |= {"fskhold21.c"}
-FSK_TX |= {"fskrw.c"}
-FSK_TX |= {"fskmic.c"}   # fskhold.c with the mic open (the 0.49 question)   # fskhold.c with REG_70 rewritten (the 0.48 question)   # the same on a level-21 base, keyed with tx_hz
-# dogtx.c tests the core's stuck key-up backstop: it hangs keyed on purpose (PA off), bench only
+FSK_TX |= {"fskhold21.c"}   # the same on a level-21 base, keyed with tx_hz
+FSK_TX |= {"fskrw.c"}   # fskhold.c with REG_70 rewritten (the 0.48 question)
+FSK_TX |= {"fskmic.c"}   # fskhold.c with the mic open (the 0.49 question)
+# dogtx.c tests the core's stuck key-up backstop: it hangs keyed on purpose (PA off), bench only.
+# totk6.c tests the core's transmit timeout: it stays keyed past its ask on purpose, for the core to
+# key it down (tests/test_k6_totk6.py)
 BACKSTOP = {"dogtx.c"}
+BACKSTOP |= {"totk6.c"}
 # mickey.c, mictx.c and mic64.c key up and, with the PA off, write REG_30 and REG_47 while keyed (they read the AF pin
 # and the mic registers in the transmit state): tests/test_k6_micprobe.py checks the same rules with the pins modelled
 # (micgp0.c: tests/test_k6_micgp0.py, with the comparator and TIM3/TIM15 modelled; gp0diag.c:

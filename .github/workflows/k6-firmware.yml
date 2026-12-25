@@ -223,6 +223,7 @@ jobs:
             tests/test_k6_ssbtx.py \
             tests/test_k6_fskhold.py \
             tests/test_k6_usbtrx.py \
+            tests/test_k6_totk6.py \
             tests/test_k6_vlr.py \
             tests/test_k6_wdog.py \
             tests/test_k6_web_install.py \

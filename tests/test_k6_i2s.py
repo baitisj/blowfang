@@ -90,7 +90,9 @@ def run(regs, moder=0, i2s_en=(0x31, 1), gp0_gate=True, src=SRC, model=None, spa
     stack; a bigger one goes past the API table: put it at 0x10000). mmio: (base, size, read(uc, off, size, st), write(uc, off, size,
     value, st)) for more MCU peripherals. level: the API level the table says. tx: a dict
     for the level-3 transmitter: tx["on_ret"] is what tx_on returns (default 0), tx["cut_us"] keys
-    down at the first call from then on (the base's transmit timeout, logged ("tx_off", "cut")), every
+    down at the first call from then on (the base's transmit timeout, logged ("tx_off", "cut")),
+    tx["model_ask"] models it whole (an ask over settings["tot"] x 15 s refused, a keyed one cut at
+    its end), every
     tx_on/tx_off/tx_pa call is logged to tx["log"] as (name, arg, us); tx_pa returns -1 from
     tx["dead_us"] on, and every fd_write to tx["w"] as (reg, value, us) and its time in ns (with
     k6_clock's fraction) to tx["w_ns"]. rx_hz: what rx_hz says.
@@ -377,6 +379,13 @@ def run(regs, moder=0, i2s_en=(0x31, 1), gp0_gate=True, src=SRC, model=None, spa
         elif name in ("tx_on", "tx_off", "tx_pa"):
             assert tx is not None, f"{name} called"
             tx.setdefault("log", []).append((name, r0, st["us"]))
+            if name == "tx_on" and tx.get("model_ask"):
+                # the base's transmit timeout (docs/tx-timeout.md): an ask over KM_SET_TOT's limit
+                # refused before it keys; else keyed down at the ask's end (the next call after it)
+                tot_ms = 15000 * (settings or {}).get("tot", 8)
+                tx["on_ret"] = -1 if r0 > tot_ms else 0
+                if not tx["on_ret"]:
+                    tx["cut_us"] = tx["dead_us"] = st["us"] + 1000 * r0
             if name == "tx_on" and not tx.get("on_ret", 0):
                 st["keyed"] = True
                 st["key_hz"] = st.get("tx_hz") or rx_hz    # level 21: tx_hz's, else rx_hz
