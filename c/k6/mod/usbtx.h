@@ -290,6 +290,19 @@ static int uv_hold(const k6_api_t *api, uv_tx_t *t, void *ctx) {
 #endif
 static int uv_ladder(const k6_api_t *api, uv_tx_t *t) {
   uint32_t c, i;
+#if UV_TX_LADDER == 2
+  /* -D UV_TX_LADDER=2: the APC target instead, REG_36's high byte 0, 10, ... 160 then the low
+     word's own, at the top driver code (k6-ladder-a: the driver codes move the carrier only up to
+     about 0xC3, the APC loop holding it level above) */
+  for (c = 0; c <= 19u; c++) {
+    uint32_t apc = c == 0u || c == 19u ? 0u : c == 18u ? (uint32_t)t->apc : (c - 1u) * 0x0A00u;
+    uint8_t code = c == 0u || c == 19u ? 0x40u : uv_cut(0xD6u, (uint8_t)t->low);
+    if (apc > t->apc) apc = t->apc;
+    for (i = 0; i < UV_HOLD_N; i++)
+      if (uv_push(api, t, 0x80u | 32u, apc | code, 1)) return -1;
+  }
+  return 0;
+#endif
   for (c = 0xBFu; c <= 0xD8u; c++) {
     uint8_t code = (c == 0xBFu || c == 0xD8u) ? 0x40u : uv_cut((uint8_t)c, (uint8_t)t->low);
     for (i = 0; i < UV_HOLD_N; i++)
