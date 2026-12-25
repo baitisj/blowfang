@@ -62,6 +62,9 @@ modem/
 !modem/dmrvoice.py
 !modem/uv21mod.py
 tools/k6_*
+# the K6's fitted PA models, which tools/k6_usbtx_tables.py reads (tests/test_k6_usbtrx.py checks the
+# tables against them)
+tools/k6_pa_models/
 tools/k6-*
 tools/k6_cc/
 tools/gen_ft8_tables.py
