@@ -1,0 +1,52 @@
+{
+ "id": "k6-ladder-c",
+ "who": "usbvfo",
+ "freq_mhz": 440.85,
+ "minutes": 12,
+ "sources_commit": "fc172415c95930fc759e7a162d8c4cf6bbd033ed",
+ "steps": [
+  {
+   "do": "mod.run",
+   "radio": "k6",
+   "args": [
+    "usbtrx",
+    "UV_HOME_HZ=440850600",
+    "UV_TX_TEST=6000",
+    "UV_TX_LADDER=3",
+    "UV_RUN_MS=30000"
+   ],
+   "seconds": 60,
+   "background": true
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "rx",
+    "run:lad.cf32",
+    "--hz",
+    "440845000",
+    "--seconds",
+    "28",
+    "--gain",
+    "10"
+   ],
+   "timeout": 580
+  },
+  {
+   "do": "wait",
+   "file": "k6mod.log",
+   "pattern": "usbvfo tx end|TX:",
+   "seconds": 60,
+   "continue_on_error": true
+  },
+  {
+   "do": "decode",
+   "args": [
+    "carrier",
+    "run:lad.cf32",
+    "run:lad_carrier.json"
+   ],
+   "timeout": 600
+  }
+ ]
+}
