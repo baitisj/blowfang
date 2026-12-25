@@ -4,14 +4,12 @@
  "autoupdate": true,
  "paused": null,
  "ic7100_held": null,
- "running": null,
- "waiting": [
-  {
-   "id": "k6-micflash-73dd8f1",
-   "who": "micbase",
-   "not_before": null
-  }
- ],
+ "running": {
+  "id": "k6-micflash-73dd8f1",
+  "who": "micbase",
+  "since": "2026-12-25T03:44:15Z"
+ },
+ "waiting": [],
  "last_poll": "2026-12-25T03:44:06Z",
  "error": null,
  "update": null,
@@ -67,5 +65,5 @@
   "since": null
  },
  "k6_resident": null,
- "updated": "2026-12-25T03:44:08Z"
+ "updated": "2026-12-25T03:44:15Z"
 }

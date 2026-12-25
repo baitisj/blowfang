@@ -1,7 +1,7 @@
 {
  "id": "k6-micflash-73dd8f1",
- "status": "queued",
- "queued": "2026-12-25T03:44:07Z",
+ "status": "running",
+ "since": "2026-12-25T03:44:15Z",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "b55e63d3042914628efcf4b1588fe5c329181a4e",
@@ -19,5 +19,5 @@
   ]
  },
  "runner_commit": "73dd8f1d385d976539afc559bb2dd71ffff4bfe7",
- "updated": "2026-12-25T03:44:08Z"
+ "updated": "2026-12-25T03:44:15Z"
 }
