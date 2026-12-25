@@ -1,0 +1,12 @@
+{
+ "id": "k6-usbtrx-phase-a",
+ "status": "queued",
+ "queued": "2026-12-25T09:53:51Z",
+ "inbox": {
+  "branch": "claude/bench-jobs",
+  "commit": "34dee5bc366cbcef341f9bccf0ea375f045e0d46",
+  "path": "jobs/k6-usbtrx-phase-a"
+ },
+ "runner_commit": "3eb9d33fad0825cd73ac8d4f7fbe4417b8f53642",
+ "updated": "2026-12-25T09:53:51Z"
+}
