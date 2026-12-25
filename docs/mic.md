@@ -61,8 +61,9 @@ at 100 Hz, 8 dB at 200 Hz and 5 dB at 325 Hz, like one high-pass pole near 450 H
 - gp0diag on the bench found every part working, keyed and in receive. The flat take was a
   micgp0 bug: it wrote a REG_33 value read before keying, the core refused it (keying lights the
   TX LED bit), and GP0 never drove PB1. Fixed, and a hands-free take reads the stream (rest +0.013,
-  room noise). The base backend reads REG_33 fresh, so it never had the bug. Left before its flash:
-  the tone take for the low end.
+  room noise). The base backend reads REG_33 fresh, so it never had the bug. The tone take
+  found the GP0 route's low end within about 2 dB of the PA11 route's from 200 to 700 Hz, so the
+  K6 backend is clear for the next base flash.
 
 ## The K6 (built)
 

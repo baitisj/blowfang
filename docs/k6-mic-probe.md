@@ -669,6 +669,14 @@ on REG_33 as it reads after keying, and micgp0 checks that it took (-11 if not).
 The fixed take (k6-micgp0-nowait-f, cable in, a quiet room): TIM3 high for 0.506 of the time, the
 GP0 half's rest +0.013 of full scale, room noise rms 0.0014. The route works on our K6.
 
+**The tone take (2026-12-24 evening, job k6-micgp0-tones-f, K6 on main 3643af3).** The operator
+played `tools`' five-tone chord (200, 300, 450, 700, 1000 Hz) from a phone at the mic, cable out.
+Each tone's level under its own route's 1000 Hz, GP0 minus PA11: 200 Hz -0.7 dB, 300 Hz -1.7 dB,
+450 Hz -2.3 dB, 700 Hz -1.3 dB. So the two routes have nearly the same low end; GP0 carries no
+extra high-pass worth fixing. (An earlier take the same evening, k6-micgp0-tones-e on the image
+before 3643af3, had the phone speaker's highs cut by its crossover, so its 1000 Hz was too weak to
+serve as the reference.)
+
 `tests/test_k6_gp0diag.py` runs it in the emulator against a working route, a comparator that
 holds its registers but never switches, one that isn't there, PB1 on another input, and a chip
 whose stream stops under the TX mute, and a TIM3 left with a prescaler (gp0gate.h's reset clears it). It also checks the transmit rules: 440.850 only, AG7EW,
