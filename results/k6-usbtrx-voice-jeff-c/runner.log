@@ -7,3 +7,6 @@
 2026-12-25T20:08:53Z step 4 (logger) rc=0
 2026-12-25T20:09:04Z ARMED 2026-12-25T20:09:04Z: USB VOICE waits for its go (key any)
 2026-12-25T20:09:04Z step 5 (arm) rc=0
+2026-12-25T20:09:28Z GO 2026-12-25T20:09:28Z by key after 24 s armed
+2026-12-25T20:09:28Z step 6 (arm) rc=0
+2026-12-25T20:09:28Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-17c5a528c75c/tools/pluto_bench.py --as usbvfo rx /home/baitisj/blowfang-work/runs/queue/k6-usbtrx-voice-jeff-c/voice.cf32 --hz 145748000 --seconds 120 --gain 0

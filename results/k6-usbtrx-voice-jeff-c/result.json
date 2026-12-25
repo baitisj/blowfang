@@ -8,7 +8,7 @@
   "path": "jobs/k6-usbtrx-voice-jeff-c"
  },
  "arm": {
-  "phase": "armed",
+  "phase": "go",
   "file": "k6mod.log",
   "armed_utc": "2026-12-25T20:09:04Z",
   "line": "ARM ready name=USB_VOICE go=any dtmf=-1 cue=0 wait_s=2400",
@@ -16,8 +16,18 @@
   "go_key": "any",
   "dtmf": "-1",
   "cue": "0",
-  "wait_s": "2400"
+  "wait_s": "2400",
+  "go_utc": "2026-12-25T20:09:28Z",
+  "seen_utc": "2026-12-25T20:09:28Z",
+  "via": "key",
+  "waited_s": "24",
+  "next": {
+   "step": 7,
+   "do": "pluto rx",
+   "utc": "2026-12-25T20:09:28Z"
+  },
+  "go_to_next_s": 0
  },
  "runner_commit": "17c5a528c75c661b5f3757920dd027c62bf947d8",
- "updated": "2026-12-25T20:09:04Z"
+ "updated": "2026-12-25T20:09:31Z"
 }
