@@ -10,25 +10,24 @@
   "since": "2026-12-25T20:33:46Z"
  },
  "waiting": [],
- "last_poll": "2026-12-25T20:33:39Z",
+ "last_poll": "2026-12-25T20:44:01Z",
  "error": null,
  "update": null,
  "battery": {
   "k6": {
-   "utc": "2026-12-25T20:33:55Z",
-   "state": "CHARGER",
-   "why": "8560 mV: on the charger or just off it",
-   "mv": 8560,
+   "utc": "2026-12-25T20:43:55Z",
+   "state": "UNKNOWN",
+   "why": "a job holds its cable, and no battery line reached the job's logs since the last look",
    "seen": "2026-12-25T20:33:55Z"
   },
   "uv21": {
-   "utc": "2026-12-25T20:31:05Z",
+   "utc": "2026-12-25T20:43:55Z",
    "state": "OK",
    "why": "ADC 2935, 3 bars, about 8.79 V (the firmware's default calibration, not measured; the state goes by the bars)",
    "adc": 2935,
    "bars": 3,
    "est_mv": 8792,
-   "seen": "2026-12-25T20:31:05Z"
+   "seen": "2026-12-25T20:43:55Z"
   },
   "rt950": {
    "utc": "2026-12-25T20:31:30Z",
@@ -68,5 +67,5 @@
   "since": null
  },
  "k6_resident": null,
- "updated": "2026-12-25T20:34:40Z"
+ "updated": "2026-12-25T20:44:01Z"
 }
