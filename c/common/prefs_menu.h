@@ -50,6 +50,24 @@ static const uint8_t PM_SAVER_MIN[7] = {0, 1, 2, 5, 10, 30, 60};
    ALWAYS ON (no saver) */
 static const uint8_t PM_SAVER_10S[7] = {1, 2, 3, 6, 30, 60, 0};
 
+/* the transmit timeout, PREF_TOT_UNIT_S each, and the seconds shown */
+static const uint8_t PM_TOT[6] = {
+  1,
+  2,
+  3,
+  4,
+  6,
+  8,
+};
+static const uint8_t PM_TOT_S[6] = {
+  15,
+  30,
+  45,
+  60,
+  90,
+  120,
+};
+
 /* the choice that is v; else the first at or above it (the last when v is above them all) */
 static inline int pm_find(const pm_row_t *r, int v)
 {

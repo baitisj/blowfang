@@ -360,10 +360,11 @@ u32 store_data(u32 off, void *buf, u32 n)
 
 void store_close(void) { data_n = 0; }
 
-/* The preferences (image 14, c/common/prefs.h): four bytes in slot 0's second sector, which no
- * app uses (slot 0 holds only the store's mark): the auto-lock's seconds, the screensaver's
- * minutes, then "PF". p[0..3] read, or with save erased and written (a save is a person's
- * choice in SETTINGS: rare). 0, or ST_FLASH / ST_NOT_OURS / ST_VERIFY */
+/* The preferences (image 14, c/common/prefs.h): PREFS_LEN bytes in slot 0's second sector, which
+ * no app uses (slot 0 holds only the store's mark): the auto-lock's seconds, the screensaver's
+ * minutes, "PF", then what later images added (store.h). All read, or with save erased and
+ * written (a save is a person's choice in SETTINGS: rare). 0, or ST_FLASH / ST_NOT_OURS /
+ * ST_VERIFY */
 #define PREFS_AT (STORE_BASE + SECTOR)
 int store_prefs(u8 *p, int save)
 {

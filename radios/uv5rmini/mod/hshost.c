@@ -36,6 +36,9 @@ static const uint8_t hs_addr[6] = {0x02, 0x4E, 0x49, 0x4D, 0x46, 0xC2};
 #ifndef HS_SECONDS
 #define HS_SECONDS 600
 #endif
+#ifndef HS_TITLE
+#define HS_TITLE "HEADSET"               /* the screen's first line (a wrapper's own) */
+#endif
 #ifndef HS_AUTO_TALK_S
 #define HS_AUTO_TALK_S 10                /* -D HS_AUTO_TALK=N: the length of each automatic talk */
 #endif
@@ -91,7 +94,7 @@ static void hs_screen(int st) {
     "TALK",
   };
   const char *l[3];
-  l[0] = "HEADSET";
+  l[0] = HS_TITLE;
   l[1] = st >= 0 && st <= HAG_TALK ? names[st] : "?";
   l[2] = st == HAG_FIND ? "PAIR MODE ON" : st == HAG_READY ? "PTT OR BUTTON" : "";
   A->lines(l, 3);

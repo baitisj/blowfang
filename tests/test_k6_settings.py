@@ -107,3 +107,40 @@ def test_menu_back_to_light_changes_the_light():
     ret, said, st, lcd = go([(1_000_000, "M"), (1_500_000, "M"), (2_000_000, "U"), (2_500_000, "X")],
                             level=18)
     assert ret == 3 and st["lock"] == 10 and said == ["settings light=3 secs=15 lock=10 saved"]
+
+
+# the TX TIMEOUT line (Jeff 2026-12-24: "transmission length should be checked as a timeout timer
+# in the Preference module for all radios"): images that know the id, 15 s steps
+
+def test_tx_timeout_line_shows_only_where_the_image_has_it():
+    ret, said, st, lcd = go([(1_000_000, "X")], level=18, settings={"tot": 8})
+    texts = [f["text"] for f in lcd["frames"]]
+    assert texts[1][1:6] == [
+        "> LIGHT OFF: 10 S",
+        "  AUTO LOCK: 10 S",
+        "  TX TIMEOUT: 120 S",
+        "  AFTER NO KEY OR MSG",
+        "MENU NEXT  EXIT SAVE",
+    ], texts[1]
+    assert said == ["settings light=2 secs=10 lock=10 tot=120 unchanged"] and st["saves"] == []
+
+
+def test_menu_twice_then_down_shortens_the_timeout_and_saves():
+    taps = [
+        (1_000_000, "M"),
+        (1_500_000, "M"),
+        (2_000_000, "D"),
+        (2_500_000, "D"),
+        (3_000_000, "X"),
+    ]
+    ret, said, st, lcd = go(taps, level=18, settings={"tot": 8})
+    assert st["tot"] == 4 and st["light"] == 2 and st["lock"] == 10 and len(st["saves"]) == 1, st
+    assert said == ["settings light=2 secs=10 lock=10 tot=60 saved"], said
+    assert any(f["text"][3] == "> TX TIMEOUT: 90 S" and f["text"][4] == "  LONGEST TRANSMIT" for f in lcd["frames"])
+    assert [(i, v, s) for _, i, v, s in st["log"]][-3:] == [(4, 6, 0), (4, 4, 0), (4, 4, 1)]
+
+
+def test_timeout_up_wraps_to_fifteen_seconds_never_off():
+    ret, said, st, lcd = go([(1_000_000, "M"), (1_500_000, "M"), (2_000_000, "U"), (2_500_000, "X")],
+                            level=18, settings={"tot": 8})
+    assert st["tot"] == 1 and said == ["settings light=2 secs=10 lock=10 tot=15 saved"]

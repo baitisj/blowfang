@@ -246,8 +246,15 @@ static u32 key_scan(void)
  * (or a bad one) the defaults: lock again 10 s after the last key, the saver after 10 min.
  * Image 15 (Jeff 2026-12-19): the saver in tens of seconds instead (PREF_SAVER_10S: 10 S to
  * 10 MIN, 0 never; default 30 s), the record's fifth byte (an image 14 record has none: 0xFF,
- * the default); its minutes (PREF_SAVER) are no longer offered. */
-static u8 pref_v[3] = {PREF_LOCK_DEFAULT, PREF_SAVER_DEFAULT, PREF_SAVER_10S_DEFAULT};
+ * the default); its minutes (PREF_SAVER) are no longer offered.
+ * Image 16 (Jeff 2026-12-24): the transmit timeout (PREF_TOT, default 30 s), the sixth byte,
+ * which rf_tx_on holds every key-up to. */
+static u8 pref_v[4] = {
+    PREF_LOCK_DEFAULT,
+    PREF_SAVER_DEFAULT,
+    PREF_SAVER_10S_DEFAULT,
+    PREF_TOT_DEFAULT,
+};
 static u8 pref_saves;                  /* stores this power-on: a module in a loop can't wear the flash */
 static u32 t_idle;                     /* the last key, PTT, cable word or module */
 
@@ -260,6 +267,8 @@ static void prefs_load(void)
         pref_v[1] = p[1];
         if (pref_ok(PREF_SAVER_10S, p[4]))
             pref_v[2] = p[4];
+        if (pref_ok(PREF_TOT, p[5]))
+            pref_v[3] = p[5];
     }
 }
 
@@ -269,17 +278,19 @@ int sys_setting(int id, int value, int save)
     u32 i = (u32)id - PREF_LOCK;
     u8 p[PREFS_LEN];
 
-    if (i > 2u || i == 1u || (value >= 0 && !pref_ok((u32)id, (u32)value)))
+    if (i > 3u || i == 1u || (value >= 0 && !pref_ok((u32)id, (u32)value)))
         return -1;
     if (value >= 0)
         pref_v[i] = (u8)value;
     keylock_auto(&klock, tick_ms(), pref_v[0] * 1000u);
+    rf_tx_limit(pref_v[3] * (PREF_TOT_UNIT_S * 1000u));
     if (save) {
         p[0] = pref_v[0];
         p[1] = pref_v[1];
         p[2] = 'P';
         p[3] = 'F';
         p[4] = pref_v[2];
+        p[5] = pref_v[3];
         if (++pref_saves > 8u || store_prefs(p, 1))
             return -1;
     }
@@ -973,7 +984,7 @@ int main(void)
     panel_id();
     cal_load();                              /* (the display is up: SPI1 is set, and the flash is on it) */
     prefs_load();
-    sys_setting(PREF_LOCK, -1, 0);           /* the auto-lock from them */
+    sys_setting(PREF_LOCK, -1, 0);           /* the auto-lock and the timeout from them */
     key = key_scan();
     ptt = ptt_read();
     last_key = key;

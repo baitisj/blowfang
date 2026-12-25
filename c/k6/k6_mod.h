@@ -171,7 +171,11 @@ typedef struct k6_api {
      the time is up. A module that uses this declares K6_MODULE_LEVEL 10.
      KM_SET_LOCK (level 18; an older image returns -1 for it): the keypad's auto-lock, seconds
      with no key before it locks, 0 off or 5-120 (saved default 10). Holding * for 3 s toggles
-     the lock whatever this says; 0 only stops the lock coming back by itself. */
+     the lock whatever this says; 0 only stops the lock coming back by itself.
+     KM_SET_TOT (images from 2026-12-24 on; an older one returns -1): the transmit timeout, the
+     longest one key-up may last, 1-8 in 15 s steps, never off (Aura's own TOT byte; default 8,
+     2 min). Set lower, tx_on refuses (-1) a module that asks for more, before it keys: an over
+     cut short would lose the CW ID at its end. */
   int (*setting)(int id, int value, int save);
   /* level 11 (2026-11-19, Jeff: "proceed with playback"; docs/k6-sotto-play.md): a sotto
      receiver's way to play what it heard. sotto_play(sf, n, codec, flags, from) only notes
@@ -341,6 +345,7 @@ typedef struct k6_api {
 #define KM_SET_LIGHT 0
 #define KM_LIGHT_MAX 7
 #define KM_SET_LOCK 1               /* level 18 */
+#define KM_SET_TOT 4                /* c/common/prefs.h PREF_TOT */
 #define KM_LAMP_LIGHT 0             /* lamp(): level 18 */
 #define KM_LAMP_FLASH 1
 #define KM_SPK_OPEN 0               /* spk(): level 18 */

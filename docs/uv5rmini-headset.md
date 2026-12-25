@@ -11,7 +11,7 @@ Serial and keyboard come first, in [uv5rmini-bluetooth.md](uv5rmini-bluetooth.md
 builds on its shared Bluetooth layer (`radios/uv5rmini/mod/bt/`) and its step B (the controller
 in the base image).
 
-Sizes marked **measured** were linked with the pinned pi32v2-llvm 23.1.6-2 and
+Sizes marked **measured** were linked with pi32v2-llvm 23.1.6-2 (pinned then) and
 fw-AC63_BT_SDK `fdc018d` `cpu/br23/liba` (CI's pins), LTO and `--gc-sections`, every symbol the
 libraries leave open stubbed. They are lower bounds: stubs returning 0 can switch code off.
 
@@ -304,6 +304,25 @@ pairing mode), outside his working hours.
     first packet stays a plain one with AG7EW in it, so an over cut short still carries an ident);
     hsplay takes either, and the Pluto's tnc sends them with `--wide` (`bench_hs_play.py send --pkt-sf 9`).
     Next: longer key-ups (the image's 10 s).
+
+11. **The voice as live SSB** (`mod/hsssb.c`, 12-24): the host and the 96 MHz clock as hssotto's, with
+    `mod/ssblive_core.h` in the encoder's place. Each 64 samples of the voice link become 64 writes
+    to the BK4829 in the Bluetooth loop (0.45 ms a block) and wait in a ring; timer 3's interrupt
+    sends them, 8,000 a second (`mod/ssbtalk_core.h`, tested on the PC by `mod/host/ssbtalk_host.c`).
+    The transmitter keys at the first voice, about 0.9 s after the voice link, and the air runs
+    0.3 to 0.4 s behind the voice. A talk past 6.9 s goes on in another over (the image keys down
+    at 10 s); AG7EW goes out as CW inside the SSB at the talk's end. The interrupt runs only
+    while nothing else uses the chip's bus. On the radio (jobs mini-hsssb-b to -f, hamlet's
+    adapter as the headset, 9 s talks): with the interrupt under the controller's own (priority 1)
+    one write in 27 came more than 20 us late, up to 113 us; over them (priority 5) none, the voice
+    link lost no packet, and the ring never fell under 0.29 s. The simulator has no timer 3 and no
+    controller, so only the parts above run off the radio.
+    Scored on the air (job mini-hsssb-i, 12-24 14:45Z, the capture whole): STOI 0.786, ESTOI 0.680,
+    the same as the live module without the Bluetooth host (0.784, 0.676). That is the stored speech
+    clip, sent as the second talk after the voice link had closed; speech from a real headset is not
+    scored yet. Earlier captures that night lost 15 to 25 % of their samples; `pluto_bench.py rx` now
+    keeps the samples in RAM and filters them after (120 s took 120.1), so a decode must wait for
+    that step to end, about 100 s more, not for the capture's length.
 
 ## Open questions
 

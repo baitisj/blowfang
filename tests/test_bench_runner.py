@@ -2050,6 +2050,37 @@ def test_iqslice_decoder_returns_a_small_usb_slice(tmp_path):
     assert br.DECODERS["iqslice"]["argv"][0] == "tools/bench_iqslice.py"
 
 
+def test_usbwav_decoder_keeps_the_upper_sideband_of_each_over(tmp_path):
+    """the usbwav decoder: bench_usbwav.py IN.cf32 OUT.wav on a made-up capture (two overs 3 s
+    apart: a 1,500 Hz voice tone over the dial with a weaker one 1,000 Hz under it, and the call
+    sign's note, the strongest): both overs in the WAV, the lower one gone"""
+    import json
+    import numpy as np
+    from scipy.io import wavfile
+    fs = 240_000
+    t = np.arange(8 * fs) / fs
+    dial = 5000.0
+    over = ((t > 1) & (t < 3)) | ((t > 6) & (t < 7))
+    note = (t > 2) & (t < 3)
+    x = 0.01 * over * ~note * (np.exp(2j * np.pi * (dial + 1500) * t) + 0.3 * np.exp(2j * np.pi * (dial - 1000) * t))
+    x = x + 0.03 * note * np.exp(2j * np.pi * (dial + 697) * t)
+    rng = np.random.default_rng(0)
+    x = x + (rng.normal(size=len(t)) + 1j * rng.normal(size=len(t))) * 1e-4
+    cap, out = tmp_path / "m.cf32", tmp_path / "m.wav"
+    x.astype(np.complex64).tofile(cap)
+    (tmp_path / "m.cf32.json").write_text(json.dumps({"hz": 440845000, "fs": fs}))
+    r = subprocess.run([sys.executable, os.path.join(REPO, "tools", "bench_usbwav.py"), str(cap), str(out)],
+                       capture_output=True, text=True, timeout=300)
+    assert r.returncode == 0 and r.stdout.count("over at") == 2, r.stdout + r.stderr
+    rate, y = wavfile.read(out)
+    assert rate == 8000 and 3.2 < len(y) / rate < 4.2
+    sp = np.abs(np.fft.rfft(y[2400:7200] * np.hanning(4800)))
+    f = np.fft.rfftfreq(4800, 1 / rate)
+    assert abs(f[np.argmax(sp)] - 1500) < 10
+    assert sp[np.abs(f - 1000) < 20].max() < sp.max() / 30
+    assert br.DECODERS["usbwav"]["argv"][0] == "tools/bench_usbwav.py"
+
+
 def test_ft8usb_decoder_reads_a_single_carrier_ft8(tmp_path):
     """the ft8usb decoder: bench_ft8usb.py IN.cf32 OUT.json on a made-up capture (a carrier 5 kHz
     above the LO, then an FT8 frame sent by moving it 300 Hz up plus the tones, then the carrier)"""

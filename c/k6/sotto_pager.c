@@ -54,13 +54,25 @@
 #define SP_DEC_VLR 640               /* struct sotto_vlr_dec (sotto_vlr_dec_bytes(): 580 B on the M0) */
 #define SP_DEC_HISS 0
 #endif
+/* -DFX_FAST_SYNTH (sotto docs/snt1-synth.md): the core holds two wavetables, the noise overlap
+   and the 256-point FFT buffers instead of the overlap-add buffer: 556 B more (1,392 on the M0
+   and x86), 644 with FX_SYNTH_STATE (3,516; the hiss build 3,580) */
+#ifdef FX_FAST_SYNTH
+#ifdef FX_SYNTH_STATE
+#define SP_DEC_FAST 644
+#else
+#define SP_DEC_FAST 556
+#endif
+#else
+#define SP_DEC_FAST 0
+#endif
 #if defined(SP_VLR)
-#define SP_DEC_MAX (SP_DEC_CORE + SP_DEC_VLR + SP_DEC_HISS)  /* sotto 600 / 400's decoder or sotto 1200's
+#define SP_DEC_MAX (SP_DEC_CORE + SP_DEC_FAST + SP_DEC_VLR + SP_DEC_HISS)  /* sotto 600 / 400's decoder or sotto 1200's
                                                               (300 B on the M0): one at a time */
 #elif defined(SP_LR)
-#define SP_DEC_MAX (SP_DEC_CORE + 320 + SP_DEC_HISS)  /* + struct sotto_lr_dec (300 B on the M0) */
+#define SP_DEC_MAX (SP_DEC_CORE + SP_DEC_FAST + 320 + SP_DEC_HISS)  /* + struct sotto_lr_dec (300 B on the M0) */
 #else
-#define SP_DEC_MAX SP_DEC_CORE
+#define SP_DEC_MAX (SP_DEC_CORE + SP_DEC_FAST)
 #endif
 #ifdef FX_YIELD_HOOK
 void (*volatile fx_yield)(void);

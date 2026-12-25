@@ -6,7 +6,7 @@
 #include "../platform/ac695n.h"
 #include "../platform/platform.h"
 
-#define SYS_NUM "15"               /* the image's number, in every line it says */
+#define SYS_NUM "16"               /* the image's number, in every line it says */
 #define SYS_PFX "BFSY " SYS_NUM " "
 
 /* main.c's text helpers (arena.c too): a string, a value in upper-case hex digits, one in decimal */

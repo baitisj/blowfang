@@ -6,7 +6,8 @@
  * (the table below, from xorshift32 inputs, exact arithmetic). Prints "ct bad k got exp" for the
  * first few that differ, then "ct end n=40 bad=B". No RF, no screen work, well under a second.
  * On the Mini (2026-12-09): bad=30, the simulator's count, so the chip really loses the carry.
- * Build it with `mini_mod.py build ... --lint expect`: the checker (pi32_lint.py) refuses it otherwise.
+ * That was pi32v2-llvm 23.1.6-2; 23.1.8-5 builds it soundly (no fault found, 0 of 40 wrong in the simulator).
+ * To rebuild the faulty one: PI32V2_BIN at 23.1.6-2 and `mini_mod.py build ... --lint expect`.
  * SPDX-License-Identifier: MIT */
 #include "mini_mod.h"
 

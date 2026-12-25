@@ -51,7 +51,7 @@ jobs:
           tar -C "$RUNNER_TEMP" -xf "$RUNNER_TEMP/atfe.tar.xz"
           echo "ATFE=$RUNNER_TEMP/ATfE-$ATFE_VERSION-Linux-x86_64/bin" >> "$GITHUB_ENV"
       - name: the v3.7 encoder the bench feeds the decoder from
-        run: make -C sotto/c VARIANT=v3.7 fixed PYTHON=false
+        run: make -C sotto/c VARIANT=v3.7 fixed PYTHON=false FXFLAGS="-DFX_CHECK -DFX_FAST_SYNTH"
       - name: build and compare
         run: BENCH=1 sh tools/k6_cc/compare.sh cc-compare
       - name: summary

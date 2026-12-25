@@ -1,5 +1,7 @@
 # UV-5R Mini SSB: Clean-Room Next-Stage Plan & Bench Matrix
 
+> **On the air, 12-24.** The envelope's -1.75 ms, the fast bus (no Image 16 needed) and SSB made live on the radio all work; APC costs clarity as the model said. The numbers are in `uv5rmini-characteristics.md`. What follows is the plan as it stood on 12-22.
+
 **Status:** Stage 1A host tooling is implemented on branch `feat/mini-ssb-apc-lead` and ready for zero-flash bench testing on Image 12–15 (the envelope's offset and the treble row corrected from the captures on 12-22, nothing here has been on the air yet) (`Runs A–D`). **Stage 1B (`BUS_HALF_US` `3u -> 1u`, Image 16)** is the immediate next step in this plan (`Runs E–F`) to double the SPI write rate to `6–8 kHz`. Stage 2 (optional `REG_40` TX / dynamic DPD) and Stage 3 (RT-950 Pro) follow behind Stage 1A/1B bench results.
 
 ---
@@ -27,7 +29,7 @@ Comparing `mini-on-air-best.flac` against the host receiver model (`radios/uv5rm
    - `mini_fmssb_demod.py --skew` (the host model against the capture's IQ, the envelope moved both ways): 1.75 to 2.00 ms early on both overs of `mini-fmssb23`, `mini-fmssb23c` and `mini-fmssb17`.
    - The envelope and the frequency each matched to the model on their own: 1.5 to 1.8 ms early in six voice runs, at 2,000 and 4,000 writes a second.
    - The capture's own envelope moved later by 1.75 ms before the demodulator: `mini-fmssb17` STOI 0.70/0.75 -> 0.74/0.77, `mini-fmssb23c` 0.73/0.77 -> 0.74/0.77. Moved earlier, every clip but the 50 Hz one loses 0.02 to 0.03.
-   So `REG_70`'s path is the slow one, and the lead to send is about `-1.75 ms`. It does not explain `mini-fmssb17`: with the skew taken out its loud codes are still 4.2 to 4.9 dB rms off their level (0.9 to 1.2 dB in `mini-fmssb23c`), so the gain codes' settling is a limit of its own.
+   So `REG_70`'s path is the slow one, and the lead to send is about `-1.75 ms`. It does not explain all of `mini-fmssb17`: with the skew taken out its loud codes are still 4 to 5 dB rms off their level, in the first 2 ms after a change. That costs only about 0.01 STOI, and a power-control loop model does not explain it at the held bias (see `uv5rmini-characteristics.md`).
 2. **No treble loss was found.** Corrected 12-22 (this row first gave a loss of 1.2 to 2.7 dB). Over the voice alone (the idents left out), the part of the received signal that matches the model is flat within 1 dB from 300 to 2300 Hz in `mini-fmssb23c` and 1 to 3 dB up from 2300 to 2700 Hz. The whole received spectrum is 1 to 5 dB hotter than the model above 1100 Hz: the rest is distortion. Measuring the whole clip counts the ident's 697 Hz note as speech, which reads as a loss higher up. `--preemph` stays available, off.
 3. **Opposite-sideband and adjacent-channel regrowth (`~22.7 dB` USB/LSB, `~25.2 dB` upper-adjacent `2.8–6 kHz`).** Low-pass filtering the polar envelope `|a(t)|` at `100 Hz` after extracting instantaneous frequency breaks the Hilbert pair `(a_I, a_Q)` and regrows LSB and out-of-band energy.
 4. **Coarse bottom rungs of `pagain_map.json` at `pa = 120`.** Steps are `0.2–2.6 dB` down to `-12.1 dB`, then jump sharply: `C8 (-12.1 dB) -> C5 (-17.8 dB) -> C4 (-25.1 dB) -> C3 (-35.0 dB)`.

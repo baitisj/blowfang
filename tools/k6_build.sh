@@ -104,6 +104,14 @@ ROWGEN=-DFX_MP_ROWGEN
 # timing were tuned as they are; the lean images keep the decoder in a static pool)
 SYNTH=
 [ "${K6_CB:-}" = spi ] && SYNTH=-DFX_SYNTH_STATE
+# sotto's fast synthesizer (FX_FAST_SYNTH, sotto docs/snt1-synth.md): a voiced wavetable and an
+# IFFT noise source in place of the 512-point overlap-add, an FFT min_phase in place of its row
+# sums. Different PCM from the classic synthesizer (the same bitstream), less than half the
+# decoder's cycles (M0 model, sotto 1200: 64 -> 28 MHz mean, 78 -> 37 worst; hiss 2400 worst
+# 103 -> 59), 556 B more decoder state (644 with FX_SYNTH_STATE). Jeff 2026-12-25: "Fast sounds
+# perfectly acceptable". K6_FAST_SYNTH=0 builds the classic synthesizer, for an A/B on the radio
+FAST=-DFX_FAST_SYNTH
+[ "${K6_FAST_SYNTH:-1}" = 0 ] && FAST=
 CC=${K6_CC:-clang}
 AR=${K6_AR:-llvm-ar}
 OBJCOPY=${K6_OBJCOPY:-llvm-objcopy}
@@ -111,7 +119,7 @@ RES=$("$CC" -print-resource-dir)
 CFLAGS="--target=thumbv6m-none-eabi -mcpu=cortex-m0 -mthumb -mfloat-abi=soft -nostdinc
   -isystem $ROOT/c/fixed/cm4/inc -isystem $RES/include -ffunction-sections -fdata-sections -std=c99
   -ffreestanding -fno-builtin-calloc -fno-builtin-free -Wall -Wno-unused-function
-  -DSOTTO_V36 -DSOTTO_PITCH_THIRD -DFX_CS512_CONST $ROWGEN $SYNTH -DFX_YIELD_HOOK $LR -I$ROOT/c -O2 $NOPAR $PKY $*"
+  -DSOTTO_V36 -DSOTTO_PITCH_THIRD -DFX_CS512_CONST $ROWGEN $SYNTH $FAST -DFX_YIELD_HOOK $LR -I$ROOT/c -O2 $NOPAR $PKY $*"
 mkdir -p "$OUT"
 if [ -n "${K6_CB:-}" ]; then
   # the codebook image and its CRC, from this tree's fx_tables.c (a host build of c/common/sp_cb.c)

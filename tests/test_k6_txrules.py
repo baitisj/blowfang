@@ -61,7 +61,7 @@ IDS = [os.path.basename(p)[:-2] for p in MODS]
 MORSE = {"A": ".-", "G": "--.", "7": "--...", "E": ".", "W": ".--", "S": "...", "O": "---", "T": "-",
          "K": "-.-", "N": "-.", "C": "-.-.", "Q": "--.-", "D": "-..", "I": "..", "R": ".-.", "M": "--"}
 INV = {v: k for k, v in MORSE.items()}
-LIMIT_MS = 120_000                 # the core's module TX cap (MOD_TX_MAX_MS in the Aura patch)
+LIMIT_MS = 120_000                 # the core's module TX cap: the most the transmit timeout goes to
 
 
 def run(*a, **kw):
