@@ -1,0 +1,67 @@
+[
+ {
+  "name": "sh.cf32.json",
+  "bytes": 148,
+  "sha256": "bb65263796b0316013d16019e172e7dfab31b75421f6f6f431dada111558dd69",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-tx-d/sh.cf32.json"
+ },
+ {
+  "name": "tx.cf32.json",
+  "bytes": 150,
+  "sha256": "b103a01ed15e185ba7ef7f41405a1051be3774698e55b56a1599ffed0b9b9545",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-tx-d/tx.cf32.json"
+ },
+ {
+  "name": "k6mod.log",
+  "bytes": 856,
+  "sha256": "81b38a75ebccccacac30495694c6b49f578141e847ec10db79ade72d05d354dd",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-tx-d/k6mod.log"
+ },
+ {
+  "name": "mod.run.out",
+  "bytes": 1655,
+  "sha256": "335cd12815a0eb5794e92c1f2d3f5e7ad70541d4b225e36e2d5da5681594a377",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-tx-d/mod.run.out"
+ },
+ {
+  "name": "sh_carrier.json",
+  "bytes": 23206,
+  "sha256": "b81febe120761b69dd0f3ef2246bb71bae8522f7143c635934c6381b407a2202",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-tx-d/sh_carrier.json"
+ },
+ {
+  "name": "tx_carrier.json",
+  "bytes": 29432,
+  "sha256": "a6277de1b9be886c3f287dd394b4dcd783c35f4c24ecf47157f861d9f6b160a0",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-tx-d/tx_carrier.json"
+ },
+ {
+  "name": "tx_slice.json",
+  "bytes": 266842,
+  "sha256": "55557f47afea9b5c6680564f52e58f7ff7adac400ac845594d1faffd97836f8a",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-tx-d/tx_slice.json"
+ },
+ {
+  "name": "sh.cf32",
+  "bytes": 48000000,
+  "sha256": "07cd4cd9bb66bf9fd8575fca7391dcfc723ba378b6088919108720e3a5026d1f",
+  "returned": false,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-tx-d/sh.cf32",
+  "kept": "not text (audio, IQ, images and dumps stay on hamlet)"
+ },
+ {
+  "name": "tx.cf32",
+  "bytes": 76800000,
+  "sha256": "0b9ae686a7f7e2867f243c71dec3eba40a8467c272745859bbb3a19f1994fdc1",
+  "returned": false,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-tx-d/tx.cf32",
+  "kept": "not text (audio, IQ, images and dumps stay on hamlet)"
+ }
+]

@@ -1,12 +1,91 @@
 {
  "id": "k6-usbtrx-tx-d",
- "status": "running",
- "since": "2026-12-25T06:01:12Z",
+ "who": "usbvfo",
+ "started": "2026-12-25T06:01:18Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mod.run",
+   "started": "2026-12-25T06:01:18Z",
+   "ended": "2026-12-25T06:01:20Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "pluto",
+   "started": "2026-12-25T06:01:20Z",
+   "ended": "2026-12-25T06:02:07Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "wait",
+   "started": "2026-12-25T06:02:07Z",
+   "ended": "2026-12-25T06:02:07Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "decode",
+   "started": "2026-12-25T06:02:07Z",
+   "ended": "2026-12-25T06:02:10Z",
+   "rc": 0
+  },
+  {
+   "n": 5,
+   "do": "mod.run",
+   "started": "2026-12-25T06:02:10Z",
+   "ended": "2026-12-25T06:02:12Z",
+   "rc": 0
+  },
+  {
+   "n": 6,
+   "do": "pluto",
+   "started": "2026-12-25T06:02:12Z",
+   "ended": "2026-12-25T06:03:27Z",
+   "rc": 0
+  },
+  {
+   "n": 7,
+   "do": "wait",
+   "started": "2026-12-25T06:03:27Z",
+   "ended": "2026-12-25T06:03:27Z",
+   "rc": 0
+  },
+  {
+   "n": 8,
+   "do": "decode",
+   "started": "2026-12-25T06:03:27Z",
+   "ended": "2026-12-25T06:03:31Z",
+   "rc": 0
+  },
+  {
+   "n": 9,
+   "do": "decode",
+   "started": "2026-12-25T06:03:31Z",
+   "ended": "2026-12-25T06:03:34Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-f76d23c8ae8b",
+ "head": "f76d23c8ae8bcdee9d14df587500bf1c5357eef8",
+ "sources": "/home/baitisj/blowfang-work/worktrees/src-584cde638c4f",
+ "sources_head": "584cde638c4f526088d4e3d1bfbd13e02456e552",
+ "ended": "2026-12-25T06:03:34Z",
+ "battery": {
+  "k6": {
+   "state": "CHARGER",
+   "why": "8570 mV: on the charger or just off it",
+   "mv": 8570,
+   "bars": 4
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "37e7a8a63e070030542a41a70c40bb11e9b61383",
   "path": "jobs/k6-usbtrx-tx-d"
  },
  "runner_commit": "f76d23c8ae8bcdee9d14df587500bf1c5357eef8",
- "updated": "2026-12-25T06:01:12Z"
+ "updated": "2026-12-25T06:03:38Z"
 }
