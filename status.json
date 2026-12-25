@@ -4,11 +4,7 @@
  "autoupdate": true,
  "paused": null,
  "ic7100_held": null,
- "running": {
-  "id": "uv21-remap-g",
-  "who": "micpb1",
-  "since": "2026-12-25T07:13:34Z"
- },
+ "running": null,
  "waiting": [],
  "last_poll": "2026-12-25T07:13:12Z",
  "error": null,
@@ -69,5 +65,5 @@
   "since": null
  },
  "k6_resident": null,
- "updated": "2026-12-25T07:13:34Z"
+ "updated": "2026-12-25T07:14:01Z"
 }

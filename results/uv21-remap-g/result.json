@@ -1,12 +1,25 @@
 {
  "id": "uv21-remap-g",
- "status": "running",
- "since": "2026-12-25T07:13:34Z",
+ "who": "micpb1",
+ "started": "2026-12-25T07:13:35Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "serial.identify",
+   "started": "2026-12-25T07:13:35Z",
+   "ended": "2026-12-25T07:14:01Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-f76d23c8ae8b",
+ "head": "f76d23c8ae8bcdee9d14df587500bf1c5357eef8",
+ "ended": "2026-12-25T07:14:01Z",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "36b18a1d527c1b33e87e756bacb9bc8ff14d4902",
   "path": "jobs/uv21-remap-g"
  },
  "runner_commit": "f76d23c8ae8bcdee9d14df587500bf1c5357eef8",
- "updated": "2026-12-25T07:13:34Z"
+ "updated": "2026-12-25T07:14:01Z"
 }
