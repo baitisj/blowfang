@@ -1,0 +1,39 @@
+{
+ "id": "k6-micflash-73dd8f1",
+ "who": "micbase",
+ "freq_mhz": "440.850",
+ "minutes": 30,
+ "sources_commit": "741d2de5a55db3459ae950b3e59f3e70b72b09b2",
+ "steps": [
+  {
+   "do": "radio.identify",
+   "radio": "k6"
+  },
+  {
+   "do": "k6.install",
+   "bundle": "job:blowfang-k6-73dd8f1.zip",
+   "ci_artifact": 17821466625,
+   "commit": "73dd8f1d385d976539afc559bb2dd71ffff4bfe7",
+   "args": [
+    "--no-backup",
+    "--verify"
+   ]
+  },
+  {
+   "do": "mod.run",
+   "radio": "k6",
+   "args": [
+    "hello"
+   ],
+   "seconds": 60
+  },
+  {
+   "do": "mod.run",
+   "radio": "k6",
+   "args": [
+    "micbase"
+   ],
+   "seconds": 90
+  }
+ ]
+}
