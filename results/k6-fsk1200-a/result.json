@@ -1,12 +1,56 @@
 {
  "id": "k6-fsk1200-a",
- "status": "running",
- "since": "2026-12-25T05:43:21Z",
+ "who": "usbvfo",
+ "started": "2026-12-25T05:43:28Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mod.run",
+   "started": "2026-12-25T05:43:29Z",
+   "ended": "2026-12-25T05:43:31Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "pluto",
+   "started": "2026-12-25T05:43:31Z",
+   "ended": "2026-12-25T05:44:17Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "wait",
+   "started": "2026-12-25T05:44:17Z",
+   "ended": "2026-12-25T05:44:17Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "decode",
+   "started": "2026-12-25T05:44:17Z",
+   "ended": "2026-12-25T05:44:20Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-73dd8f1d385d",
+ "head": "73dd8f1d385d976539afc559bb2dd71ffff4bfe7",
+ "sources": "/home/baitisj/blowfang-work/worktrees/src-1d8792fdde03",
+ "sources_head": "1d8792fdde03d1d942da3d3689bacd482076af31",
+ "ended": "2026-12-25T05:44:20Z",
+ "battery": {
+  "k6": {
+   "state": "CHARGER",
+   "why": "8550 mV: on the charger or just off it",
+   "mv": 8550,
+   "bars": 4
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "b265cb8a8ffd95df7def7b28966823ce4680d65c",
   "path": "jobs/k6-fsk1200-a"
  },
  "runner_commit": "73dd8f1d385d976539afc559bb2dd71ffff4bfe7",
- "updated": "2026-12-25T05:43:21Z"
+ "updated": "2026-12-25T05:44:25Z"
 }

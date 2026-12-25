@@ -1,0 +1,13 @@
+2026-12-25T05:43:29Z job k6-fsk1200-a by usbvfo, checkout /home/baitisj/blowfang-work/worktrees/inbox-73dd8f1d385d at 73dd8f1d385d976539afc559bb2dd71ffff4bfe7, module sources /home/baitisj/blowfang-work/worktrees/src-1d8792fdde03 at 1d8792fdde03d1d942da3d3689bacd482076af31
+2026-12-25T05:43:29Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-73dd8f1d385d/tools/k6_install.py --port /dev/ttyUSB2 --key-file /home/baitisj/.config/sotto/k6-mod.key run /home/baitisj/blowfang-work/worktrees/src-1d8792fdde03/c/k6/mod/fskhold.c -D FH_DELAY_MS=6000 -D FH_BAUD=1200 -D FH_THEN5=1 --log /home/baitisj/blowfang-work/runs/queue/k6-fsk1200-a/k6mod.log --seconds 60
+2026-12-25T05:43:31Z step 1 (mod.run) rc=0
+2026-12-25T05:43:31Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-73dd8f1d385d/tools/pluto_bench.py --as usbvfo rx /home/baitisj/blowfang-work/runs/queue/k6-fsk1200-a/b12.cf32 --hz 440845000 --seconds 25 --gain 10
+/home/baitisj/blowfang-work/runs/queue/k6-fsk1200-a/b12.cf32: 25.0 s on 440845000 Hz at 240000 complex64 (/home/baitisj/blowfang-work/runs/queue/k6-fsk1200-a/b12.cf32), floor -88.1 dBFS, signal on 28%, kept up
+2026-12-25T05:44:17Z step 2 (pluto) rc=0
+2026-12-25T05:44:17Z seen /fh end/ in /home/baitisj/blowfang-work/runs/queue/k6-fsk1200-a/k6mod.log
+2026-12-25T05:44:17Z step 3 (wait) rc=0
+2026-12-25T05:44:17Z $ /usr/bin/python3 tools/bench_carrier.py /home/baitisj/blowfang-work/runs/queue/k6-fsk1200-a/b12.cf32 /home/baitisj/blowfang-work/runs/queue/k6-fsk1200-a/b12_carrier.json
+b12.cf32: 25.0 s, carrier +5079.5 Hz from 440845000, up 8.0 s, floor -82.6 dBFS, 796 trace points, 160 windows
+carrier places: +2570.3 .. +11025.9 Hz, level -32.2 dBFS at most
+2026-12-25T05:44:20Z step 4 (decode) rc=0
+2026-12-25T05:44:20Z job k6-fsk1200-a done
