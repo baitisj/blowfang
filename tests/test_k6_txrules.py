@@ -34,6 +34,9 @@ FSK_TX = {"c4probe.c", "c4ysf.c", "c4lock.c", "c4ftm.c"}
 # minilink.c (the data link with a UV-5R Mini) keys the chip's FSK modem too, when the other radio's packet
 # asks for an echo or its beacon is due: tests/test_k6_minilink.py checks the same rules with a modelled modem
 FSK_TX |= {"minilink.c"}
+# fskhold.c (the USB transceiver's held-FSK frequency table) keys the modem holding one bit and steps REG_70's
+# tone-2 gain: tests/test_k6_fskhold.py checks the same rules
+FSK_TX |= {"fskhold.c"}
 # dogtx.c tests the core's stuck key-up backstop: it hangs keyed on purpose (PA off), bench only
 BACKSTOP = {"dogtx.c"}
 # mickey.c, mictx.c and mic64.c key up and, with the PA off, write REG_30 and REG_47 while keyed (they read the AF pin
