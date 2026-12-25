@@ -1,0 +1,12 @@
+{
+ "id": "k6-usbtrx-2tone-old",
+ "status": "queued",
+ "queued": "2026-12-25T06:53:00Z",
+ "inbox": {
+  "branch": "claude/bench-jobs",
+  "commit": "e072981fe3f60c3f2cfb86d0a2d922fdca5055bd",
+  "path": "jobs/k6-usbtrx-2tone-old"
+ },
+ "runner_commit": "f76d23c8ae8bcdee9d14df587500bf1c5357eef8",
+ "updated": "2026-12-25T06:53:00Z"
+}
