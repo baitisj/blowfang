@@ -5,8 +5,14 @@
  "paused": null,
  "ic7100_held": null,
  "running": null,
- "waiting": [],
- "last_poll": "2026-12-25T05:41:08Z",
+ "waiting": [
+  {
+   "id": "k6-fsk1200-a",
+   "who": "usbvfo",
+   "not_before": null
+  }
+ ],
+ "last_poll": "2026-12-25T05:43:13Z",
  "error": null,
  "update": null,
  "battery": {
@@ -62,5 +68,5 @@
   "since": null
  },
  "k6_resident": null,
- "updated": "2026-12-25T05:41:08Z"
+ "updated": "2026-12-25T05:43:14Z"
 }
