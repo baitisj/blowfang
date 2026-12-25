@@ -1,12 +1,35 @@
 {
  "id": "k6-busprobe-a",
- "status": "running",
- "since": "2026-12-25T04:04:12Z",
+ "who": "usbvfo",
+ "started": "2026-12-25T04:04:19Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mod.run",
+   "started": "2026-12-25T04:04:19Z",
+   "ended": "2026-12-25T04:04:21Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-73dd8f1d385d",
+ "head": "73dd8f1d385d976539afc559bb2dd71ffff4bfe7",
+ "sources": "/home/baitisj/blowfang-work/worktrees/src-abdb666b1f0c",
+ "sources_head": "abdb666b1f0cda897cde6b8ae81b3777cf6037e0",
+ "ended": "2026-12-25T04:04:21Z",
+ "battery": {
+  "k6": {
+   "state": "CHARGER",
+   "why": "8570 mV: on the charger or just off it",
+   "mv": 8570,
+   "bars": 4
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "945d8c88a1a68f7d1fbe8523d55c4d616c8b610f",
   "path": "jobs/k6-busprobe-a"
  },
  "runner_commit": "73dd8f1d385d976539afc559bb2dd71ffff4bfe7",
- "updated": "2026-12-25T04:04:12Z"
+ "updated": "2026-12-25T04:04:31Z"
 }

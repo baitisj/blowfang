@@ -1,0 +1,12 @@
+04:04:20Z K6 CABLE run
+04:04:20Z K6 MOD run serial=1798171460 code=1024 B at 0x20001094 stack=2876 B scratch=15640 B
+04:04:20Z K6 MOD say bp image w_us10=1016 r_us10=989
+04:04:20Z K6 MOD say bp wait=24 us10=669 bad=0/256
+04:04:20Z K6 MOD say bp wait=12 us10=357 bad=0/256
+04:04:20Z K6 MOD say bp wait=6 us10=200 bad=0/256
+04:04:20Z K6 MOD say bp wait=3 us10=122 bad=0/256
+04:04:20Z K6 MOD say bp wait=2 us10=96 bad=0/256
+04:04:20Z K6 MOD say bp wait=1 us10=70 bad=0/256
+04:04:20Z K6 MOD say bp wait=0 us10=55 bad=0/256
+04:04:20Z K6 MOD say bp end keep=af1e back=af1e
+04:04:20Z K6 MOD ret=0 (0x0) in 320 ms stack_free=420 B
