@@ -13,3 +13,8 @@ send: wav peak 0.700 of full scale -> 2100 Hz before pre-emphasis
 outside 70 cm under Jeff's OK, the standing channel 145750000 Hz: standing 2 m experimental/digital simplex channel (ARRL and WWARA 145.50-145.80 MHz miscellaneous and experimental segment), Jeff 2026-12-09
 send go.wav: 9.8 s on 145750000 Hz (LO 145750000.0), gain -10.0 dB, rate 2400000, RF on
 start 10:05:23Z
+end 10:05:32Z: 9.8 s of signal in 9.7 s (kept up)
+2026-12-25T10:05:33Z step 5 (pluto) rc=0
+2026-12-25T10:05:33Z GO 2026-12-25T10:05:26Z by dtmf after 5 s armed
+2026-12-25T10:05:33Z step 6 (arm) rc=0
+2026-12-25T10:05:33Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-3eb9d33fad08/tools/pluto_bench.py --as usbvfo rx /home/baitisj/blowfang-work/runs/queue/k6-usbtrx-voice-rehearse-a/voice.cf32 --hz 145748000 --seconds 60 --gain 0

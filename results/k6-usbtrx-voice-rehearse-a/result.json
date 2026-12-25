@@ -8,7 +8,7 @@
   "path": "jobs/k6-usbtrx-voice-rehearse-a"
  },
  "arm": {
-  "phase": "armed",
+  "phase": "go",
   "file": "k6mod.log",
   "armed_utc": "2026-12-25T10:05:21Z",
   "line": "ARM ready name=USB_VOICE go=any dtmf=1 cue=0 wait_s=900",
@@ -16,8 +16,18 @@
   "go_key": "any",
   "dtmf": "1",
   "cue": "0",
-  "wait_s": "900"
+  "wait_s": "900",
+  "go_utc": "2026-12-25T10:05:26Z",
+  "seen_utc": "2026-12-25T10:05:33Z",
+  "via": "dtmf",
+  "waited_s": "5",
+  "next": {
+   "step": 7,
+   "do": "pluto rx",
+   "utc": "2026-12-25T10:05:33Z"
+  },
+  "go_to_next_s": 7
  },
  "runner_commit": "3eb9d33fad0825cd73ac8d4f7fbe4417b8f53642",
- "updated": "2026-12-25T10:05:24Z"
+ "updated": "2026-12-25T10:05:36Z"
 }
