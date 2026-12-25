@@ -1,0 +1,11 @@
+{
+ "phase": "armed",
+ "file": "k6mod.log",
+ "armed_utc": "2026-12-25T20:34:37Z",
+ "line": "ARM ready name=USB_VOICE go=any dtmf=-1 cue=0 wait_s=2400",
+ "name": "USB VOICE",
+ "go_key": "any",
+ "dtmf": "-1",
+ "cue": "0",
+ "wait_s": "2400"
+}

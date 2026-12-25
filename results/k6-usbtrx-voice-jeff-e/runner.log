@@ -6,3 +6,6 @@
 2026-12-25T20:34:27Z step 3 (logger) rc=0
 2026-12-25T20:34:37Z ARMED 2026-12-25T20:34:37Z: USB VOICE waits for its go (key any)
 2026-12-25T20:34:37Z step 4 (arm) rc=0
+2026-12-25T20:50:10Z step 5 (arm) rc=1 (cancelled)
+2026-12-25T20:50:10Z stopping the job's background logger still running at its end
+2026-12-25T20:50:10Z job k6-usbtrx-voice-jeff-e cancelled: step 5 (arm): cancelled

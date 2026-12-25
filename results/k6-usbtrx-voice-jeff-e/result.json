@@ -1,7 +1,58 @@
 {
  "id": "k6-usbtrx-voice-jeff-e",
- "status": "running",
- "since": "2026-12-25T20:33:46Z",
+ "who": "usbvfo",
+ "started": "2026-12-25T20:33:55Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mod.run",
+   "started": "2026-12-25T20:33:55Z",
+   "ended": "2026-12-25T20:33:57Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "wait",
+   "started": "2026-12-25T20:33:57Z",
+   "ended": "2026-12-25T20:34:25Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "logger",
+   "started": "2026-12-25T20:34:25Z",
+   "ended": "2026-12-25T20:34:27Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "arm",
+   "started": "2026-12-25T20:34:27Z",
+   "ended": "2026-12-25T20:34:37Z",
+   "rc": 0
+  },
+  {
+   "n": 5,
+   "do": "arm",
+   "started": "2026-12-25T20:34:37Z",
+   "ended": "2026-12-25T20:50:10Z",
+   "rc": 1,
+   "why": "cancelled"
+  }
+ ],
+ "status": "cancelled",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-0b0a825cb2d8",
+ "head": "0b0a825cb2d8be7b3ee5d3693c6c6204588e788f",
+ "sources": "/home/baitisj/blowfang-work/worktrees/src-b35ddd93233d",
+ "sources_head": "b35ddd93233dee2d500043fe335e535477005843",
+ "reason": "step 5 (arm): cancelled",
+ "ended": "2026-12-25T20:50:10Z",
+ "battery": {
+  "k6": {
+   "state": "UNKNOWN",
+   "why": "no line from the radio"
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "ed36f1540e16d544d93d218599440124d2ca456c",
@@ -19,5 +70,5 @@
   "wait_s": "2400"
  },
  "runner_commit": "0b0a825cb2d8be7b3ee5d3693c6c6204588e788f",
- "updated": "2026-12-25T20:34:40Z"
+ "updated": "2026-12-25T20:50:35Z"
 }

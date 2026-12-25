@@ -1,0 +1,30 @@
+[
+ {
+  "name": "arm.json",
+  "bytes": 238,
+  "sha256": "2da60d6ec96def670504f65c46b1c8426c9e1349d32bfc727825424f589b76c5",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-voice-jeff-e/arm.json"
+ },
+ {
+  "name": "mod.run.out",
+  "bytes": 282,
+  "sha256": "d98d0ce6400b35fe3c23a4ef3efaa1889a5fd972079ecc86115b7e66d96ae98f",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-voice-jeff-e/mod.run.out"
+ },
+ {
+  "name": "logger.out",
+  "bytes": 1851,
+  "sha256": "83b0e75564ebe0570beecbc500fde597390009a86ed223faff7eeebce8d8bc49",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-voice-jeff-e/logger.out"
+ },
+ {
+  "name": "k6mod.log",
+  "bytes": 2426,
+  "sha256": "66e07b90577e730ee9079cdf0fec06679e9fefbfa2e0618e48310e49634b5610",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-voice-jeff-e/k6mod.log"
+ }
+]
