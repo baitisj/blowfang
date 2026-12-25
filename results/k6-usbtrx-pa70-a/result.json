@@ -1,12 +1,55 @@
 {
  "id": "k6-usbtrx-pa70-a",
- "status": "running",
- "since": "2026-12-25T08:46:47Z",
+ "who": "usbvfo",
+ "started": "2026-12-25T08:46:58Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mod.run",
+   "started": "2026-12-25T08:46:58Z",
+   "ended": "2026-12-25T08:47:00Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "pluto",
+   "started": "2026-12-25T08:47:00Z",
+   "ended": "2026-12-25T08:47:56Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "wait",
+   "started": "2026-12-25T08:47:56Z",
+   "ended": "2026-12-25T08:47:56Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "decode",
+   "started": "2026-12-25T08:47:56Z",
+   "ended": "2026-12-25T08:47:59Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-29ef8d42c4a6",
+ "head": "29ef8d42c4a6563fbbea363974283a57d08ff1c9",
+ "sources": "/home/baitisj/blowfang-work/worktrees/src-cfdc799625ec",
+ "sources_head": "cfdc799625ec8199475375472574660a402f4746",
+ "ended": "2026-12-25T08:47:59Z",
+ "battery": {
+  "k6": {
+   "state": "CHARGER",
+   "why": "8570 mV: on the charger or just off it",
+   "mv": 8570
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "20c0b92193b5b974a6a278694b2ce8a3d913e3f7",
   "path": "jobs/k6-usbtrx-pa70-a"
  },
  "runner_commit": "29ef8d42c4a6563fbbea363974283a57d08ff1c9",
- "updated": "2026-12-25T08:46:47Z"
+ "updated": "2026-12-25T08:48:10Z"
 }

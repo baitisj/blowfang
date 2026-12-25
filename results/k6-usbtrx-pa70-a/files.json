@@ -1,0 +1,38 @@
+[
+ {
+  "name": "pa70.cf32.json",
+  "bytes": 150,
+  "sha256": "c491e7c1a57a2155a3aa5e2360da9b0aa6a0540ec14d270f0c67a91e60eb1ace",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-pa70-a/pa70.cf32.json"
+ },
+ {
+  "name": "k6mod.log",
+  "bytes": 428,
+  "sha256": "59d21ae3c575a95b5c39ae4a849be8745e8547b204f72f5eac9734f042530fda",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-pa70-a/k6mod.log"
+ },
+ {
+  "name": "mod.run.out",
+  "bytes": 478,
+  "sha256": "99c0c91496f3938653d3db125b024a2e92ba1ca98680901b243708756654544d",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-pa70-a/mod.run.out"
+ },
+ {
+  "name": "pa70_slice.json",
+  "bytes": 190042,
+  "sha256": "485944b0ae200291bf2cb03653f50e26def98fa5bd86ece9836fb0a66195461b",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-pa70-a/pa70_slice.json"
+ },
+ {
+  "name": "pa70.cf32",
+  "bytes": 57600000,
+  "sha256": "827a20968998dde179755a6745bec1b4a96e7b10e55245f3aa56fc07662aa026",
+  "returned": false,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-pa70-a/pa70.cf32",
+  "kept": "not text (audio, IQ, images and dumps stay on hamlet)"
+ }
+]
