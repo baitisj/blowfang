@@ -33,8 +33,8 @@ def gain_hz(g):
     return (a + (b - a) * (g % 4) / 4) / 10
 
 
-def go(test_ms=1500, run_ms=6000):
-    code = build(SRC, [("UV_TX_TEST", test_ms), ("UV_RUN_MS", run_ms)])
+def go(test_ms=1500, run_ms=6000, extra=()):
+    code = build(SRC, [("UV_TX_TEST", test_ms), ("UV_RUN_MS", run_ms), *extra])
     tx = {}
     r = {**START, **AURA, 0x36: LOW, **{reg: 0x1000 + reg for reg in TX_REGS}}
     ret, said, regs, writes = run(r, code=code, level=21, lcd={}, keypad=[], tx=tx, spare=12704, scratch_at=0x10000,
@@ -114,3 +114,22 @@ def test_the_tone_comes_out_upper_sideband(trx):
     assert band(970, 1030) > 0.95 * usb
     assert 10 * np.log10(band(970, 1030) / band(-1030, -970)) > 40
     assert len({r36 for _, _, r36 in pairs}) == 1   # a steady tone: a steady envelope
+
+
+def test_the_hold_probe_plays_each_held_pair_in_turn():
+    need_clang()
+    ret, said, regs, writes, tx = go(run_ms=14000, extra=[("UV_TX_HOLD", 1)])
+    assert ret == 0, (ret, said)
+    g = [r70 & 0x7F for _, r70, _ in tx["ssb"]]
+    runs = []
+    for v in g:
+        if not runs or runs[-1][0] != v:
+            runs.append([v, 0])
+        runs[-1][1] += 1
+    held = [(v, n) for v, n in runs if n >= 2400]
+    assert [v for v, _ in held][1:8] == [0, 8, 16, 32, 64, 96, 32], held[:9]   # after the ID's gain
+    envs = sorted({r36 for _, r70, r36 in tx["ssb"] if r70 & 0x7F == 32})
+    assert len(envs) >= 2 and all(mic_pa_ok(e, LOW) for e in envs)   # the top code and the least
+    alt8 = [n for v, n in runs if v in (16, 24) and n == 8]
+    assert len(alt8) > 250
+    assert {r: regs[r] for r in TX_REGS} == {r: 0x1000 + r for r in TX_REGS}
