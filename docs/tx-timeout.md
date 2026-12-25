@@ -14,7 +14,7 @@ It has no "off", and nothing goes past 2 minutes (a WSPR frame is 110.6 s).
 
 | Radio | Limit before | With the preference | Status |
 | --- | --- | --- | --- |
-| UV-5R Mini | 10 s, fixed | default 30 s; a longer ask is cut at the timeout | system image 16 |
+| UV-5R Mini | 10 s, fixed | default 30 s; a longer ask is cut at the timeout | on the radio since 2026-12-25 (system image 16): `mod/totprobe.c`, asking 130 s, was cut at 30.03 s |
 | UV-K6 | 2 min, fixed | default 2 min (WSPR); set lower, a longer ask is refused before it keys, so no over loses the CW ID at its end | next base flash |
 | MD-UV380 | 3 min, fixed (`TOT_MS` in `firmware/uv380-openrtx/uv380-blowfang.patch`) | takes the preference when its image gets the shared preferences | planned |
 | RT-950 Pro | the SURF image does not transmit | with its first transmitter | planned |

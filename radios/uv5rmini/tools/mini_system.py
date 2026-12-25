@@ -132,6 +132,7 @@ import mini_mod  # noqa: E402  (a RAM module's image, its signature, its upload)
 
 LINE = re.compile(r"BFSY (\d+) ((?:\w+=[0-9A-F]+ ?)+)$")
 RESTART = re.compile(r"BFSY (\d+) restart$")
+MOD_GONE = re.compile(r"BFSY \d+ mod (?:end|hung) ")
 RX = re.compile(r"BFSY (\d+) rx ((?:\w+=[0-9A-F]+ ?)+)$")
 
 
@@ -319,6 +320,31 @@ def ask_tune(port, hz, tries=3, wait_s=1.5):
     return None
 
 
+def restart(port, out=print, wait_s=12.0, tail_s=1.5):
+    """BFUP, behind the end of a module that runs. The image takes the word only once no module
+    runs, and keeps it until then: under the idle SAVER (2026-12-25) nothing answered, and the
+    radio would have restarted at the next key. So a running module is asked to stop first; an
+    earlier BFUP that waited for its end brings the restart line by itself."""
+    got = ask(port, b"BFID", parse, 2, tail_s)
+    if got and got[2].get("mod") == "5":
+        out("a module runs: asking it to stop first")
+        port.reset_input_buffer()
+        port.write(b"BFMX\r\n")
+        port.flush()
+        end = time.monotonic() + wait_s
+        buf, gone = b"", False
+        while time.monotonic() < end:
+            buf += port.read(256)
+            *lines, buf = buf.split(b"\n")
+            for raw in lines:
+                line = raw.decode("ascii", "replace").strip()
+                if RESTART.search(line):
+                    return 1, line, True
+                if not gone and MOD_GONE.search(line):
+                    gone, end = True, time.monotonic() + tail_s
+    return ask(port, b"BFUP", RESTART.match, 3, tail_s)
+
+
 class StandIn:
     """a port for selftest: every request is echoed (as the K-plug cable does), and answered
     from the `silent`-th one on"""
@@ -370,6 +396,18 @@ def selftest():
     p = StandIn(answers)
     got = ask(p, b"BFUP", RESTART.match, 3, 0.05)
     check("the restart line", bool(got) and p.sent == [b"BFUP\r\n"])
+    said = []
+    p = StandIn(answers)
+    check("update with no module running: the report, then BFUP",
+          bool(restart(p, said.append, 0.3, 0.05)) and p.sent == [b"BFID\r\n", b"BFUP\r\n"] and not said)
+    busy = line.replace(b" lcdfault=0", b" lcdfault=0 mod=5")
+    gone = b"ss wake\r\nBFSY 0 mod end 00000002\r\n"
+    p = StandIn({b"BFID": busy, b"BFMX": gone, b"BFUP": answers[b"BFUP"]})
+    check("update under a running module (the SAVER): it is stopped first",
+          bool(restart(p, said.append, 0.3, 0.05)) and p.sent == [b"BFID\r\n", b"BFMX\r\n", b"BFUP\r\n"])
+    p = StandIn({b"BFID": busy, b"BFMX": gone + line + answers[b"BFUP"]})
+    check("an earlier BFUP that waited for the module: its restart line is enough",
+          bool(restart(p, said.append, 0.3, 0.05)) and p.sent == [b"BFID\r\n", b"BFMX\r\n"])
     check("a report is not a restart, and an echo is neither",
           ask(StandIn({b"BFUP": line}), b"BFUP", RESTART.match, 2, 0.05) is None
           and parse("BFID") is None and parse("BFSY 0 restart") is None)
@@ -759,7 +797,7 @@ def main(argv):
             print(f"REPORT (try {got[0]}): {got[1]}")
             print(json.dumps(got[2], indent=1, sort_keys=True))
             return 0
-        got = ask(s, b"BFUP", RESTART.match, 3)
+        got = restart(s)
         if not got:
             print("NO SYSTEM IMAGE ANSWERED: three requests, no restart line")
             return 1
