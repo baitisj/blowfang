@@ -4,11 +4,7 @@
  "autoupdate": true,
  "paused": null,
  "ic7100_held": null,
- "running": {
-  "id": "k6-usbtrx-ladder-jeff-b",
-  "who": "usbvfo",
-  "since": "2026-12-25T21:53:05Z"
- },
+ "running": null,
  "waiting": [
   {
    "id": "k6-usbtrx-ladder-jeff-c",
@@ -16,15 +12,15 @@
    "not_before": null
   }
  ],
- "last_poll": "2026-12-25T21:53:03Z",
+ "last_poll": "2026-12-25T21:54:33Z",
  "error": null,
  "update": null,
  "battery": {
   "k6": {
-   "utc": "2026-12-25T21:53:02Z",
+   "utc": "2026-12-25T21:54:33Z",
    "state": "UNKNOWN",
    "why": "no line from the radio",
-   "seen": "2026-12-25T21:53:02Z"
+   "seen": "2026-12-25T21:54:33Z"
   },
   "uv21": {
    "utc": "2026-12-25T21:29:06Z",
@@ -73,5 +69,5 @@
   "since": null
  },
  "k6_resident": null,
- "updated": "2026-12-25T21:53:05Z"
+ "updated": "2026-12-25T21:54:33Z"
 }
