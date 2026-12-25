@@ -1,7 +1,78 @@
 {
  "id": "k6-usbtrx-flash21-a",
- "status": "running",
- "since": "2026-12-25T04:51:07Z",
+ "who": "usbvfo",
+ "started": "2026-12-25T04:51:14Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "radio.identify",
+   "started": "2026-12-25T04:51:15Z",
+   "ended": "2026-12-25T04:51:16Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "k6.install",
+   "started": "2026-12-25T04:51:16Z",
+   "ended": "2026-12-25T04:52:59Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "mod.run",
+   "started": "2026-12-25T04:52:59Z",
+   "ended": "2026-12-25T04:53:00Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "mod.run",
+   "started": "2026-12-25T04:53:00Z",
+   "ended": "2026-12-25T04:53:02Z",
+   "rc": 0
+  },
+  {
+   "n": 5,
+   "do": "pluto",
+   "started": "2026-12-25T04:53:02Z",
+   "ended": "2026-12-25T04:54:16Z",
+   "rc": 0
+  },
+  {
+   "n": 6,
+   "do": "wait",
+   "started": "2026-12-25T04:54:16Z",
+   "ended": "2026-12-25T04:54:16Z",
+   "rc": 0
+  },
+  {
+   "n": 7,
+   "do": "decode",
+   "started": "2026-12-25T04:54:16Z",
+   "ended": "2026-12-25T04:54:19Z",
+   "rc": 0
+  },
+  {
+   "n": 8,
+   "do": "decode",
+   "started": "2026-12-25T04:54:19Z",
+   "ended": "2026-12-25T04:54:22Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-73dd8f1d385d",
+ "head": "73dd8f1d385d976539afc559bb2dd71ffff4bfe7",
+ "sources": "/home/baitisj/blowfang-work/worktrees/src-33423e12113c",
+ "sources_head": "33423e12113c9fb1a62e6b591c952520a721cae0",
+ "ended": "2026-12-25T04:54:22Z",
+ "battery": {
+  "k6": {
+   "state": "CHARGER",
+   "why": "8570 mV: on the charger or just off it",
+   "mv": 8570
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "8378dcfbf4aa4373df17ec94434f5469d93925a2",
@@ -19,5 +90,5 @@
   ]
  },
  "runner_commit": "73dd8f1d385d976539afc559bb2dd71ffff4bfe7",
- "updated": "2026-12-25T04:51:07Z"
+ "updated": "2026-12-25T04:54:34Z"
 }
