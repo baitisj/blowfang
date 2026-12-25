@@ -1,12 +1,251 @@
 {
  "id": "k6-usbtrx-sweep2m-b",
- "status": "running",
- "since": "2026-12-25T08:57:01Z",
+ "who": "usbvfo",
+ "started": "2026-12-25T08:57:04Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mod.run",
+   "started": "2026-12-25T08:57:04Z",
+   "ended": "2026-12-25T08:57:06Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "pluto",
+   "started": "2026-12-25T08:57:06Z",
+   "ended": "2026-12-25T08:57:43Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "wait",
+   "started": "2026-12-25T08:57:43Z",
+   "ended": "2026-12-25T08:57:43Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "decode",
+   "started": "2026-12-25T08:57:43Z",
+   "ended": "2026-12-25T08:57:46Z",
+   "rc": 0
+  },
+  {
+   "n": 5,
+   "do": "mod.run",
+   "started": "2026-12-25T08:57:46Z",
+   "ended": "2026-12-25T08:57:48Z",
+   "rc": 0
+  },
+  {
+   "n": 6,
+   "do": "pluto",
+   "started": "2026-12-25T08:57:48Z",
+   "ended": "2026-12-25T08:58:26Z",
+   "rc": 0
+  },
+  {
+   "n": 7,
+   "do": "wait",
+   "started": "2026-12-25T08:58:26Z",
+   "ended": "2026-12-25T08:58:26Z",
+   "rc": 0
+  },
+  {
+   "n": 8,
+   "do": "decode",
+   "started": "2026-12-25T08:58:26Z",
+   "ended": "2026-12-25T08:58:28Z",
+   "rc": 0
+  },
+  {
+   "n": 9,
+   "do": "mod.run",
+   "started": "2026-12-25T08:58:28Z",
+   "ended": "2026-12-25T08:58:30Z",
+   "rc": 0
+  },
+  {
+   "n": 10,
+   "do": "pluto",
+   "started": "2026-12-25T08:58:30Z",
+   "ended": "2026-12-25T08:59:08Z",
+   "rc": 0
+  },
+  {
+   "n": 11,
+   "do": "wait",
+   "started": "2026-12-25T08:59:08Z",
+   "ended": "2026-12-25T08:59:08Z",
+   "rc": 0
+  },
+  {
+   "n": 12,
+   "do": "decode",
+   "started": "2026-12-25T08:59:08Z",
+   "ended": "2026-12-25T08:59:11Z",
+   "rc": 0
+  },
+  {
+   "n": 13,
+   "do": "mod.run",
+   "started": "2026-12-25T08:59:11Z",
+   "ended": "2026-12-25T08:59:13Z",
+   "rc": 0
+  },
+  {
+   "n": 14,
+   "do": "pluto",
+   "started": "2026-12-25T08:59:13Z",
+   "ended": "2026-12-25T08:59:51Z",
+   "rc": 0
+  },
+  {
+   "n": 15,
+   "do": "wait",
+   "started": "2026-12-25T08:59:51Z",
+   "ended": "2026-12-25T08:59:51Z",
+   "rc": 0
+  },
+  {
+   "n": 16,
+   "do": "decode",
+   "started": "2026-12-25T08:59:51Z",
+   "ended": "2026-12-25T08:59:54Z",
+   "rc": 0
+  },
+  {
+   "n": 17,
+   "do": "mod.run",
+   "started": "2026-12-25T08:59:54Z",
+   "ended": "2026-12-25T08:59:56Z",
+   "rc": 0
+  },
+  {
+   "n": 18,
+   "do": "pluto",
+   "started": "2026-12-25T08:59:56Z",
+   "ended": "2026-12-25T09:00:34Z",
+   "rc": 0
+  },
+  {
+   "n": 19,
+   "do": "wait",
+   "started": "2026-12-25T09:00:34Z",
+   "ended": "2026-12-25T09:00:34Z",
+   "rc": 0
+  },
+  {
+   "n": 20,
+   "do": "decode",
+   "started": "2026-12-25T09:00:34Z",
+   "ended": "2026-12-25T09:00:36Z",
+   "rc": 0
+  },
+  {
+   "n": 21,
+   "do": "mod.run",
+   "started": "2026-12-25T09:00:36Z",
+   "ended": "2026-12-25T09:00:38Z",
+   "rc": 0
+  },
+  {
+   "n": 22,
+   "do": "pluto",
+   "started": "2026-12-25T09:00:38Z",
+   "ended": "2026-12-25T09:01:16Z",
+   "rc": 0
+  },
+  {
+   "n": 23,
+   "do": "wait",
+   "started": "2026-12-25T09:01:16Z",
+   "ended": "2026-12-25T09:01:16Z",
+   "rc": 0
+  },
+  {
+   "n": 24,
+   "do": "decode",
+   "started": "2026-12-25T09:01:16Z",
+   "ended": "2026-12-25T09:01:19Z",
+   "rc": 0
+  },
+  {
+   "n": 25,
+   "do": "mod.run",
+   "started": "2026-12-25T09:01:19Z",
+   "ended": "2026-12-25T09:01:21Z",
+   "rc": 0
+  },
+  {
+   "n": 26,
+   "do": "pluto",
+   "started": "2026-12-25T09:01:21Z",
+   "ended": "2026-12-25T09:01:58Z",
+   "rc": 0
+  },
+  {
+   "n": 27,
+   "do": "wait",
+   "started": "2026-12-25T09:01:58Z",
+   "ended": "2026-12-25T09:01:58Z",
+   "rc": 0
+  },
+  {
+   "n": 28,
+   "do": "decode",
+   "started": "2026-12-25T09:01:58Z",
+   "ended": "2026-12-25T09:02:01Z",
+   "rc": 0
+  },
+  {
+   "n": 29,
+   "do": "mod.run",
+   "started": "2026-12-25T09:02:01Z",
+   "ended": "2026-12-25T09:02:03Z",
+   "rc": 0
+  },
+  {
+   "n": 30,
+   "do": "pluto",
+   "started": "2026-12-25T09:02:03Z",
+   "ended": "2026-12-25T09:02:40Z",
+   "rc": 0
+  },
+  {
+   "n": 31,
+   "do": "wait",
+   "started": "2026-12-25T09:02:40Z",
+   "ended": "2026-12-25T09:02:40Z",
+   "rc": 0
+  },
+  {
+   "n": 32,
+   "do": "decode",
+   "started": "2026-12-25T09:02:40Z",
+   "ended": "2026-12-25T09:02:43Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-3eb9d33fad08",
+ "head": "3eb9d33fad0825cd73ac8d4f7fbe4417b8f53642",
+ "sources": "/home/baitisj/blowfang-work/worktrees/src-f73e782b6df4",
+ "sources_head": "f73e782b6df4030796f4f07f5ed23dc17995655c",
+ "ended": "2026-12-25T09:02:43Z",
+ "battery": {
+  "k6": {
+   "state": "CHARGER",
+   "why": "8570 mV: on the charger or just off it",
+   "mv": 8570
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "33af3306ad9348110c8c8ab9ed7ddcb990552f85",
   "path": "jobs/k6-usbtrx-sweep2m-b"
  },
  "runner_commit": "29ef8d42c4a6563fbbea363974283a57d08ff1c9",
- "updated": "2026-12-25T08:57:01Z"
+ "updated": "2026-12-25T09:02:54Z"
 }

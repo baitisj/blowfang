@@ -1,0 +1,82 @@
+2026-12-25T08:57:04Z job k6-usbtrx-sweep2m-b by usbvfo, checkout /home/baitisj/blowfang-work/worktrees/inbox-3eb9d33fad08 at 3eb9d33fad0825cd73ac8d4f7fbe4417b8f53642, module sources /home/baitisj/blowfang-work/worktrees/src-f73e782b6df4 at f73e782b6df4030796f4f07f5ed23dc17995655c
+2026-12-25T08:57:04Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-3eb9d33fad08/tools/k6_install.py --port /dev/ttyUSB2 --key-file /home/baitisj/.config/sotto/k6-mod.key run /home/baitisj/blowfang-work/worktrees/src-f73e782b6df4/c/k6/mod/usbtrx.c -D UV_HOME_HZ=145749000 -D UV_TX_TEST=5000 -D UV_TX_TEST_HZ=1000 -D UV_TX_TEST_HZ2=1100 -D SL_LATE=8 -D SL_CLIP_2M=0 -D UV_RUN_MS=20000 --log /home/baitisj/blowfang-work/runs/queue/k6-usbtrx-sweep2m-b/k6mod.log --seconds 70
+2026-12-25T08:57:06Z step 1 (mod.run) rc=0
+2026-12-25T08:57:06Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-3eb9d33fad08/tools/pluto_bench.py --as usbvfo rx /home/baitisj/blowfang-work/runs/queue/k6-usbtrx-sweep2m-b/near_c0_l8.cf32 --hz 145745000 --seconds 20 --gain 0
+/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-sweep2m-b/near_c0_l8.cf32: 20.0 s on 145745000 Hz at 240000 complex64 (/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-sweep2m-b/near_c0_l8.cf32), floor -88.4 dBFS, signal on 35%, kept up
+2026-12-25T08:57:43Z step 2 (pluto) rc=0
+2026-12-25T08:57:43Z seen /usbvfo tx end|TX:|TX REFUSED/ in /home/baitisj/blowfang-work/runs/queue/k6-usbtrx-sweep2m-b/k6mod.log
+2026-12-25T08:57:43Z step 3 (wait) rc=0
+2026-12-25T08:57:43Z $ /usr/bin/python3 tools/bench_iqslice.py /home/baitisj/blowfang-work/runs/queue/k6-usbtrx-sweep2m-b/near_c0_l8.cf32 /home/baitisj/blowfang-work/runs/queue/k6-usbtrx-sweep2m-b/near_c0_l8_slice.json
+iqslice: line +4829.5 Hz, centre +6829.5 Hz, 9.45 s from 4.50 s, 8000 S/s, 197 KB
+2026-12-25T08:57:46Z step 4 (decode) rc=0
+2026-12-25T08:57:46Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-3eb9d33fad08/tools/k6_install.py --port /dev/ttyUSB2 --key-file /home/baitisj/.config/sotto/k6-mod.key run /home/baitisj/blowfang-work/worktrees/src-f73e782b6df4/c/k6/mod/usbtrx.c -D UV_HOME_HZ=145749000 -D UV_TX_TEST=5000 -D UV_TX_TEST_HZ=700 -D UV_TX_TEST_HZ2=1900 -D SL_LATE=6 -D SL_CLIP_2M=0 -D UV_RUN_MS=20000 --log /home/baitisj/blowfang-work/runs/queue/k6-usbtrx-sweep2m-b/k6mod.log --seconds 70
+2026-12-25T08:57:48Z step 5 (mod.run) rc=0
+2026-12-25T08:57:48Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-3eb9d33fad08/tools/pluto_bench.py --as usbvfo rx /home/baitisj/blowfang-work/runs/queue/k6-usbtrx-sweep2m-b/far_c0_l6.cf32 --hz 145745000 --seconds 20 --gain 0
+/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-sweep2m-b/far_c0_l6.cf32: 20.0 s on 145745000 Hz at 240000 complex64 (/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-sweep2m-b/far_c0_l6.cf32), floor -88.5 dBFS, signal on 35%, kept up
+2026-12-25T08:58:26Z step 6 (pluto) rc=0
+2026-12-25T08:58:26Z seen /usbvfo tx end|TX:|TX REFUSED/ in /home/baitisj/blowfang-work/runs/queue/k6-usbtrx-sweep2m-b/k6mod.log
+2026-12-25T08:58:26Z step 7 (wait) rc=0
+2026-12-25T08:58:26Z $ /usr/bin/python3 tools/bench_iqslice.py /home/baitisj/blowfang-work/runs/queue/k6-usbtrx-sweep2m-b/far_c0_l6.cf32 /home/baitisj/blowfang-work/runs/queue/k6-usbtrx-sweep2m-b/far_c0_l6_slice.json
+iqslice: line +4831.6 Hz, centre +6831.6 Hz, 9.50 s from 4.30 s, 8000 S/s, 198 KB
+2026-12-25T08:58:28Z step 8 (decode) rc=0
+2026-12-25T08:58:28Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-3eb9d33fad08/tools/k6_install.py --port /dev/ttyUSB2 --key-file /home/baitisj/.config/sotto/k6-mod.key run /home/baitisj/blowfang-work/worktrees/src-f73e782b6df4/c/k6/mod/usbtrx.c -D UV_HOME_HZ=145749000 -D UV_TX_TEST=5000 -D UV_TX_TEST_HZ=700 -D UV_TX_TEST_HZ2=1900 -D SL_LATE=7 -D SL_CLIP_2M=0 -D UV_RUN_MS=20000 --log /home/baitisj/blowfang-work/runs/queue/k6-usbtrx-sweep2m-b/k6mod.log --seconds 70
+2026-12-25T08:58:30Z step 9 (mod.run) rc=0
+2026-12-25T08:58:30Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-3eb9d33fad08/tools/pluto_bench.py --as usbvfo rx /home/baitisj/blowfang-work/runs/queue/k6-usbtrx-sweep2m-b/far_c0_l7.cf32 --hz 145745000 --seconds 20 --gain 0
+/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-sweep2m-b/far_c0_l7.cf32: 20.0 s on 145745000 Hz at 240000 complex64 (/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-sweep2m-b/far_c0_l7.cf32), floor -88.5 dBFS, signal on 35%, kept up
+2026-12-25T08:59:08Z step 10 (pluto) rc=0
+2026-12-25T08:59:08Z seen /usbvfo tx end|TX:|TX REFUSED/ in /home/baitisj/blowfang-work/runs/queue/k6-usbtrx-sweep2m-b/k6mod.log
+2026-12-25T08:59:08Z step 11 (wait) rc=0
+2026-12-25T08:59:08Z $ /usr/bin/python3 tools/bench_iqslice.py /home/baitisj/blowfang-work/runs/queue/k6-usbtrx-sweep2m-b/far_c0_l7.cf32 /home/baitisj/blowfang-work/runs/queue/k6-usbtrx-sweep2m-b/far_c0_l7_slice.json
+iqslice: line +4833.0 Hz, centre +6833.0 Hz, 9.50 s from 4.25 s, 8000 S/s, 198 KB
+2026-12-25T08:59:11Z step 12 (decode) rc=0
+2026-12-25T08:59:11Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-3eb9d33fad08/tools/k6_install.py --port /dev/ttyUSB2 --key-file /home/baitisj/.config/sotto/k6-mod.key run /home/baitisj/blowfang-work/worktrees/src-f73e782b6df4/c/k6/mod/usbtrx.c -D UV_HOME_HZ=145749000 -D UV_TX_TEST=5000 -D UV_TX_TEST_HZ=700 -D UV_TX_TEST_HZ2=1900 -D SL_LATE=8 -D SL_CLIP_2M=0 -D UV_RUN_MS=20000 --log /home/baitisj/blowfang-work/runs/queue/k6-usbtrx-sweep2m-b/k6mod.log --seconds 70
+2026-12-25T08:59:13Z step 13 (mod.run) rc=0
+2026-12-25T08:59:13Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-3eb9d33fad08/tools/pluto_bench.py --as usbvfo rx /home/baitisj/blowfang-work/runs/queue/k6-usbtrx-sweep2m-b/far_c0_l8.cf32 --hz 145745000 --seconds 20 --gain 0
+/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-sweep2m-b/far_c0_l8.cf32: 20.0 s on 145745000 Hz at 240000 complex64 (/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-sweep2m-b/far_c0_l8.cf32), floor -88.6 dBFS, signal on 35%, kept up
+2026-12-25T08:59:51Z step 14 (pluto) rc=0
+2026-12-25T08:59:51Z seen /usbvfo tx end|TX:|TX REFUSED/ in /home/baitisj/blowfang-work/runs/queue/k6-usbtrx-sweep2m-b/k6mod.log
+2026-12-25T08:59:51Z step 15 (wait) rc=0
+2026-12-25T08:59:51Z $ /usr/bin/python3 tools/bench_iqslice.py /home/baitisj/blowfang-work/runs/queue/k6-usbtrx-sweep2m-b/far_c0_l8.cf32 /home/baitisj/blowfang-work/runs/queue/k6-usbtrx-sweep2m-b/far_c0_l8_slice.json
+iqslice: line +4833.7 Hz, centre +6833.7 Hz, 9.50 s from 4.50 s, 8000 S/s, 198 KB
+2026-12-25T08:59:54Z step 16 (decode) rc=0
+2026-12-25T08:59:54Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-3eb9d33fad08/tools/k6_install.py --port /dev/ttyUSB2 --key-file /home/baitisj/.config/sotto/k6-mod.key run /home/baitisj/blowfang-work/worktrees/src-f73e782b6df4/c/k6/mod/usbtrx.c -D UV_HOME_HZ=145749000 -D UV_TX_TEST=5000 -D UV_TX_TEST_HZ=700 -D UV_TX_TEST_HZ2=1900 -D SL_LATE=9 -D SL_CLIP_2M=0 -D UV_RUN_MS=20000 --log /home/baitisj/blowfang-work/runs/queue/k6-usbtrx-sweep2m-b/k6mod.log --seconds 70
+2026-12-25T08:59:56Z step 17 (mod.run) rc=0
+2026-12-25T08:59:56Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-3eb9d33fad08/tools/pluto_bench.py --as usbvfo rx /home/baitisj/blowfang-work/runs/queue/k6-usbtrx-sweep2m-b/far_c0_l9.cf32 --hz 145745000 --seconds 20 --gain 0
+/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-sweep2m-b/far_c0_l9.cf32: 20.0 s on 145745000 Hz at 240000 complex64 (/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-sweep2m-b/far_c0_l9.cf32), floor -88.5 dBFS, signal on 35%, kept up
+2026-12-25T09:00:34Z step 18 (pluto) rc=0
+2026-12-25T09:00:34Z seen /usbvfo tx end|TX:|TX REFUSED/ in /home/baitisj/blowfang-work/runs/queue/k6-usbtrx-sweep2m-b/k6mod.log
+2026-12-25T09:00:34Z step 19 (wait) rc=0
+2026-12-25T09:00:34Z $ /usr/bin/python3 tools/bench_iqslice.py /home/baitisj/blowfang-work/runs/queue/k6-usbtrx-sweep2m-b/far_c0_l9.cf32 /home/baitisj/blowfang-work/runs/queue/k6-usbtrx-sweep2m-b/far_c0_l9_slice.json
+iqslice: line +4834.4 Hz, centre +6834.4 Hz, 9.50 s from 4.40 s, 8000 S/s, 198 KB
+2026-12-25T09:00:36Z step 20 (decode) rc=0
+2026-12-25T09:00:36Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-3eb9d33fad08/tools/k6_install.py --port /dev/ttyUSB2 --key-file /home/baitisj/.config/sotto/k6-mod.key run /home/baitisj/blowfang-work/worktrees/src-f73e782b6df4/c/k6/mod/usbtrx.c -D UV_HOME_HZ=145749000 -D UV_TX_TEST=5000 -D UV_TX_TEST_HZ=700 -D UV_TX_TEST_HZ2=1900 -D SL_LATE=10 -D SL_CLIP_2M=0 -D UV_RUN_MS=20000 --log /home/baitisj/blowfang-work/runs/queue/k6-usbtrx-sweep2m-b/k6mod.log --seconds 70
+2026-12-25T09:00:38Z step 21 (mod.run) rc=0
+2026-12-25T09:00:38Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-3eb9d33fad08/tools/pluto_bench.py --as usbvfo rx /home/baitisj/blowfang-work/runs/queue/k6-usbtrx-sweep2m-b/far_c0_l10.cf32 --hz 145745000 --seconds 20 --gain 0
+/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-sweep2m-b/far_c0_l10.cf32: 20.0 s on 145745000 Hz at 240000 complex64 (/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-sweep2m-b/far_c0_l10.cf32), floor -88.6 dBFS, signal on 35%, kept up
+2026-12-25T09:01:16Z step 22 (pluto) rc=0
+2026-12-25T09:01:16Z seen /usbvfo tx end|TX:|TX REFUSED/ in /home/baitisj/blowfang-work/runs/queue/k6-usbtrx-sweep2m-b/k6mod.log
+2026-12-25T09:01:16Z step 23 (wait) rc=0
+2026-12-25T09:01:16Z $ /usr/bin/python3 tools/bench_iqslice.py /home/baitisj/blowfang-work/runs/queue/k6-usbtrx-sweep2m-b/far_c0_l10.cf32 /home/baitisj/blowfang-work/runs/queue/k6-usbtrx-sweep2m-b/far_c0_l10_slice.json
+iqslice: line +4834.8 Hz, centre +6834.8 Hz, 9.50 s from 4.60 s, 8000 S/s, 198 KB
+2026-12-25T09:01:19Z step 24 (decode) rc=0
+2026-12-25T09:01:19Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-3eb9d33fad08/tools/k6_install.py --port /dev/ttyUSB2 --key-file /home/baitisj/.config/sotto/k6-mod.key run /home/baitisj/blowfang-work/worktrees/src-f73e782b6df4/c/k6/mod/usbtrx.c -D UV_HOME_HZ=145749000 -D UV_TX_TEST=5000 -D UV_TX_TEST_HZ=1000 -D UV_TX_TEST_HZ2=1100 -D SL_LATE=6 -D SL_CLIP_2M=0 -D UV_RUN_MS=20000 --log /home/baitisj/blowfang-work/runs/queue/k6-usbtrx-sweep2m-b/k6mod.log --seconds 70
+2026-12-25T09:01:21Z step 25 (mod.run) rc=0
+2026-12-25T09:01:21Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-3eb9d33fad08/tools/pluto_bench.py --as usbvfo rx /home/baitisj/blowfang-work/runs/queue/k6-usbtrx-sweep2m-b/near_c0_l6.cf32 --hz 145745000 --seconds 20 --gain 0
+/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-sweep2m-b/near_c0_l6.cf32: 20.0 s on 145745000 Hz at 240000 complex64 (/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-sweep2m-b/near_c0_l6.cf32), floor -88.6 dBFS, signal on 35%, kept up
+2026-12-25T09:01:58Z step 26 (pluto) rc=0
+2026-12-25T09:01:58Z seen /usbvfo tx end|TX:|TX REFUSED/ in /home/baitisj/blowfang-work/runs/queue/k6-usbtrx-sweep2m-b/k6mod.log
+2026-12-25T09:01:58Z step 27 (wait) rc=0
+2026-12-25T09:01:58Z $ /usr/bin/python3 tools/bench_iqslice.py /home/baitisj/blowfang-work/runs/queue/k6-usbtrx-sweep2m-b/near_c0_l6.cf32 /home/baitisj/blowfang-work/runs/queue/k6-usbtrx-sweep2m-b/near_c0_l6_slice.json
+iqslice: line +4835.1 Hz, centre +6835.1 Hz, 9.50 s from 4.80 s, 8000 S/s, 198 KB
+2026-12-25T09:02:01Z step 28 (decode) rc=0
+2026-12-25T09:02:01Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-3eb9d33fad08/tools/k6_install.py --port /dev/ttyUSB2 --key-file /home/baitisj/.config/sotto/k6-mod.key run /home/baitisj/blowfang-work/worktrees/src-f73e782b6df4/c/k6/mod/usbtrx.c -D UV_HOME_HZ=145749000 -D UV_TX_TEST=5000 -D UV_TX_TEST_HZ=1000 -D UV_TX_TEST_HZ2=1100 -D SL_LATE=10 -D SL_CLIP_2M=0 -D UV_RUN_MS=20000 --log /home/baitisj/blowfang-work/runs/queue/k6-usbtrx-sweep2m-b/k6mod.log --seconds 70
+2026-12-25T09:02:03Z step 29 (mod.run) rc=0
+2026-12-25T09:02:03Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-3eb9d33fad08/tools/pluto_bench.py --as usbvfo rx /home/baitisj/blowfang-work/runs/queue/k6-usbtrx-sweep2m-b/near_c0_l10.cf32 --hz 145745000 --seconds 20 --gain 0
+/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-sweep2m-b/near_c0_l10.cf32: 20.0 s on 145745000 Hz at 240000 complex64 (/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-sweep2m-b/near_c0_l10.cf32), floor -88.7 dBFS, signal on 35%, kept up
+2026-12-25T09:02:40Z step 30 (pluto) rc=0
+2026-12-25T09:02:40Z seen /usbvfo tx end|TX:|TX REFUSED/ in /home/baitisj/blowfang-work/runs/queue/k6-usbtrx-sweep2m-b/k6mod.log
+2026-12-25T09:02:40Z step 31 (wait) rc=0
+2026-12-25T09:02:40Z $ /usr/bin/python3 tools/bench_iqslice.py /home/baitisj/blowfang-work/runs/queue/k6-usbtrx-sweep2m-b/near_c0_l10.cf32 /home/baitisj/blowfang-work/runs/queue/k6-usbtrx-sweep2m-b/near_c0_l10_slice.json
+iqslice: line +4835.5 Hz, centre +6835.5 Hz, 9.50 s from 4.50 s, 8000 S/s, 198 KB
+2026-12-25T09:02:43Z step 32 (decode) rc=0
+2026-12-25T09:02:43Z job k6-usbtrx-sweep2m-b done
