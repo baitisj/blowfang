@@ -1,0 +1,52 @@
+{
+ "id": "uv21-micro-twice-a",
+ "who": "sotto-tts",
+ "freq_mhz": "bench",
+ "minutes": 15,
+ "steps": [
+  {
+   "do": "radio.identify",
+   "radio": "uv21"
+  },
+  {
+   "do": "kdh.probe",
+   "args": [
+    "--wait-boot-s",
+    "60"
+   ]
+  },
+  {
+   "do": "kdh.flash",
+   "image": "job:uv21-base.zip",
+   "ci_artifact": 17877373057,
+   "commit": "69a207f6189587b72ef144ca35de9385b6e418ed",
+   "fetch": true
+  },
+  {
+   "do": "wait",
+   "seconds": 10
+  },
+  {
+   "do": "radio.identify",
+   "radio": "uv21"
+  },
+  {
+   "do": "uv21.tts",
+   "args": [
+    "440850000"
+   ]
+  },
+  {
+   "do": "uv21.tts",
+   "args": [
+    "146520000"
+   ]
+  },
+  {
+   "do": "uv21.tts",
+   "args": [
+    "223440000"
+   ]
+  }
+ ]
+}
