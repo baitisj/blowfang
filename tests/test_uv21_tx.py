@@ -283,12 +283,12 @@ def test_mictones_arms_waits_for_one_key_and_hears_the_tones():
     ready line, nothing keyed while it waits), a key pressed and let go is the go, then each key-up
     stays inside 70 cm at the idle or low-power PA word, and the Goertzel bins hear the two tones
     a first-order sigma-delta stream on PB1 carries (1 kHz at -10.5 dB, 300 Hz at -14 dB of full
-    scale) at their levels, though the reader's samples come at 7,800 a second, not 8,000, and
+    scale) at their levels, though the reader's samples come at 6,900 a second, not 8,000 (the radio measured 6,926), and
     well above the bins between them; a key after the take ends it with the results said again"""
     import math
     import test_uv21_mod as tm
     from unicorn import UC_HOOK_MEM_READ
-    FS, CYCCNT = 7800, 0xE0001004
+    FS, CYCCNT = 6900, 0xE0001004
     from modem import uv21mod
     from sim.uv21.board import KEY, UV21Board, build, signed
     from test_uv21_surf import until
@@ -352,6 +352,6 @@ def test_mictones_arms_waits_for_one_key_and_hears_the_tones():
     tone = re.findall(r"mt tone 200=(\S+) 300=(\S+) 450=(\S+) 700=(\S+) 1000=(\S+)", out)[-1]
     ref = re.findall(r"mt ref 275=(\S+) 425=(\S+) 625=(\S+) 875=(\S+) 1525=(\S+)", out)[-1]
     t = dict(zip((200, 300, 450, 700, 1000), map(float, tone)))
-    assert re.findall(r"mt ku=1 rest=\S+ ac=\S+ n=1600 fs=(\d+)", out)[-1] in ("7799", "7800", "7801"), out[-800:]
+    assert re.findall(r"mt ku=1 rest=\S+ ac=\S+ n=1600 fs=(\d+)", out)[-1] in ("6899", "6900", "6901"), out[-800:]
     assert abs(t[1000] - 20 * math.log10(0.3)) < 1.0 and abs(t[300] - 20 * math.log10(0.2)) < 1.0, (tone, ref)
     assert max(map(float, ref)) < t[300] - 30, (tone, ref)

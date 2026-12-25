@@ -9,12 +9,13 @@
    PTT held 300 ms (only once it has read high for a second, so pulling the cable is never a go).
    "ARM ready ..." goes out on the cable for the runner's arm step before the wait.
 
-   After the go (1 s for the key's click to die away), KU_N key-ups on 440.850, each under the
-   base's 15 s limit and only onto a clear channel: keyed with the PA off (the mic converter runs
+   After the go (1 s for the key's click to die away), KU_N key-ups on 440.850, each ending by 14 s (the
+   base's limit is 15 s) and only onto a clear channel: keyed with the PA off (the mic converter runs
    only keyed; nothing but the chip's leak goes out), the CW ID (AG7EW, the PA keyed at the radio's
    own low power) at the start of the first and the end of the last, the mic gains as txcheck sets
    them, the mic opened, 800 ms to settle, one 400-sample read for the stream's rest level, then
-   blocks of 1,600 samples (200 ms), less that rest, through a Goertzel at each chord tone and at five
+   blocks of 1,600 samples (200 ms), less that rest and Hann-windowed (the bins sit off the
+   5 Hz grid at the reader's true rate), through a Goertzel at each chord tone and at five
    bins between them that no product of the chord lands on (275 425 625 875 1525 Hz). Nothing of
    the sound is kept: only the bins' summed powers and each key-up's rest and AC level.
 
@@ -52,11 +53,13 @@
 #define KU_N 4                            /* key-ups */
 #endif
 #ifndef BLK_ID
-#define BLK_ID 45                         /* 200 ms blocks in a key-up with the ID: 13.1 s keyed */
+#define BLK_ID 60                         /* blocks at most in a key-up with the ID, */
 #endif
 #ifndef BLK
-#define BLK 60                            /* and without: 12.8 s keyed (the base's limit is 15) */
+#define BLK 80                            /* and without; fewer once the key-up's time is near */
 #endif
+#define KEYED_MAX_MS 14000u               /* each key-up ends by then (the base's limit is 15 s) */
+#define ID_MS (50u * UNIT_US / 1000u + 300u)   /* the CW ID's 50 units and the 300 ms before it */
 #ifndef GAP_MS
 #define GAP_MS 1500u                      /* unkeyed between key-ups */
 #endif
@@ -84,6 +87,8 @@ static const uint16_t bin_hz[NB] = {200, 300, 450, 700, 1000, 275, 425, 625, 875
 #define CPS16_NOM 240000u                 /* 16 x cycles a sample at 8 kHz */
 #define W_K 943231700u                    /* 2 pi 2^30 / (16 SCLK), Q28: w (Q30) = Hz x cps16 x W_K >> 28 */
 #define ONE (1 << 30)
+#define HANN_C 1073733545                 /* cos, sin (2 pi / 1600), Q30 */
+#define HANN_S 4216563
 /* log2(1 + i / 32) in Q16 */
 static const uint32_t lg[33] = {0, 2909, 5732, 8473, 11136, 13727, 16248, 18704, 21098, 23433, 25711,
                                 27936, 30109, 32234, 34312, 36346, 38336, 40286, 42196, 44068, 45904,
@@ -94,7 +99,8 @@ typedef struct {
   char ln[64];
   int16_t buf[CHUNK];
   int32_t s1[NB], s2[NB];
-  int32_t c2[NB], sn[NB];                 /* 2 cos w, sin w in Q28 at this key-up's rate */
+  int32_t c2[NB], sn[NB];
+  int32_t hc, hs;                         /* the Hann window's cos / sin for the block's next sample, Q30 */                 /* 2 cos w, sin w in Q28 at this key-up's rate */
   uint32_t fs[KU_N];                      /* each key-up's measured rate, Hz (0: the counter read 0) */
   uint64_t pw[NB];                        /* each bin's block powers >> 8, summed */
   uint64_t ac[KU_N];                      /* each key-up's sum of (x - rest)^2 */
@@ -192,9 +198,10 @@ static char *put_db(char *p, int32_t t) {       /* tenths as "-31.0" */
   *p = 0;
   return p;
 }
-static int32_t tone_db(const mem_t *m, int b) { /* dB of a full-scale sine, tenths */
+static int32_t tone_db(const mem_t *m, int b) { /* dB of a full-scale sine, tenths (+6.0: the Hann
+                                                   window's coherent gain of 1/2) */
   if (!m->pw[b]) return -9990;
-  return db10(m->pw[b]) + 241 - db10((uint64_t)(m->blocks ? m->blocks : 1)) - 1457;
+  return db10(m->pw[b]) + 241 + 60 - db10((uint64_t)(m->blocks ? m->blocks : 1)) - 1457;
 }
 
 static void results(const um_api_t *api, mem_t *m) {
@@ -288,7 +295,7 @@ static void cw(const um_api_t *api) {
 static int32_t mulq(int32_t a, int32_t b) { return (int32_t)(((int64_t)a * b) >> 30); }
 
 /* cos w and sin w, Q30, for 0 <= w < 1.4 rad (Q30): Taylor to w^10, error under 1e-6 there */
-static void cos_sin(int32_t w, int32_t *c, int32_t *sn) {
+static void cos_sin_half(int32_t w, int32_t *c, int32_t *sn) {
   int32_t w2 = mulq(w, w), t;
   t = ONE - mulq(w2, 11930465);                 /* 1 / 90 */
   t = ONE - mulq(mulq(w2, 19173961), t);        /* 1 / 56 */
@@ -303,9 +310,18 @@ static void cos_sin(int32_t w, int32_t *c, int32_t *sn) {
   *sn = mulq(w, t);
 }
 
-/* the bins' coefficients for samples cps16 / 16 cycles apart (7,000 to 9,500 a second, else 8,000) */
+/* for 0 <= w < 2 rad: the half angle's, doubled */
+static void cos_sin(int32_t w, int32_t *c, int32_t *sn) {
+  int32_t ch, sh;
+  cos_sin_half(w >> 1, &ch, &sh);
+  *c = (mulq(ch, ch) - (ONE >> 1)) * 2;
+  *sn = mulq(sh, ch) * 2;
+}
+
+/* the bins' coefficients for samples cps16 / 16 cycles apart (5,000 to 10,000 a second, else
+   8,000; the radio's first take, 2026-12-25, measured 6,926) */
 static void coefs(mem_t *m, uint32_t cps16) {
-  if (cps16 < 202105u || cps16 > 274286u) cps16 = CPS16_NOM;
+  if (cps16 < 192000u || cps16 > 384000u) cps16 = CPS16_NOM;
   for (int b = 0; b < NB; b++) {
     int32_t w = (int32_t)(((uint64_t)(bin_hz[b] * cps16) * W_K) >> 28), c, sn;
     cos_sin(w, &c, &sn);
@@ -321,6 +337,10 @@ static int feed(const um_api_t *api, mem_t *m, int ku, int n) {
   for (int i = 0; i < got; i++) {
     int32_t x = m->buf[i], d = x - m->rest[ku];
     m->ac[ku] += (uint64_t)((int64_t)d * d);
+    d = mulq(d, (ONE - m->hc) >> 1);            /* Hann: 0.5 - 0.5 cos(2 pi n / 1600) */
+    int32_t hc = mulq(m->hc, HANN_C) - mulq(m->hs, HANN_S);
+    m->hs = mulq(m->hs, HANN_C) + mulq(m->hc, HANN_S);
+    m->hc = hc;
     for (int b = 0; b < NB; b++) {
       int32_t s = d + (int32_t)(((int64_t)m->c2[b] * m->s1[b]) >> 28) - m->s2[b];
       m->s2[b] = m->s1[b];
@@ -339,6 +359,8 @@ static void block_end(const um_api_t *api, mem_t *m) {
     m->pw[b] += (uint64_t)(re * re + im * im) >> 8;
     m->s1[b] = m->s2[b] = 0;
   }
+  m->hc = ONE;
+  m->hs = 0;
   m->blocks++;
 }
 
@@ -364,6 +386,7 @@ static int key_up(const um_api_t *api, mem_t *m, int ku, uint16_t r18, uint16_t 
     m->on[ku] = rc;
     return -5;
   }
+  uint32_t t_key = api->ms();
   api->tx_pa(0);
   um_wait_us(api, 300000u);
   if (first) cw(api);
@@ -380,11 +403,17 @@ static int key_up(const um_api_t *api, mem_t *m, int ku, uint16_t r18, uint16_t 
     uint32_t cps16 = got == CHUNK ? cyc / (CHUNK / 16) : 0;
     m->fs[ku] = cps16 ? 16u * SCLK / cps16 : 0;
     coefs(m, cps16);
+    m->hc = ONE;
+    m->hs = 0;
+    uint32_t blk_ms = 1000u * N_BLK / (m->fs[ku] >= 5000u && m->fs[ku] <= 10000u ? m->fs[ku] : 8000u) + 20u;
     for (int k = 0; k < blk; k++) {
+      if (api->ms() - t_key + blk_ms + (last ? ID_MS : 0u) > KEYED_MAX_MS) break;
       int ok = 1;
       for (int c = 0; c < N_BLK / CHUNK && ok; c++) ok = feed(api, m, ku, CHUNK);
       if (!ok) {                                /* keyed down early: this block is not whole */
         for (int b = 0; b < NB; b++) m->s1[b] = m->s2[b] = 0;
+        m->hc = ONE;
+        m->hs = 0;
         break;
       }
       block_end(api, m);
