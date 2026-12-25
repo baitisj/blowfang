@@ -4,21 +4,17 @@
  "autoupdate": true,
  "paused": null,
  "ic7100_held": null,
- "running": {
-  "id": "k6-usbvfo-listen-b",
-  "who": "usbvfo",
-  "since": "2026-12-25T08:01:05Z"
- },
+ "running": null,
  "waiting": [],
- "last_poll": "2026-12-25T08:00:57Z",
+ "last_poll": "2026-12-25T08:03:08Z",
  "error": null,
  "update": null,
  "battery": {
   "k6": {
-   "utc": "2026-12-25T08:00:18Z",
+   "utc": "2026-12-25T08:01:32Z",
    "state": "UNKNOWN",
    "why": "no line from the radio",
-   "seen": "2026-12-25T08:00:18Z"
+   "seen": "2026-12-25T08:01:32Z"
   },
   "uv21": {
    "utc": "2026-12-25T07:53:07Z",
@@ -67,5 +63,5 @@
   "since": null
  },
  "k6_resident": null,
- "updated": "2026-12-25T08:01:05Z"
+ "updated": "2026-12-25T08:03:08Z"
 }
