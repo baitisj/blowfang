@@ -1,0 +1,10 @@
+{
+ "step": "flash",
+ "image_sha256": "2b73372ba42a53ec85278cffa56ced743473af7a516238cfdf227d9973437044",
+ "bytes": 57564,
+ "packages": 57,
+ "declared": 57,
+ "sent": 57,
+ "result": "ok",
+ "keyed": true
+}

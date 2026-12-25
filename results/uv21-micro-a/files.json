@@ -1,0 +1,37 @@
+[
+ {
+  "name": "probe.json",
+  "bytes": 56,
+  "sha256": "b059e42ed632a213333b4e6c316c05cd78d1ce5b81ba27dc1d4479b87c3ae6bd",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/uv21-micro-a/probe.json"
+ },
+ {
+  "name": "identify-uv21.json",
+  "bytes": 151,
+  "sha256": "3fadabac80c3af7d021766d6d2237888e409a1129c528f1dcf8fc7c2cea79ff6",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/uv21-micro-a/identify-uv21.json"
+ },
+ {
+  "name": "flash.json",
+  "bytes": 202,
+  "sha256": "0a1094b0b8fcfcb3eff7d98d736a075a4c1d665eb33f6bf4e9f96d624d580de7",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/uv21-micro-a/flash.json"
+ },
+ {
+  "name": "identity.json",
+  "bytes": 312,
+  "sha256": "a5aa7565e24224ae747f0d3df2efda6d29b2d811c168026e264e1bd3f2c198dd",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/uv21-micro-a/identity.json"
+ },
+ {
+  "name": "uv21mod.log",
+  "bytes": 486,
+  "sha256": "9cea679af7a240677b9140abb4feddf1941f1964ab8a04f7eba88823e8566864",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/uv21-micro-a/uv21mod.log"
+ }
+]

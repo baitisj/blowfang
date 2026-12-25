@@ -1,0 +1,24 @@
+hello uv21 rf=4829 ram=2f20
+um stk=099c
+um end 00004829
+tt id=c46015 sr=00
+tt erased=4096/4096 crc=2c17087a want=06d4e7e4
+tt f=01
+um stk=099c
+um end 00000001
+tt id=c46015 sr=00
+tt erased=4096/4096 crc=2c17087a want=06d4e7e4
+tt erase ok
+tt prog ok
+tt erased=152/4096 crc=06d4e7e4 want=06d4e7e4
+tt f=00
+um stk=099c
+um end 00000000
+tt id=c46015 sr=00
+tt erased=152/4096 crc=06d4e7e4 want=06d4e7e4
+tt f=00
+um stk=099c
+um end 00000000
+hello uv21 rf=4829 ram=2f20
+um stk=0998
+um end 00004829

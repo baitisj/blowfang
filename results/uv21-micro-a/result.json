@@ -1,7 +1,94 @@
 {
  "id": "uv21-micro-a",
- "status": "running",
- "since": "2026-12-25T22:35:24Z",
+ "who": "sotto-tts",
+ "started": "2026-12-25T22:35:26Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "radio.identify",
+   "started": "2026-12-25T22:35:26Z",
+   "ended": "2026-12-25T22:35:28Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "mod.run",
+   "started": "2026-12-25T22:35:28Z",
+   "ended": "2026-12-25T22:35:29Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "mod.run",
+   "started": "2026-12-25T22:35:29Z",
+   "ended": "2026-12-25T22:35:30Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "mod.run",
+   "started": "2026-12-25T22:35:30Z",
+   "ended": "2026-12-25T22:35:32Z",
+   "rc": 0
+  },
+  {
+   "n": 5,
+   "do": "mod.run",
+   "started": "2026-12-25T22:35:32Z",
+   "ended": "2026-12-25T22:35:33Z",
+   "rc": 0
+  },
+  {
+   "n": 6,
+   "do": "kdh.probe",
+   "started": "2026-12-25T22:35:33Z",
+   "ended": "2026-12-25T22:35:34Z",
+   "rc": 0
+  },
+  {
+   "n": 7,
+   "do": "kdh.flash",
+   "started": "2026-12-25T22:35:34Z",
+   "ended": "2026-12-25T22:35:46Z",
+   "rc": 0
+  },
+  {
+   "n": 8,
+   "do": "wait",
+   "started": "2026-12-25T22:35:46Z",
+   "ended": "2026-12-25T22:35:56Z",
+   "rc": 0
+  },
+  {
+   "n": 9,
+   "do": "radio.identify",
+   "started": "2026-12-25T22:35:56Z",
+   "ended": "2026-12-25T22:35:58Z",
+   "rc": 0
+  },
+  {
+   "n": 10,
+   "do": "mod.run",
+   "started": "2026-12-25T22:35:58Z",
+   "ended": "2026-12-25T22:35:59Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-0b0a825cb2d8",
+ "head": "0b0a825cb2d8be7b3ee5d3693c6c6204588e788f",
+ "sources": "/home/baitisj/blowfang-work/worktrees/src-e229ca77f55b",
+ "sources_head": "e229ca77f55b7853a953caf33247414e30ca5cc4",
+ "ended": "2026-12-25T22:35:59Z",
+ "battery": {
+  "uv21": {
+   "state": "OK",
+   "why": "ADC 2932, 3 bars, about 8.78 V (the firmware's default calibration, not measured; the state goes by the bars)",
+   "adc": 2932,
+   "bars": 3,
+   "est_mv": 8783
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "e7e1ba251e331840b65fb4a4b11f969f3b6663f5",
@@ -19,5 +106,5 @@
   ]
  },
  "runner_commit": "0b0a825cb2d8be7b3ee5d3693c6c6204588e788f",
- "updated": "2026-12-25T22:35:24Z"
+ "updated": "2026-12-25T22:36:09Z"
 }
