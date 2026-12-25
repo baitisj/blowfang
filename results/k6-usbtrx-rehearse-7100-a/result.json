@@ -1,12 +1,99 @@
 {
  "id": "k6-usbtrx-rehearse-7100-a",
- "status": "running",
- "since": "2026-12-25T20:54:25Z",
+ "who": "usbvfo",
+ "started": "2026-12-25T20:54:52Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mod.run",
+   "started": "2026-12-25T20:54:52Z",
+   "ended": "2026-12-25T20:54:54Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "wait",
+   "started": "2026-12-25T20:54:54Z",
+   "ended": "2026-12-25T20:55:16Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "logger",
+   "started": "2026-12-25T20:55:16Z",
+   "ended": "2026-12-25T20:55:18Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "ic7100.rec",
+   "started": "2026-12-25T20:55:18Z",
+   "ended": "2026-12-25T20:55:20Z",
+   "rc": 0
+  },
+  {
+   "n": 5,
+   "do": "pluto",
+   "started": "2026-12-25T20:55:20Z",
+   "ended": "2026-12-25T20:55:34Z",
+   "rc": 0
+  },
+  {
+   "n": 6,
+   "do": "pluto",
+   "started": "2026-12-25T20:55:34Z",
+   "ended": "2026-12-25T20:58:49Z",
+   "rc": 0
+  },
+  {
+   "n": 7,
+   "do": "decode",
+   "started": "2026-12-25T20:58:49Z",
+   "ended": "2026-12-25T20:58:52Z",
+   "rc": 1
+  },
+  {
+   "n": 8,
+   "do": "wait",
+   "started": "2026-12-25T20:58:52Z",
+   "ended": "2026-12-25T20:59:22Z",
+   "rc": 0
+  },
+  {
+   "n": 9,
+   "do": "decode",
+   "started": "2026-12-25T20:59:22Z",
+   "ended": "2026-12-25T20:59:23Z",
+   "rc": 0
+  },
+  {
+   "n": 10,
+   "do": "wait",
+   "started": "2026-12-25T20:59:23Z",
+   "ended": "2026-12-25T20:59:33Z",
+   "rc": 1,
+   "why": "cancelled"
+  }
+ ],
+ "status": "cancelled",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-0b0a825cb2d8",
+ "head": "0b0a825cb2d8be7b3ee5d3693c6c6204588e788f",
+ "sources": "/home/baitisj/blowfang-work/worktrees/src-b6d95cbc5a97",
+ "sources_head": "b6d95cbc5a979da05ba821e3b382c3477732c8e6",
+ "reason": "step 10 (wait): cancelled",
+ "ended": "2026-12-25T20:59:33Z",
+ "battery": {
+  "k6": {
+   "state": "CHARGER",
+   "why": "8560 mV: on the charger or just off it",
+   "mv": 8560
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "9929f4e7f42254a2529d9062bd27d90f266adfcb",
   "path": "jobs/k6-usbtrx-rehearse-7100-a"
  },
  "runner_commit": "0b0a825cb2d8be7b3ee5d3693c6c6204588e788f",
- "updated": "2026-12-25T20:54:25Z"
+ "updated": "2026-12-25T20:59:34Z"
 }
