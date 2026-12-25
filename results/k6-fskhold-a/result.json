@@ -1,12 +1,64 @@
 {
  "id": "k6-fskhold-a",
- "status": "running",
- "since": "2026-12-25T04:18:39Z",
+ "who": "usbvfo",
+ "started": "2026-12-25T04:18:44Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "pluto",
+   "started": "2026-12-25T04:18:44Z",
+   "ended": "2026-12-25T04:18:46Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "wait",
+   "started": "2026-12-25T04:18:46Z",
+   "ended": "2026-12-25T04:18:50Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "mod.run",
+   "started": "2026-12-25T04:18:50Z",
+   "ended": "2026-12-25T04:19:00Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "wait",
+   "started": "2026-12-25T04:19:00Z",
+   "ended": "2026-12-25T04:19:30Z",
+   "rc": 0
+  },
+  {
+   "n": 5,
+   "do": "decode",
+   "started": "2026-12-25T04:19:30Z",
+   "ended": "2026-12-25T04:19:30Z",
+   "rc": 1
+  }
+ ],
+ "status": "failed",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-73dd8f1d385d",
+ "head": "73dd8f1d385d976539afc559bb2dd71ffff4bfe7",
+ "sources": "/home/baitisj/blowfang-work/worktrees/src-42f99ed15146",
+ "sources_head": "42f99ed151466e2166ed15342414bab9fe58505d",
+ "reason": "step 5 (decode): exit 1",
+ "ended": "2026-12-25T04:19:30Z",
+ "battery": {
+  "k6": {
+   "state": "CHARGER",
+   "why": "8510 mV: on the charger or just off it",
+   "mv": 8510,
+   "bars": 4
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "85f32294597423f39be70bf67603082e694f285c",
   "path": "jobs/k6-fskhold-a"
  },
  "runner_commit": "73dd8f1d385d976539afc559bb2dd71ffff4bfe7",
- "updated": "2026-12-25T04:18:39Z"
+ "updated": "2026-12-25T04:19:41Z"
 }
