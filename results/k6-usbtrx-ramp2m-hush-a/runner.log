@@ -1,0 +1,17 @@
+2026-12-25T21:46:51Z job k6-usbtrx-ramp2m-hush-a by usbvfo, checkout /home/baitisj/blowfang-work/worktrees/inbox-0b0a825cb2d8 at 0b0a825cb2d8be7b3ee5d3693c6c6204588e788f, module sources /home/baitisj/blowfang-work/worktrees/src-50a19a8bbef8 at 50a19a8bbef83aab9f18b5cb9ecfad7d4ff35526
+2026-12-25T21:46:51Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-0b0a825cb2d8/tools/k6_install.py --port /dev/ttyUSB2 --key-file /home/baitisj/.config/sotto/k6-mod.key run /home/baitisj/blowfang-work/worktrees/src-50a19a8bbef8/c/k6/mod/usbtrx.c -D UV_HOME_HZ=145750000 -D UV_RUN_MS=200000 -D UV_TX_TEST=60000 -D UV_TX_TEST_HZ=1000 -D UV_TX_TEST_RAMP=1 -D UV_HUSH=30720 --log /home/baitisj/blowfang-work/runs/queue/k6-usbtrx-ramp2m-hush-a/k6mod.log --seconds 20
+2026-12-25T21:46:53Z step 1 (mod.run) rc=0
+2026-12-25T21:47:15Z step 2 (wait) rc=0
+2026-12-25T21:47:15Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/bin/k6_bench.py serial-hold usbvfo -- timeout -s INT --kill-after=10 300 /usr/bin/python3 -m modem.k6_harness listen --k6 /dev/ttyUSB2 --log /home/baitisj/blowfang-work/runs/queue/k6-usbtrx-ramp2m-hush-a/k6mod.log
+2026-12-25T21:47:17Z step 3 (logger) rc=0
+2026-12-25T21:47:17Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-0b0a825cb2d8/tools/pluto_bench.py --as usbvfo rx /home/baitisj/blowfang-work/runs/queue/k6-usbtrx-ramp2m-hush-a/ramp.cf32 --hz 145748000 --seconds 100 --gain 30
+/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-ramp2m-hush-a/ramp.cf32: 100.0 s on 145748000 Hz at 240000 complex64 (/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-ramp2m-hush-a/ramp.cf32), floor -82.6 dBFS, signal on 57%, kept up
+2026-12-25T21:50:01Z step 4 (pluto) rc=0
+2026-12-25T21:50:01Z $ /usr/bin/python3 tools/bench_carrier.py /home/baitisj/blowfang-work/runs/queue/k6-usbtrx-ramp2m-hush-a/ramp.cf32 /home/baitisj/blowfang-work/runs/queue/k6-usbtrx-ramp2m-hush-a/ramp_carrier.json
+ramp.cf32: 100.0 s, carrier +3111.5 Hz from 145748000, up 56.9 s, floor -78.3 dBFS, 5691 trace points, 1147 windows
+carrier places: -0.4 .. +3122.8 Hz, level 0.2 dBFS at most
+2026-12-25T21:50:05Z step 5 (decode) rc=0
+2026-12-25T21:50:05Z $ /usr/bin/python3 /home/baitisj/blowfang-work/bin/k6_bench.py serial-release usbvfo
+the port is free (usbvfo let go)
+2026-12-25T21:50:06Z step 6 (logger.stop) rc=0
+2026-12-25T21:50:06Z job k6-usbtrx-ramp2m-hush-a done
