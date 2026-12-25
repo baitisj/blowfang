@@ -158,6 +158,7 @@ typedef struct {
   uint32_t t_mic;              /* USB TRX: the last over's mic levels said again every 10 s for 15 min
                                   (the cable is out while talking; the logger hears them after) */
   uint8_t mic_n;
+  uint8_t rung;                /* UV_LADDER: the next over's rung (UV_RUNGS) */
   int lock;                    /* UV_ARM: the keypad's auto-lock as found, put back at the end */
 #if defined(UV_TX) && defined(UV_TX_TEST)
   uint8_t tested;              /* the bench build's over went (once, even if it was cut short) */
@@ -443,18 +444,30 @@ static void transmit(uv_t *s, uint32_t test) {
   ui_now(&s->u);
   speaker(s, 0);
   p = put(dial_say(put(l, "usbvfo tx "), s->hz), test ? " test" : "");
+#ifdef UV_LADDER
+  *ui_dec(put(p, " rung="), s->rung, 1) = 0;
+#endif
   api->say(l);
   rx_back(s);                           /* keyed with the pager's own settings */
   api->tune(s->hz, 1);                  /* and wide: the core keys in the bandwidth the last tune
                                            chose (enter_tx writes REG_43 from it), and narrow halves
                                            the transmitter's deviation, so every held-FSK offset
                                            (k6-ssbhold-a..d, docs/k6-usbvfo.md) */
-  why = uv_tx(api, s->hz, uv_held, &h, test);
+  why = uv_tx(api, s->hz, uv_held, &h, test, s->rung);
+#ifdef UV_LADDER
+  s->rung = s->rung + 1u >= UV_RUNG_N ? 0u : (uint8_t)(s->rung + 1u);
+#endif
   s->t_mic = api->ms();
   s->mic_n = 90;
   api->say(why ? why : "usbvfo tx end");
   (void)p;
   demod(s);                             /* the receiver's set-up and the dial again */
+#ifdef UV_LADDER
+  if (!why) {
+    *ui_dec(put(l, "DONE, NEXT RUNG "), s->rung, 1) = 0;   /* the screen keeps its own copy */
+    why = l;
+  }
+#endif
   note(s, why ? why : "TX DONE");
 }
 #endif
