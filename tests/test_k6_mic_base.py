@@ -417,7 +417,7 @@ def ssb_go(hz=145_750_000, pa=1):
 def test_level_21_ssb_player_plays_the_ring_keyed_with_the_mic_open():
     ret, regs, tx, writes = ssb_go()
     tail, dry, bad = ret % 1000, ret // 1000 % 100, ret // 100000
-    assert (tail, bad) == (40, 0), ret
+    assert (tail, bad) == (40, 2), ret     # 2: closed by the module (ssbtx_stop), no bad word
     assert dry > 0                         # the ring ran out before the 64 ticks did
     assert [(a, b) for _, a, b in tx["ssb"]] == [(0x80 | i, 0x00D7 + (i << 8)) for i in range(40)]
     assert regs[0x36] == 0x27D7 and regs[0x70] == 0xA7

@@ -138,6 +138,9 @@ typedef struct {
 #ifdef UV_LOG_MS
   uint32_t t_log;
 #endif
+#if defined(UV_TX) && defined(UV_TX_TEST)
+  uint8_t tested;              /* the bench build's over went (once, even if it was cut short) */
+#endif
 } uv_t;
 
 static uint32_t rd(uint32_t a) { return *(volatile uint32_t *)a; }
@@ -490,8 +493,8 @@ int k6_main(const k6_api_t *api) {
     }
     ptt(s, now);
 #if defined(UV_TX) && defined(UV_TX_TEST)
-    if (!s->ptt && now >= UV_TX_TEST && now < UV_TX_TEST + 1000u) {
-      s->ptt = 1;                       /* once: a bench build's over by itself */
+    if (!s->tested && !s->ptt && now >= UV_TX_TEST && now < UV_TX_TEST + 1000u) {
+      s->ptt = s->tested = 1;           /* once: a bench build's over by itself */
       transmit(s, UV_TX_TEST);
       s->t_ptt = api->ms();
     }

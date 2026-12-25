@@ -89,7 +89,8 @@ def run(regs, moder=0, i2s_en=(0x31, 1), gp0_gate=True, src=SRC, model=None, spa
     RAM the module is given, at RAM + scratch_at (0x6000 leaves room for about 7 KB under the
     stack; a bigger one goes past the API table: put it at 0x10000). mmio: (base, size, read(uc, off, size, st), write(uc, off, size,
     value, st)) for more MCU peripherals. level: the API level the table says. tx: a dict
-    for the level-3 transmitter: tx["on_ret"] is what tx_on returns (default 0), and every
+    for the level-3 transmitter: tx["on_ret"] is what tx_on returns (default 0), tx["cut_us"] keys
+    down at the first call from then on (the base's transmit timeout, logged ("tx_off", "cut")), every
     tx_on/tx_off/tx_pa call is logged to tx["log"] as (name, arg, us); tx_pa returns -1 from
     tx["dead_us"] on, and every fd_write to tx["w"] as (reg, value, us) and its time in ns (with
     k6_clock's fraction) to tx["w_ns"]. rx_hz: what rx_hz says.
@@ -261,9 +262,11 @@ def run(regs, moder=0, i2s_en=(0x31, 1), gp0_gate=True, src=SRC, model=None, spa
         uc.mem_write(ring + 12, struct.pack("<3I", dry, late, bad))
 
     def ssb_close(uc):
+        """ssbtx_stop: the player off, the ring's bad = 2 so a module waiting for room stops"""
         if core is not None and core.get("ssb_on"):
             ssb_drain(uc)
             core["ssb_on"] = False
+            uc.mem_write(core["ssb_ring"] + 20, struct.pack("<I", 2))
 
     def on_stub(uc, addr, size, _):
         name = NAMES[(addr - stubs) // 16]
@@ -272,6 +275,17 @@ def run(regs, moder=0, i2s_en=(0x31, 1), gp0_gate=True, src=SRC, model=None, spa
         r0, r1, r2 = uc.reg_read(A.UC_ARM_REG_R0), uc.reg_read(A.UC_ARM_REG_R1), uc.reg_read(A.UC_ARM_REG_R2)
         ret = 0
         ssb_drain(uc)
+        if tx is not None and st.get("keyed") and st["us"] >= tx.get("cut_us", float("inf")):
+            # the base's transmit timeout (mod_tx_guard, on any call): keyed down as tx_off does
+            if core is not None and core.get("mic_open"):
+                ssb_close(uc)
+                mic_close()
+            st["keyed"], st["pa"] = False, False
+            if level >= 14:
+                regs[0x30] = 0xBFF1
+                regs[0x33] = regs.get(0x33, 0) & ~0x0020
+            tx.setdefault("log", []).append(("tx_off", "cut", st["us"]))
+            tx["cut_us"] = float("inf")
         if name == "say":
             st["said"].append(bytes(uc.mem_read(r0, 64)).split(b"\0")[0].decode())
             assert len(st["said"][-1]) <= 60, st["said"][-1]

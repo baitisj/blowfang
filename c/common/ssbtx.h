@@ -33,7 +33,10 @@ typedef struct {
   uint32_t mask;                     /* slots - 1 (a power of two, 16 or more) */
   volatile uint32_t dry;             /* ticks with the ring empty */
   volatile uint32_t late;            /* ticks the bus was busy (the pair waits for the next) */
-  volatile uint32_t bad;             /* 1 once a word failed the check (the player stopped) */
+  volatile uint32_t bad;             /* 1 once a word failed the check (the player stopped); 2 once
+                                        the base stopped it (ssbtx_stop: the module's close, or the
+                                        base keying down, its transmit timeout too), so a module
+                                        waiting for room in the ring stops waiting */
   uint32_t w[];                      /* SSBTX_PAIR(REG_70, REG_36) */
 } ssbtx_ring_t;
 

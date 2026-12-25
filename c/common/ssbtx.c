@@ -40,4 +40,8 @@ int ssbtx_next(ssbtx_t *s, uint32_t *w) {
   return 1;
 }
 
-void ssbtx_stop(ssbtx_t *s) { s->on = 0; }
+void ssbtx_stop(ssbtx_t *s) {
+  if (s->on && s->r)
+    s->r->bad = 2;
+  s->on = 0;
+}

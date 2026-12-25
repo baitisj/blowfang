@@ -33,9 +33,9 @@ def gain_hz(g):
     return (a + (b - a) * (g % 4) / 4) / 10
 
 
-def go(test_ms=1500, run_ms=6000, extra=()):
+def go(test_ms=1500, run_ms=6000, extra=(), cut_us=None):
     code = build(SRC, [("UV_TX_TEST", test_ms), ("UV_RUN_MS", run_ms), *extra])
-    tx = {}
+    tx = {} if cut_us is None else {"cut_us": cut_us}
     r = {**START, **AURA, 0x36: LOW, **{reg: 0x1000 + reg for reg in TX_REGS}}
     ret, said, regs, writes = run(r, code=code, level=21, lcd={}, keypad=[], tx=tx, spare=12704, scratch_at=0x10000,
                                   count=600_000_000, mmio=[gpioa()], paint=True,
@@ -164,3 +164,17 @@ def test_a_tone_between_fft_bins_has_no_block_rate_sidebands():
     assert abs(hz[np.argmax(spec)] - 400) < 2
     for side in (275, 525):
         assert spec[np.abs(hz - side) < 8].max() < -40, side
+
+
+def test_the_base_cutting_the_over_stops_the_player_and_the_module_carries_on():
+    # the base's transmit timeout keys down mid-over: the player stops (the ring's bad = 2), the
+    # module stops waiting for room, says so, and puts everything back
+    need_clang()
+    ret, said, regs, writes, tx = go(test_ms=4000, run_ms=9000, cut_us=4_500_000)
+    assert ret == 0, said
+    assert "TX: CUT (TIMEOUT)" in said, said
+    cut = [us for n, a, us in tx["log"] if a == "cut"]
+    assert len(cut) == 1
+    assert all(us <= cut[0] for us, _, _ in tx["ssb"])
+    for reg in TX_REGS:
+        assert regs[reg] == 0x1000 + reg, hex(reg)

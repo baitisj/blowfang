@@ -48,6 +48,7 @@
 #ifndef UV_TX_TEST_HZ2
 #define UV_TX_TEST_HZ2 0u
 #endif
+#define UV_STOPPED(t) ((t)->ring.bad == 2u ? "TX: CUT (TIMEOUT)" : "TX: PLAYER STOPPED")
 #define UV_PH(hz) ((uint32_t)(((uint64_t)(hz) << 32) / 8000u))   /* a sample's turn, 2^32 a turn */
 
 /* the module has no run-time library: ssblive_core.h's divides */
@@ -316,10 +317,10 @@ static const char *uv_tx(const k6_api_t *api, uint32_t dial, int (*held)(void *)
     if (api->ssb(KM_SSB_OPEN, &t->ring, UV_TX_RING)) {
       why = "TX: OUTSIDE THE GATE";
     } else {
-      if (test && uv_cw(api, t, 2u)) why = "TX: PLAYER STOPPED";
+      if (test && uv_cw(api, t, 2u)) why = UV_STOPPED(t);
       if (test) t_end = api->ms() + test;  /* the test tone's time, after the ID */
 #ifdef UV_TX_HOLD
-      if (!why && uv_hold(api, t, ctx)) why = "TX: PLAYER STOPPED";
+      if (!why && uv_hold(api, t, ctx)) why = UV_STOPPED(t);
       t_end = api->ms();
 #endif
       /* the voice */
@@ -342,7 +343,7 @@ static const char *uv_tx(const k6_api_t *api, uint32_t dial, int (*held)(void *)
           }
         }
         if (uv_block(api, t)) {
-          why = "TX: PLAYER STOPPED";
+          why = UV_STOPPED(t);
           break;
         }
       }
@@ -350,7 +351,7 @@ static const char *uv_tx(const k6_api_t *api, uint32_t dial, int (*held)(void *)
       if (!why) {
         r = uv_cw(api, t, 8u);
         while (!r && t->ring.tail != t->ring.head && !t->ring.bad) api->delay_us(1000);
-        if (r || t->ring.bad) why = "TX: PLAYER STOPPED";
+        if (r || t->ring.bad) why = UV_STOPPED(t);
       }
       api->ssb(KM_SSB_CLOSE, &t->ring, 0);
     }
