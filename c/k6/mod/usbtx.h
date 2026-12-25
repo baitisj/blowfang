@@ -240,21 +240,26 @@ static int uv_cw(const k6_api_t *api, uv_tx_t *t, uint32_t lead) {
 /* a bench probe build (-D UV_TX_HOLD, with UV_TX_TEST): in place of the test tone, the player
    holds fixed pairs, UV_HOLD_N samples each (300 ms), so the Pluto can set the player's carrier
    beside the held-FSK table that fd_write made (fskhold.c): gains 0, 8, 16, 32, 64, 96 at the top
-   envelope code, 32 at the least, 16 and 24 alternating each sample, then each 8 samples */
+   envelope code, 32 at the least, 16 and 24 alternating each sample, then each 8 samples, 32 with
+   REG_36 at the radio's own low power word, then the ring left dry (the player writes nothing)
+   while fd_write sets REG_70 to 32 itself */
 #define UV_HOLD_N 2400u
-#define UV_HOLD_SEGS 9u
-static const uint8_t UV_HOLD_G[UV_HOLD_SEGS] = {0, 8, 16, 32, 64, 96, 32, 16, 16};
-static const uint8_t UV_HOLD_G2[UV_HOLD_SEGS] = {0, 8, 16, 32, 64, 96, 32, 24, 24};
-static const uint8_t UV_HOLD_EVERY[UV_HOLD_SEGS] = {1, 1, 1, 1, 1, 1, 1, 1, 8};
+#define UV_HOLD_SEGS 10u
+static const uint8_t UV_HOLD_G[UV_HOLD_SEGS] = {0, 8, 16, 32, 64, 96, 32, 16, 16, 32};
+static const uint8_t UV_HOLD_G2[UV_HOLD_SEGS] = {0, 8, 16, 32, 64, 96, 32, 24, 24, 32};
+static const uint8_t UV_HOLD_EVERY[UV_HOLD_SEGS] = {1, 1, 1, 1, 1, 1, 1, 1, 8, 1};
 static int uv_hold(const k6_api_t *api, uv_tx_t *t) {
   uint8_t on = uv_cut(0xD6u, (uint8_t)t->low), least = uv_cut(0x40u, (uint8_t)t->low);
   uint32_t k, i;
   for (k = 0; k < UV_HOLD_SEGS; k++)
     for (i = 0; i < UV_HOLD_N; i++)
       if (uv_push(api, t, 0x80u | ((i / UV_HOLD_EVERY[k]) & 1u ? UV_HOLD_G2[k] : UV_HOLD_G[k]),
-                  t->apc | (k == 6u ? least : on), 1))
+                  k == 9u ? t->apc | t->low : t->apc | (k == 6u ? least : on), 1))
         return -1;
-  return 0;
+  while (t->ring.tail != t->ring.head && !t->ring.bad) api->delay_us(1000);
+  api->fd_write(0x70, 0x80u | 32u);      /* the player open, its ring dry: fd_write's own 32 */
+  api->delay_us(300000u);
+  return t->ring.bad ? -1 : 0;
 }
 #endif
 
