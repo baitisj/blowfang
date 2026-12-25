@@ -1,0 +1,94 @@
+{
+ "id": "k6-usbvfo-rx-b",
+ "who": "usbvfo",
+ "freq_mhz": "bench",
+ "minutes": 14,
+ "sources_commit": "10f04449139ee324ce003004519f79311a0afeea",
+ "steps": [
+  {
+   "do": "mod.run",
+   "radio": "k6",
+   "args": [
+    "usbvfo",
+    "UV_HOME_HZ=145749000",
+    "UV_RUN_MS=60000",
+    "UV_LOG_MS=250"
+   ],
+   "seconds": 130,
+   "background": true
+  },
+  {
+   "do": "wait",
+   "file": "k6mod.log",
+   "pattern": "usbvfo 145.74900 USB",
+   "seconds": 150
+  },
+  {
+   "do": "wait",
+   "seconds": 5
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "cw",
+    "VVV DE AG7EW",
+    "--hz",
+    "145750000",
+    "--levels",
+    "0,-15,-30",
+    "--gain",
+    "-30"
+   ]
+  },
+  {
+   "do": "wait",
+   "file": "k6mod.log",
+   "pattern": "ret=",
+   "seconds": 90,
+   "continue_on_error": true
+  },
+  {
+   "do": "wait",
+   "seconds": 5
+  },
+  {
+   "do": "mod.run",
+   "radio": "k6",
+   "args": [
+    "usbvfo",
+    "UV_HOME_HZ=440849000",
+    "UV_RUN_MS=60000",
+    "UV_LOG_MS=250"
+   ],
+   "seconds": 130,
+   "background": true
+  },
+  {
+   "do": "wait",
+   "file": "k6mod.log",
+   "pattern": "usbvfo 440.84900 USB",
+   "seconds": 150
+  },
+  {
+   "do": "wait",
+   "seconds": 5
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "cw",
+    "VVV DE AG7EW",
+    "--hz",
+    "440850000",
+    "--levels",
+    "0,-15,-30",
+    "--gain",
+    "-60"
+   ]
+  },
+  {
+   "do": "wait",
+   "seconds": 75
+  }
+ ]
+}
