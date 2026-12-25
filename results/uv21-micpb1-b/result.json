@@ -1,0 +1,12 @@
+{
+ "id": "uv21-micpb1-b",
+ "status": "queued",
+ "queued": "2026-12-25T06:16:05Z",
+ "inbox": {
+  "branch": "claude/bench-jobs",
+  "commit": "a7957dc109464c64621869de34d23326ae3441d6",
+  "path": "jobs/uv21-micpb1-b"
+ },
+ "runner_commit": "f76d23c8ae8bcdee9d14df587500bf1c5357eef8",
+ "updated": "2026-12-25T06:16:05Z"
+}
