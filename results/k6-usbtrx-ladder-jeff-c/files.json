@@ -1,0 +1,68 @@
+[
+ {
+  "name": "ic7100.rec.out",
+  "bytes": 0,
+  "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-ladder-jeff-c/ic7100.rec.out"
+ },
+ {
+  "name": "mod.run.out",
+  "bytes": 88,
+  "sha256": "bfc815f9d5988da55a00aff03bcffd8f7020d87f56fb035aeb6c1a5eff22526e",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-ladder-jeff-c/mod.run.out"
+ },
+ {
+  "name": "voice.cf32.json",
+  "bytes": 151,
+  "sha256": "c827c2d6641fc7208a4bff6bd8725f28f8a3b1bb964d32bccaaf90f6195ac78a",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-ladder-jeff-c/voice.cf32.json"
+ },
+ {
+  "name": "take7100.json",
+  "bytes": 1839,
+  "sha256": "4887d28286d8588dee0f847c789432ba351df96d7436997711645bae92aec095",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-ladder-jeff-c/take7100.json"
+ },
+ {
+  "name": "logger.out",
+  "bytes": 3722,
+  "sha256": "694ab6aa4f5ff44d5c2017afd34fc25414b58902a07137467539c773ac7bd67e",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-ladder-jeff-c/logger.out"
+ },
+ {
+  "name": "k6mod.log",
+  "bytes": 4589,
+  "sha256": "0f687d96be6a885becc53cf2884578aa3d144a42610476bd3faa70b9539882da",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-ladder-jeff-c/k6mod.log"
+ },
+ {
+  "name": "voice.wav",
+  "bytes": 534444,
+  "sha256": "879e0276b83e7c78a4dae3e2b76ef0dc4bfff06635b092d8a07e864e6eb0d109",
+  "returned": false,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-ladder-jeff-c/voice.wav",
+  "kept": "not text (audio, IQ, images and dumps stay on hamlet)"
+ },
+ {
+  "name": "take7100.wav",
+  "bytes": 15296044,
+  "sha256": "6ad8ec01d20bdfadff75dfb06a30a38472700ad7e65d89bb80318da97ad99313",
+  "returned": false,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-ladder-jeff-c/take7100.wav",
+  "kept": "not text (audio, IQ, images and dumps stay on hamlet)"
+ },
+ {
+  "name": "voice.cf32",
+  "bytes": 230400000,
+  "sha256": "f1bc0fa796a04d9590b1b310545e547dec7822bff5fdbe11eb04a540f0cdbd83",
+  "returned": false,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-ladder-jeff-c/voice.cf32",
+  "kept": "not text (audio, IQ, images and dumps stay on hamlet)"
+ }
+]

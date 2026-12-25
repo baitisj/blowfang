@@ -1,12 +1,110 @@
 {
  "id": "k6-usbtrx-ladder-jeff-c",
- "status": "running",
- "since": "2026-12-25T21:54:35Z",
+ "who": "usbvfo",
+ "started": "2026-12-25T21:55:02Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "wait",
+   "started": "2026-12-25T21:55:02Z",
+   "ended": "2026-12-25T21:55:42Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "mod.run",
+   "started": "2026-12-25T21:55:42Z",
+   "ended": "2026-12-25T21:55:44Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "wait",
+   "started": "2026-12-25T21:55:44Z",
+   "ended": "2026-12-25T21:56:06Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "logger",
+   "started": "2026-12-25T21:56:06Z",
+   "ended": "2026-12-25T21:56:08Z",
+   "rc": 0
+  },
+  {
+   "n": 5,
+   "do": "ic7100.rec",
+   "started": "2026-12-25T21:56:08Z",
+   "ended": "2026-12-25T21:56:10Z",
+   "rc": 0
+  },
+  {
+   "n": 6,
+   "do": "pluto",
+   "started": "2026-12-25T21:56:10Z",
+   "ended": "2026-12-25T21:56:24Z",
+   "rc": 0
+  },
+  {
+   "n": 7,
+   "do": "pluto",
+   "started": "2026-12-25T21:56:24Z",
+   "ended": "2026-12-25T21:59:40Z",
+   "rc": 0
+  },
+  {
+   "n": 8,
+   "do": "decode",
+   "started": "2026-12-25T21:59:40Z",
+   "ended": "2026-12-25T21:59:43Z",
+   "rc": 0
+  },
+  {
+   "n": 9,
+   "do": "wait",
+   "started": "2026-12-25T21:59:43Z",
+   "ended": "2026-12-25T22:04:44Z",
+   "rc": 0
+  },
+  {
+   "n": 10,
+   "do": "decode",
+   "started": "2026-12-25T22:04:44Z",
+   "ended": "2026-12-25T22:04:44Z",
+   "rc": 0
+  },
+  {
+   "n": 11,
+   "do": "wait",
+   "started": "2026-12-25T22:04:44Z",
+   "ended": "2026-12-25T22:09:44Z",
+   "rc": 0
+  },
+  {
+   "n": 12,
+   "do": "logger.stop",
+   "started": "2026-12-25T22:09:44Z",
+   "ended": "2026-12-25T22:09:45Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-0b0a825cb2d8",
+ "head": "0b0a825cb2d8be7b3ee5d3693c6c6204588e788f",
+ "sources": "/home/baitisj/blowfang-work/worktrees/src-50a19a8bbef8",
+ "sources_head": "50a19a8bbef83aab9f18b5cb9ecfad7d4ff35526",
+ "ended": "2026-12-25T22:09:45Z",
+ "battery": {
+  "k6": {
+   "state": "UNKNOWN",
+   "why": "no battery field in its lines"
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "57310f34dd935c99b3a962db929f81a011e2ebe9",
   "path": "jobs/k6-usbtrx-ladder-jeff-c"
  },
  "runner_commit": "0b0a825cb2d8be7b3ee5d3693c6c6204588e788f",
- "updated": "2026-12-25T21:54:35Z"
+ "updated": "2026-12-25T22:10:11Z"
 }
