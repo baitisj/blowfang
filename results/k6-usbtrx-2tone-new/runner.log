@@ -1,0 +1,16 @@
+2026-12-25T06:53:11Z job k6-usbtrx-2tone-new by usbvfo, checkout /home/baitisj/blowfang-work/worktrees/inbox-f76d23c8ae8b at f76d23c8ae8bcdee9d14df587500bf1c5357eef8, module sources /home/baitisj/blowfang-work/worktrees/src-709057085aa5 at 709057085aa5033efc78b014bcf27332f9e0dceb
+2026-12-25T06:53:11Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-f76d23c8ae8b/tools/k6_install.py --port /dev/ttyUSB2 --key-file /home/baitisj/.config/sotto/k6-mod.key run /home/baitisj/blowfang-work/worktrees/src-709057085aa5/c/k6/mod/usbtrx.c -D UV_HOME_HZ=145749000 -D UV_TX_TEST=8000 -D UV_TX_TEST_HZ=700 -D UV_TX_TEST_HZ2=1900 -D UV_RUN_MS=40000 --log /home/baitisj/blowfang-work/runs/queue/k6-usbtrx-2tone-new/k6mod.log --seconds 90
+2026-12-25T06:53:13Z step 1 (mod.run) rc=0
+2026-12-25T06:53:13Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-f76d23c8ae8b/tools/pluto_bench.py --as usbvfo rx /home/baitisj/blowfang-work/runs/queue/k6-usbtrx-2tone-new/tx.cf32 --hz 145745000 --seconds 40 --gain 10
+/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-2tone-new/tx.cf32: 40.0 s on 145745000 Hz at 240000 complex64 (/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-2tone-new/tx.cf32), floor -88.3 dBFS, signal on 26%, kept up
+2026-12-25T06:54:26Z step 2 (pluto) rc=0
+2026-12-25T06:54:26Z seen /usbvfo tx end|TX:|TX REFUSED/ in /home/baitisj/blowfang-work/runs/queue/k6-usbtrx-2tone-new/k6mod.log
+2026-12-25T06:54:26Z step 3 (wait) rc=0
+2026-12-25T06:54:26Z $ /usr/bin/python3 tools/bench_carrier.py /home/baitisj/blowfang-work/runs/queue/k6-usbtrx-2tone-new/tx.cf32 /home/baitisj/blowfang-work/runs/queue/k6-usbtrx-2tone-new/tx_carrier.json
+tx.cf32: 40.0 s, carrier +4731.2 Hz from 145745000, up 10.3 s, floor -82.4 dBFS, 1034 trace points, 227 windows
+carrier places: +4479.7 .. +4743.9 Hz, level -13.1 dBFS at most
+2026-12-25T06:54:29Z step 4 (decode) rc=0
+2026-12-25T06:54:29Z $ /usr/bin/python3 tools/bench_iqslice.py /home/baitisj/blowfang-work/runs/queue/k6-usbtrx-2tone-new/tx.cf32 /home/baitisj/blowfang-work/runs/queue/k6-usbtrx-2tone-new/tx_slice.json
+iqslice: line +4731.2 Hz, centre +6731.2 Hz, 12.50 s from 7.60 s, 8000 S/s, 260 KB
+2026-12-25T06:54:32Z step 5 (decode) rc=0
+2026-12-25T06:54:32Z job k6-usbtrx-2tone-new done
