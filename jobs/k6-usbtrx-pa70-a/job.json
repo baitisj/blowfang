@@ -1,0 +1,53 @@
+{
+ "id": "k6-usbtrx-pa70-a",
+ "who": "usbvfo",
+ "freq_mhz": 440.85,
+ "minutes": 10,
+ "sources_commit": "cfdc799625ec8199475375472574660a402f4746",
+ "steps": [
+  {
+   "do": "mod.run",
+   "radio": "k6",
+   "args": [
+    "usbtrx",
+    "UV_HOME_HZ=440850000",
+    "UV_TX_TEST=8000",
+    "UV_TX_LADDER=5",
+    "UV_PA_APCS=45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60",
+    "UV_RUN_MS=30000"
+   ],
+   "seconds": 80,
+   "background": true
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "rx",
+    "run:pa70.cf32",
+    "--hz",
+    "440845000",
+    "--seconds",
+    "30",
+    "--gain",
+    "10"
+   ],
+   "timeout": 580
+  },
+  {
+   "do": "wait",
+   "file": "k6mod.log",
+   "pattern": "usbvfo tx end|TX:|TX REFUSED",
+   "seconds": 80,
+   "continue_on_error": true
+  },
+  {
+   "do": "decode",
+   "args": [
+    "iqslice",
+    "run:pa70.cf32",
+    "run:pa70_slice.json"
+   ],
+   "timeout": 600
+  }
+ ]
+}
