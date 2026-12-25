@@ -7,6 +7,11 @@
   "commit": "564f553d92d6604ca345759e2597c33fbdbb453d",
   "path": "jobs/k6-usbtrx-voice-rehearse-a"
  },
+ "arm": {
+  "phase": "arming",
+  "file": "k6mod.log",
+  "since": "2026-12-25T10:05:10Z"
+ },
  "runner_commit": "3eb9d33fad0825cd73ac8d4f7fbe4417b8f53642",
- "updated": "2026-12-25T10:04:35Z"
+ "updated": "2026-12-25T10:05:12Z"
 }

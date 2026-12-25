@@ -1,0 +1,6 @@
+2026-12-25T10:04:38Z job k6-usbtrx-voice-rehearse-a by usbvfo, checkout /home/baitisj/blowfang-work/worktrees/inbox-3eb9d33fad08 at 3eb9d33fad0825cd73ac8d4f7fbe4417b8f53642, module sources /home/baitisj/blowfang-work/worktrees/src-6f4ee42ca709 at 6f4ee42ca70946f23fefa3755d5be696f1316313
+2026-12-25T10:04:38Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-3eb9d33fad08/tools/k6_install.py --port /dev/ttyUSB2 --key-file /home/baitisj/.config/sotto/k6-mod.key run /home/baitisj/blowfang-work/worktrees/src-6f4ee42ca709/c/k6/mod/usbtrx.c -D UV_HOME_HZ=145750000 -D UV_ARM=900 -D UV_ARM_AFTER_MS=40000 -D UV_ARM_DTMF=1 -D UV_TX_TEST=75000 -D UV_TX_TEST_HZ=1000 -D UV_TX_TEST_HZ2=1100 -D UV_RUN_MS=200000 --log /home/baitisj/blowfang-work/runs/queue/k6-usbtrx-voice-rehearse-a/k6mod.log --seconds 20
+2026-12-25T10:04:40Z step 1 (mod.run) rc=0
+2026-12-25T10:05:08Z step 2 (wait) rc=0
+2026-12-25T10:05:08Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/bin/k6_bench.py serial-hold usbvfo -- timeout -s INT --kill-after=10 300 /usr/bin/python3 -m modem.k6_harness listen --k6 /dev/ttyUSB2 --log /home/baitisj/blowfang-work/runs/queue/k6-usbtrx-voice-rehearse-a/k6mod.log
+2026-12-25T10:05:10Z step 3 (logger) rc=0
