@@ -155,6 +155,9 @@ typedef struct {
 #ifdef UV_LOG_MS
   uint32_t t_log;
 #endif
+  uint32_t t_mic;              /* USB TRX: the last over's mic levels said again every 10 s for 5 min
+                                  (the cable is out while talking; the logger hears them after) */
+  uint8_t mic_n;
   int lock;                    /* UV_ARM: the keypad's auto-lock as found, put back at the end */
 #if defined(UV_TX) && defined(UV_TX_TEST)
   uint8_t tested;              /* the bench build's over went (once, even if it was cut short) */
@@ -447,6 +450,8 @@ static void transmit(uv_t *s, uint32_t test) {
                                            the transmitter's deviation, so every held-FSK offset
                                            (k6-ssbhold-a..d, docs/k6-usbvfo.md) */
   why = uv_tx(api, s->hz, uv_held, &h, test);
+  s->t_mic = api->ms();
+  s->mic_n = 30;
   api->say(why ? why : "usbvfo tx end");
   (void)p;
   demod(s);                             /* the receiver's set-up and the dial again */
@@ -551,6 +556,13 @@ int k6_main(const k6_api_t *api) {
     }
 #endif
     if (s->note == 1 && now - s->t_note >= UV_SAY_MS) s->note = 0, draw(s);
+#ifdef UV_TX
+    if (s->mic_n && now - s->t_mic >= 10000u) {
+      s->t_mic = now;
+      s->mic_n--;
+      uv_mic_say(api);
+    }
+#endif
     if (now - s->t_meter >= UV_METER_MS) {
       s->t_meter = now;
       s->dbm = KM_RSSI_DBM(api->fd_read(0x67));
