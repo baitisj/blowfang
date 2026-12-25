@@ -1,0 +1,62 @@
+{
+ "id": "k6-usbtrx-2tone-new40",
+ "who": "usbvfo",
+ "freq_mhz": "bench",
+ "minutes": 12,
+ "sources_commit": "709057085aa5033efc78b014bcf27332f9e0dceb",
+ "steps": [
+  {
+   "do": "mod.run",
+   "radio": "k6",
+   "args": [
+    "usbtrx",
+    "UV_HOME_HZ=145749000",
+    "UV_TX_TEST=8000",
+    "UV_TX_TEST_HZ=1000",
+    "UV_TX_TEST_HZ2=1040",
+    "UV_RUN_MS=40000"
+   ],
+   "seconds": 90,
+   "background": true
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "rx",
+    "run:tx.cf32",
+    "--hz",
+    "145745000",
+    "--seconds",
+    "40",
+    "--gain",
+    "10"
+   ],
+   "timeout": 580
+  },
+  {
+   "do": "wait",
+   "file": "k6mod.log",
+   "pattern": "usbvfo tx end|TX:|TX REFUSED",
+   "seconds": 90,
+   "continue_on_error": true
+  },
+  {
+   "do": "decode",
+   "args": [
+    "carrier",
+    "run:tx.cf32",
+    "run:tx_carrier.json"
+   ],
+   "timeout": 600
+  },
+  {
+   "do": "decode",
+   "args": [
+    "iqslice",
+    "run:tx.cf32",
+    "run:tx_slice.json"
+   ],
+   "timeout": 600
+  }
+ ]
+}
