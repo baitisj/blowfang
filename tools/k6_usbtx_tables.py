@@ -315,7 +315,7 @@ ARRAYS = (
     ("int16_t", "sl_lv", SL_LV),
     ("uint16_t", "sl_pm", SL_PM),
 )
-LEVELS = ("SL_PEAK_MIN", "SL_QUIET")
+LEVELS = ("SL_PEAK_MIN", "SL_QUIET", "SL_LATE")      # a build may set its own
 
 
 def adv():
@@ -351,7 +351,7 @@ def block_2m(f):
         "SL_TS": str(q12(1 - np.exp(-sub / f["ts"]))),
         "SL_BIAS": "s->top",
         "SL_TRIM": "(0)",
-        "SL_CLIP": str(CLIP_2M),
+        "SL_CLIP": "SL_CLIP_2M",
         "SL_FLOOR": "(%d)" % round(-256 * SPAN),
     }
     return two, [round(128 * float(total(i - 40))) for i in range(50)], t.tolist()
@@ -383,6 +383,9 @@ def header():
     lines += ["/* 2 m (s->vhf, set before sl_init with s->cap, the radio's low-power APC target): one driver",
               "   code, the APC target alone carrying the voice, on our fitted model; Q7 map */",
               "#define SL_BANDS 1",
+              "#ifndef SL_CLIP_2M",
+              "#define SL_CLIP_2M %d" % CLIP_2M,
+              "#endif",
               "#define SL_HEAD %d" % HEAD,
               "#define SL_MAP_SHIFT (s->vhf ? 1 : 0)"]
     for name, vals in (("sl_map_2m", map_2m), ("sl_smooth_2m", smooth_2m)):

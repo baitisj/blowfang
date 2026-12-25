@@ -12,7 +12,9 @@
 #define SL_AM_AT 1760u
 #define SL_CODES 12
 #define SL_GAINS 97
+#ifndef SL_LATE
 #define SL_LATE 8u
+#endif
 #define SL_MAP_LO (-40)
 #define SL_MAP_N 50
 #define SL_RELEASE 164
@@ -341,6 +343,9 @@ static const uint16_t sl_pm[] = {
 /* 2 m (s->vhf, set before sl_init with s->cap, the radio's low-power APC target): one driver
    code, the APC target alone carrying the voice, on our fitted model; Q7 map */
 #define SL_BANDS 1
+#ifndef SL_CLIP_2M
+#define SL_CLIP_2M 1536
+#endif
 #define SL_HEAD 230
 #define SL_MAP_SHIFT (s->vhf ? 1 : 0)
 static const int16_t sl_map_2m[] = {
@@ -428,5 +433,5 @@ static const int16_t sl_smooth_2m[] = {
 #define SL_TS (s->vhf ? 1077 : 122)
 #define SL_BIAS (s->vhf ? s->top : (-1024))
 #define SL_TRIM (s->vhf ? (0) : (-1280))
-#define SL_CLIP (s->vhf ? 1536 : 1536)
+#define SL_CLIP (s->vhf ? SL_CLIP_2M : 1536)
 #define SL_FLOOR (s->vhf ? (-6400) : (sl_lv[SL_CODES - 1] + SL_BIAS))
