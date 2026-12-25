@@ -1,12 +1,12 @@
 {
  "id": "uv21-micpb1-g",
- "status": "queued",
- "queued": "2026-12-25T07:07:04Z",
+ "status": "cancelled",
+ "reason": "cancelled before it ran",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "36b18a1d527c1b33e87e756bacb9bc8ff14d4902",
   "path": "jobs/uv21-micpb1-g"
  },
  "runner_commit": "f76d23c8ae8bcdee9d14df587500bf1c5357eef8",
- "updated": "2026-12-25T07:07:04Z"
+ "updated": "2026-12-25T07:13:34Z"
 }
