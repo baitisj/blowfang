@@ -1,0 +1,12 @@
+{
+ "id": "k6-fskstep1-a",
+ "status": "queued",
+ "queued": "2026-12-25T05:27:43Z",
+ "inbox": {
+  "branch": "claude/bench-jobs",
+  "commit": "7e719e410d204dd9bfc44b29de031dc00a90ad81",
+  "path": "jobs/k6-fskstep1-a"
+ },
+ "runner_commit": "73dd8f1d385d976539afc559bb2dd71ffff4bfe7",
+ "updated": "2026-12-25T05:27:43Z"
+}
