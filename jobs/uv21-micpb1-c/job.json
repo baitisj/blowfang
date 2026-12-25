@@ -1,0 +1,17 @@
+{
+ "id": "uv21-micpb1-c",
+ "who": "micpb1",
+ "freq_mhz": "bench",
+ "minutes": 8,
+ "sources_commit": "3f813942ddb5a5fe6a4f026ecdca4159e12b6d20",
+ "steps": [
+  {
+   "do": "mod.run",
+   "radio": "uv21",
+   "args": [
+    "micpb1"
+   ],
+   "seconds": 120
+  }
+ ]
+}
