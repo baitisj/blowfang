@@ -2794,3 +2794,18 @@ def test_mini_resident_guards_restores_and_watches(work, monkeypatch):
     assert br.check_job(job("x", steps=other, who="pig16")) == []
     clock[0] += br.RESIDENT_POLL_S
     assert tick() is None
+
+
+def test_ic7100_rec(work):
+    """the IC-7100's receive audio to a WAV in the run folder: never keys, no rigctld, may run in
+    the background (Jeff 2026-12-25)"""
+    st = {"do": "ic7100.rec", "seconds": 300, "file": "take.wav", "background": True}
+    assert problems(job("b", st, freq_mhz="bench")) == ""
+    argv, cwd, bg = br.command(job("b", st, freq_mhz="bench"), st, br.run_dir("b"))
+    assert bg and argv[:3] == ["timeout", "-s", "INT"] and "parec" in argv
+    assert argv[-1] == os.path.join(br.run_dir("b"), "take.wav")
+    assert not br.uses_ic7100(st)
+    for bad in ({"seconds": 0, "file": "a.wav"}, {"seconds": 5000, "file": "a.wav"},
+                {"seconds": 10, "file": "../a.wav"}, {"seconds": 10, "file": "a.raw"},
+                {"seconds": 10, "file": "a.wav", "args": ["x"]}):
+        assert "ic7100.rec" in problems(job("b", dict({"do": "ic7100.rec"}, **bad), freq_mhz="bench"))
