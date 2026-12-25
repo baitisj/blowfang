@@ -1,12 +1,56 @@
 {
  "id": "k6-ladder-a",
- "status": "running",
- "since": "2026-12-25T06:38:53Z",
+ "who": "usbvfo",
+ "started": "2026-12-25T06:39:00Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mod.run",
+   "started": "2026-12-25T06:39:00Z",
+   "ended": "2026-12-25T06:39:02Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "pluto",
+   "started": "2026-12-25T06:39:02Z",
+   "ended": "2026-12-25T06:39:55Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "wait",
+   "started": "2026-12-25T06:39:55Z",
+   "ended": "2026-12-25T06:39:55Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "decode",
+   "started": "2026-12-25T06:39:55Z",
+   "ended": "2026-12-25T06:39:58Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-f76d23c8ae8b",
+ "head": "f76d23c8ae8bcdee9d14df587500bf1c5357eef8",
+ "sources": "/home/baitisj/blowfang-work/worktrees/src-26ba800220c8",
+ "sources_head": "26ba800220c8f7dfdad4bbde3c50db276be77c7c",
+ "ended": "2026-12-25T06:39:58Z",
+ "battery": {
+  "k6": {
+   "state": "CHARGER",
+   "why": "8550 mV: on the charger or just off it",
+   "mv": 8550,
+   "bars": 4
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "7a008f5b82221bafc8a4e2b7372ee4a92cffb82d",
   "path": "jobs/k6-ladder-a"
  },
  "runner_commit": "f76d23c8ae8bcdee9d14df587500bf1c5357eef8",
- "updated": "2026-12-25T06:38:53Z"
+ "updated": "2026-12-25T06:40:04Z"
 }
