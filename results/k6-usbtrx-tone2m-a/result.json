@@ -1,12 +1,111 @@
 {
  "id": "k6-usbtrx-tone2m-a",
- "status": "running",
- "since": "2026-12-25T08:49:22Z",
+ "who": "usbvfo",
+ "started": "2026-12-25T08:49:30Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mod.run",
+   "started": "2026-12-25T08:49:30Z",
+   "ended": "2026-12-25T08:49:32Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "pluto",
+   "started": "2026-12-25T08:49:32Z",
+   "ended": "2026-12-25T08:50:27Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "wait",
+   "started": "2026-12-25T08:50:27Z",
+   "ended": "2026-12-25T08:50:27Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "decode",
+   "started": "2026-12-25T08:50:27Z",
+   "ended": "2026-12-25T08:50:30Z",
+   "rc": 0
+  },
+  {
+   "n": 5,
+   "do": "mod.run",
+   "started": "2026-12-25T08:50:30Z",
+   "ended": "2026-12-25T08:50:32Z",
+   "rc": 0
+  },
+  {
+   "n": 6,
+   "do": "pluto",
+   "started": "2026-12-25T08:50:32Z",
+   "ended": "2026-12-25T08:51:28Z",
+   "rc": 0
+  },
+  {
+   "n": 7,
+   "do": "wait",
+   "started": "2026-12-25T08:51:28Z",
+   "ended": "2026-12-25T08:51:28Z",
+   "rc": 0
+  },
+  {
+   "n": 8,
+   "do": "decode",
+   "started": "2026-12-25T08:51:28Z",
+   "ended": "2026-12-25T08:51:31Z",
+   "rc": 0
+  },
+  {
+   "n": 9,
+   "do": "mod.run",
+   "started": "2026-12-25T08:51:31Z",
+   "ended": "2026-12-25T08:51:33Z",
+   "rc": 0
+  },
+  {
+   "n": 10,
+   "do": "pluto",
+   "started": "2026-12-25T08:51:33Z",
+   "ended": "2026-12-25T08:52:29Z",
+   "rc": 0
+  },
+  {
+   "n": 11,
+   "do": "wait",
+   "started": "2026-12-25T08:52:29Z",
+   "ended": "2026-12-25T08:52:29Z",
+   "rc": 0
+  },
+  {
+   "n": 12,
+   "do": "decode",
+   "started": "2026-12-25T08:52:29Z",
+   "ended": "2026-12-25T08:52:32Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-29ef8d42c4a6",
+ "head": "29ef8d42c4a6563fbbea363974283a57d08ff1c9",
+ "sources": "/home/baitisj/blowfang-work/worktrees/src-23a306eddac2",
+ "sources_head": "23a306eddac22728f3648bb8a6e242f439681923",
+ "ended": "2026-12-25T08:52:32Z",
+ "battery": {
+  "k6": {
+   "state": "CHARGER",
+   "why": "8570 mV: on the charger or just off it",
+   "mv": 8570
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "01ffb3467a5d75394d009699902018d5f918c68d",
   "path": "jobs/k6-usbtrx-tone2m-a"
  },
  "runner_commit": "29ef8d42c4a6563fbbea363974283a57d08ff1c9",
- "updated": "2026-12-25T08:49:22Z"
+ "updated": "2026-12-25T08:52:40Z"
 }
