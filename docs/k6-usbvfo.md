@@ -143,22 +143,31 @@ Each hold was steady to about 3 Hz peak to peak. The slope doubles every 32 gain
 the decoder's ±6 kHz window. The modem's output inverted at gain 64 put the carrier 2,511 Hz under
 the plain one, the mirror of the 2,507 Hz over it.
 
+The same table holds on 2 m and 1.25 m: `c/k6/mod/fskhold21.c` (level 21, `tx_hz`) on 145.750 and
+223.440 (run k6-fskhold-2m-a) put every gain within 0.2 % of the 70 cm figures. Held one gain at a
+time (`-D FH_STEP=1 FH_GMAX=47`, k6-fskstep1-a), every gain moves the carrier, about 20 Hz a step
+to 31 and 40 above.
+
 ### The transmit half
 
 `c/k6/mod/usbtrx.c` is `usbvfo.c` built with `usbtx.h` at level 21 (menu name USB TRX, about
 7.2 KB). On PTT, in USB only:
 
-1. `tx_hz(dial - 600)`: the plain carrier sits 600 Hz under the dial, so the voice goes out 300-2700
+1. The pager's receiver settings back and a wide `tune`: the core keys in the bandwidth of the
+   last tune (its `enter_tx` writes REG_43 from it), and narrow halves the transmitter's deviation,
+   so every held-FSK offset (see "On the air" below).
+2. `tx_hz(dial - 600)`: the plain carrier sits 600 Hz under the dial, so the voice goes out 300-2700
    Hz over it, where the receive half hears it.
-2. `tx_on`, the mic opened, REG_36 at its least for the modem's preamble, the FSK modem started at
-   1200 baud and its bit clock then slowed to 5 baud, so its 512 bits of ones outlast the over.
-3. 64 mic samples at a time through `radios/uv5rmini/mod/ssblive_core.h`'s `sl_block`, with this
+3. `tx_on`, REG_36 at its least for the modem's preamble, the FSK modem started at 1200 baud and
+   its bit clock then slowed to 5 baud, so its 512 bits of ones outlast the over, then the mic.
+4. 64 mic samples at a time through `radios/uv5rmini/mod/ssblive_core.h`'s `sl_block`, with this
    K6's table above. The Mini's live SSB core does the FFT band-pass and Hilbert transform, tracks
    the phase write by write through the table, and puts the envelope through the driver-gain
    ladder once every 8 writes, 1.75 ms ahead of the phase. The 64 writes become 64 pairs for the
    player. REG_36's APC byte is the radio's own low-power word's, read after `tx_on`, and each
-   ladder code is cut to that word's fields, so no pair can fail the player's check.
-4. On release, AG7EW in CW (a 700 Hz tone keyed by the envelope), the ring drained, everything closed
+   ladder code is cut to that word's fields, so no pair can fail the player's check. The core is
+   built with `SL_SQRT_WIN`: a sine window before the FFT as well as after (see below).
+5. On release, AG7EW in CW (a 700 Hz tone keyed by the envelope), the ring drained, everything closed
    and put back, and the receiver set up again.
 
 Two things are still borrowed from the Mini. The ladder's levels are the Mini's: the K6's own need
@@ -175,10 +184,36 @@ is put back. The pairs, turned back into a carrier with the table, put the tone 
 dial, with the image more than 40 dB down. That model has no envelope and no radio, so the bench
 decides the real figure.
 
-### On the air (next)
+If the base keys down in the middle of an over (its transmit timeout, docs/tx-timeout.md, or the
+module's own ask running out), `tx_off` closes the mic and the player, and the player marks its ring
+stopped (`bad = 2`), so the module stops waiting for room in it and says `TX: CUT (TIMEOUT)`.
 
-This needs the level-21 base on the radio, flashed from this branch's CI bundle with the identify
-and battery gates. The first transmit run goes on 145.750 at low power: the dial on 145.749, a 400
-Hz test tone, AG7EW first and last, with the Pluto recording. The carrier trace shows where the tone
-sits and whether the slowed modem holds, and an IQ slice shows the image and anything left at the
-plain carrier.
+### On the air
+
+The level-21 base went on our K6 on 2026-12-25 (identify and battery gates, keyed CI bundle). All
+runs at low power with AG7EW first and last, the Pluto recording.
+
+1. 145.749 dial, 400 Hz test tone (k6-usbtrx-flash21-a): a clean upper sideband (image 58 dB down,
+   carrier 52 dB down), but the tone and the CW ID landed at 0.48-0.49 of their offsets over the
+   plain carrier.
+2. Hunting that down: the table is the same on every band (above); rewriting REG_70 at 8 kHz
+   through `fd_write`, alternating gains, the 1200-then-5 baud start and the open mic all land on
+   the table (`c/k6/mod/fskrw.c`, `fskmic.c`, `fskhold.c -D FH_BAUD=1200 FH_THEN5=1`; runs
+   k6-fskrw-a, k6-fskmic-a, k6-fsk1200-a). Through `usbtrx`, the player's held gains came out at
+   0.486-0.499 of the table at every gain, and so did `fd_write`'s own gain with the player's
+   ring dry (`-D UV_TX_HOLD`, runs k6-ssbhold-a to -d). The cause was the receiver's narrow
+   `tune` before keying, above.
+3. With the wide tune (k6-usbtrx-tx-e): the 400 Hz tone at 434 Hz over the dial, CW at 707, image
+   54 dB down, carrier 69 dB down. Sidebands at ±125 Hz (the 64-sample block rate), 27 dB down,
+   were also in the emulator for a tone between FFT bins and none for one on a bin: the band edges
+   cut a leaking tone and the cut wraps around the block, which the window after the FFT alone
+   didn't hide.
+4. With `SL_SQRT_WIN` (k6-usbtrx-tx-f): the tone at 422 Hz over the dial, the ±125 Hz sidebands 38
+   and 46 dB down, image 54 dB down, carrier 66 dB down.
+
+5. The transmit timeout (k6-usbtrx-tot-a, base c55aa22 with main's timeout): an over asked for
+   7 s through the player was cut at 7 s (6.84 s on the Pluto), and the module said `TX: CUT
+   (TIMEOUT)` and put everything back.
+
+Next: the K6's own REG_36 ladder (the levels are still the Mini's), a voice test, and the 223.440
+check.
