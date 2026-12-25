@@ -19,11 +19,19 @@
      K6 MOD say fh seg NAME t=MS                        each segment's start, ms from the first ID
      K6 MOD say fh end rc=0
    -D FH_DELAY_MS=N waits N ms unkeyed first (the Pluto's capture starting).
+   c/k6/mod/fskhold21.c (level 21: tx_hz) keys on FH_HZ instead (145.750 unless -D FH_HZ=N): 430-450 MHz or the 145.750 / 223.440
+   test channels. The offset isn't the same on every band: the first USB test on 2 m (run
+   k6-usbtrx-flash21-a) put the tones at about 0.48 of the 70 cm table's offsets.
    Returns 0, -2 not on an allowed frequency, -3 tx_on refused, -4 a key.
    Put back: REG_58, 59, 5A-5D, 70, 71, 72 as found.
    SPDX-License-Identifier: MIT */
+#ifndef K6_MODULE_LEVEL
 #define K6_MODULE_LEVEL 4
+#endif
 #include "../k6_mod.h"
+#if defined(FH_HZ) && K6_MODULE_LEVEL < 21
+#error "FH_HZ needs tx_hz: build c/k6/mod/fskhold21.c"
+#endif
 
 #ifndef FH_STEP
 #define FH_STEP 8u
@@ -172,13 +180,20 @@ int k6_main(const k6_api_t *api) {
     "home",
   };
   uint16_t keep[9];
+#ifdef FH_HZ
+  uint32_t hz = FH_HZ, g;
+#else
   uint32_t hz = api->rx_hz(), g;
+#endif
   char ln[64], *p;
   fh_t f;
   int i;
 
-  if (api->level < 4) return -1;
-  if (!((hz >= 430000000u && hz <= 450000000u) || hz == 145750000u)) return -2;
+  if (api->level < K6_MODULE_LEVEL) return -1;
+  if (!((hz >= 430000000u && hz <= 450000000u) || hz == 145750000u || hz == 223440000u)) return -2;
+#ifdef FH_HZ
+  if (api->tx_hz(hz)) return -2;
+#endif
   for (i = 0; i < 9; i++) keep[i] = api->fd_read(regs[i]);
   f.api = api;
   f.rc = 0;

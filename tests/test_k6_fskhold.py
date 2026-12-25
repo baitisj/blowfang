@@ -14,6 +14,7 @@ from test_k6_micprobe import build  # noqa: E402
 from test_k6_txrules import INV, run  # noqa: E402
 
 SRC = os.path.join(ROOT, "c", "k6", "mod", "fskhold.c")
+SRC21 = os.path.join(ROOT, "c", "k6", "mod", "fskhold21.c")
 KEYED_REGS = {0x58, 0x59, 0x5A, 0x5B, 0x5C, 0x5D, 0x5F, 0x70, 0x71, 0x72}
 START = {0x58: 0x1111, 0x59: 0x2222, 0x5A: 0x3333, 0x5B: 0x4444, 0x5C: 0x5555, 0x5D: 0x6666,
          0x70: 0x0000, 0x71: 0x7777, 0x72: 0x8888}
@@ -90,3 +91,26 @@ def test_a_key_ends_it_keyed_down_with_the_oscillator_off():
     assert [v for r, v, us in tx["w"] if r == 0x70 and us <= t_off][-1] == 0
     assert {r: regs[r] for r in START} == START
     assert said[-1] == "fh end rc=-4"
+
+
+def go21(hz):
+    tx = {}
+    ret, said, regs, writes = run(dict(START), src=SRC21, code=build(SRC21, [("FH_HZ", f"{hz}u")]),
+                                  level=21, tx=tx, rx_hz=440_850_000, count=400_000_000)
+    return ret, said, regs, tx
+
+
+@need_clang
+def test_the_level_21_build_keys_on_its_own_test_channel():
+    for hz in (145_750_000, 223_440_000):
+        ret, said, regs, tx = go21(hz)
+        assert ret == 0, (hz, ret, said)
+        assert tx["hz"] == [hz], tx.get("hz")
+        assert {r: regs[r] for r in START} == START
+
+
+@need_clang
+def test_the_level_21_build_refuses_other_frequencies():
+    for hz in (146_520_000, 50_200_000, 425_000_000):
+        ret, said, regs, tx = go21(hz)
+        assert ret == -2 and "log" not in tx, hz
