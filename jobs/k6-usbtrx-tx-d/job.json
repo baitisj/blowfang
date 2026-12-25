@@ -1,0 +1,104 @@
+{
+ "id": "k6-usbtrx-tx-d",
+ "who": "usbvfo",
+ "freq_mhz": "bench",
+ "minutes": 20,
+ "sources_commit": "584cde638c4f526088d4e3d1bfbd13e02456e552",
+ "steps": [
+  {
+   "do": "mod.run",
+   "radio": "k6",
+   "args": [
+    "usbtrx",
+    "UV_HOME_HZ=440850600",
+    "UV_TX_TEST=6000",
+    "UV_TX_HOLD=1",
+    "UV_RUN_MS=25000"
+   ],
+   "seconds": 60,
+   "background": true
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "rx",
+    "run:sh.cf32",
+    "--hz",
+    "440845000",
+    "--seconds",
+    "25",
+    "--gain",
+    "10"
+   ],
+   "timeout": 580
+  },
+  {
+   "do": "wait",
+   "file": "k6mod.log",
+   "pattern": "say end",
+   "seconds": 60,
+   "continue_on_error": true
+  },
+  {
+   "do": "decode",
+   "args": [
+    "carrier",
+    "run:sh.cf32",
+    "run:sh_carrier.json"
+   ],
+   "timeout": 600
+  },
+  {
+   "do": "mod.run",
+   "radio": "k6",
+   "args": [
+    "usbtrx",
+    "UV_HOME_HZ=145749000",
+    "UV_TX_TEST=8000",
+    "UV_TX_TEST_HZ=400",
+    "UV_RUN_MS=40000"
+   ],
+   "seconds": 90,
+   "background": true
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "rx",
+    "run:tx.cf32",
+    "--hz",
+    "145745000",
+    "--seconds",
+    "40",
+    "--gain",
+    "10"
+   ],
+   "timeout": 580
+  },
+  {
+   "do": "wait",
+   "file": "k6mod.log",
+   "pattern": "usbvfo tx end|TX:|TX REFUSED",
+   "seconds": 90,
+   "continue_on_error": true
+  },
+  {
+   "do": "decode",
+   "args": [
+    "carrier",
+    "run:tx.cf32",
+    "run:tx_carrier.json"
+   ],
+   "timeout": 600
+  },
+  {
+   "do": "decode",
+   "args": [
+    "iqslice",
+    "run:tx.cf32",
+    "run:tx_slice.json"
+   ],
+   "timeout": 600
+  }
+ ]
+}
