@@ -1,0 +1,20 @@
+05:24:41Z K6 CABLE run
+05:24:41Z K6 MOD run serial=1798176282 code=1980 B at 0x20001094 stack=2868 B scratch=14684 B
+05:24:47Z K6 MOD tx on hz=440850000 max=10000 ms
+05:24:55Z K6 MOD tx off
+05:24:55Z K6 MOD say fh start hz=440850000 r58=3f01 r59=10f8 r70=00b4 r72=4898
+05:24:55Z K6 MOD say fh seg base t=2080
+05:24:55Z K6 MOD say fh seg lead t=2380
+05:24:55Z K6 MOD say fh seg once32 t=2980
+05:24:55Z K6 MOD say fh seg rw32 t=3280
+05:24:55Z K6 MOD say fh seg rw32q t=3580
+05:24:55Z K6 MOD say fh seg rw32m t=3880
+05:24:55Z K6 MOD say fh seg rw64 t=4180
+05:24:55Z K6 MOD say fh seg alt1m t=4480
+05:24:55Z K6 MOD say fh seg alt1q t=4780
+05:24:55Z K6 MOD say fh seg alt1 t=5080
+05:24:55Z K6 MOD say fh seg s5once t=5380
+05:24:55Z K6 MOD say fh seg s5rw32 t=5680
+05:24:55Z K6 MOD say fh seg home t=5980
+05:24:55Z K6 MOD say fh end rc=0
+05:24:55Z K6 MOD ret=0 (0x0) in 14271 ms stack_free=412 B
