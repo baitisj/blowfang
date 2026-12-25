@@ -541,6 +541,10 @@ module asks (`rf_tx_limit`). The plan for every radio is in `docs/tx-timeout.md`
   its over, with the AG7EW at the end, inside it.
 - A module asked to stop while it transmits still gets at most 12 s to finish, as before: that
   limit no longer follows the longest transmission.
+- On the radio since 2026-12-25: `mod/totprobe.c` (amplifier off, AG7EW all through) asked for
+  130 s and was keyed down at 30.03 s.
+- `mini_system.py PORT update` stops a running module first: the image takes the update word only
+  once no module runs, so under the idle SAVER it got no answer.
 
 ### Image 15: the screensaver in seconds, and a locked key wakes it
 
