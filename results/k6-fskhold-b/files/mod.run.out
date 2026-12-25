@@ -1,0 +1,36 @@
+  K6: K6 MOD say H 144.000 118871 -69 a2821
+  K6: K6 MOD say T 144.000 n1 t119 -69 d0 s
+  K6: K6 MOD say Z sw=63 bins=54180 ms=120870 bps=448 hot=0
+  K6: K6 CAND band=ALL n=1 sweeps=63 bins=54180 ms=120870
+  K6: K6 CAND 0 s 144000000 off=0 tone=0 call= score=-100 overs=1 on=118 hi=-69 lo=-69 ids=0 skirts=0 fl=16
+  K6: K6 EX leave
+  K6: K6 CABLE on
+  running (1676 B image, serial 1798172462); reading its lines for 60 s
+  K6: K6 CABLE run
+  K6: K6 MOD run serial=1798172462 code=1652 B at 0x20001094 stack=2876 B scratch=15012 B
+  K6: K6 MOD tx on hz=440850000 max=10000 ms
+  K6: K6 MOD tx off
+  K6: K6 MOD say fh start hz=440850000 r58=3f01 r59=10f8 r70=00b4 r72=4898
+  K6: K6 MOD say fh seg base t=2080
+  K6: K6 MOD say fh seg lead t=2380
+  K6: K6 MOD say fh seg g0 t=2980
+  K6: K6 MOD say fh seg g8 t=3130
+  K6: K6 MOD say fh seg g16 t=3280
+  K6: K6 MOD say fh seg g24 t=3430
+  K6: K6 MOD say fh seg g32 t=3580
+  K6: K6 MOD say fh seg g40 t=3730
+  K6: K6 MOD say fh seg g48 t=3880
+  K6: K6 MOD say fh seg g56 t=4030
+  K6: K6 MOD say fh seg g64 t=4180
+  K6: K6 MOD say fh seg g72 t=4330
+  K6: K6 MOD say fh seg g80 t=4480
+  K6: K6 MOD say fh seg g88 t=4630
+  K6: K6 MOD say fh seg g96 t=4780
+  K6: K6 MOD say fh seg g104 t=4930
+  K6: K6 MOD say fh seg g112 t=5080
+  K6: K6 MOD say fh seg g120 t=5230
+  K6: K6 MOD say fh seg g127 t=5380
+  K6: K6 MOD say fh seg inv64 t=5530
+  K6: K6 MOD say fh seg home t=5680
+  K6: K6 MOD say fh end rc=0
+  K6: K6 MOD ret=0 (0x0) in 13990 ms stack_free=420 B
