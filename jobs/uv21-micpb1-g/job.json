@@ -1,0 +1,29 @@
+{
+ "id": "uv21-micpb1-g",
+ "who": "micpb1",
+ "freq_mhz": "bench",
+ "minutes": 10,
+ "sources_commit": "5fc54ae2d49860447076152c4911d9d5a2c91e06",
+ "steps": [
+  {
+   "do": "serial.identify",
+   "args": []
+  },
+  {
+   "do": "mod.run",
+   "radio": "uv21",
+   "args": [
+    "hello"
+   ],
+   "seconds": 30
+  },
+  {
+   "do": "mod.run",
+   "radio": "uv21",
+   "args": [
+    "micpb1"
+   ],
+   "seconds": 120
+  }
+ ]
+}
