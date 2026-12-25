@@ -1,12 +1,12 @@
 {
  "id": "k6-usbvfo-listen-c",
- "status": "queued",
- "queued": "2026-12-25T08:05:16Z",
+ "status": "running",
+ "since": "2026-12-25T08:05:23Z",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "6db16ae087097d14d6f841235a567e5bcb881714",
   "path": "jobs/k6-usbvfo-listen-c"
  },
  "runner_commit": "29ef8d42c4a6563fbbea363974283a57d08ff1c9",
- "updated": "2026-12-25T08:05:16Z"
+ "updated": "2026-12-25T08:05:23Z"
 }
