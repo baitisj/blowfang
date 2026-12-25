@@ -1,0 +1,23 @@
+{
+ "id": "k6-micflash-73dd8f1",
+ "status": "queued",
+ "queued": "2026-12-25T03:44:07Z",
+ "inbox": {
+  "branch": "claude/bench-jobs",
+  "commit": "b55e63d3042914628efcf4b1588fe5c329181a4e",
+  "path": "jobs/k6-micflash-73dd8f1",
+  "ci": [
+   {
+    "artifact": 17821466625,
+    "name": "blowfang-k6-73dd8f1",
+    "digest": "sha256:abee228ed6a2e01af74d4dd9ed8b5e5f22fbb4a3d659526cf3d91460347d3de6",
+    "run": 51716024024,
+    "workflow": ".github/workflows/k6-firmware.yml",
+    "branch": "main",
+    "commit": "73dd8f1d385d976539afc559bb2dd71ffff4bfe7"
+   }
+  ]
+ },
+ "runner_commit": "73dd8f1d385d976539afc559bb2dd71ffff4bfe7",
+ "updated": "2026-12-25T03:44:08Z"
+}
