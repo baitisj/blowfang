@@ -1,0 +1,191 @@
+{
+ "id": "k6-usbtrx-phase-a",
+ "who": "usbvfo",
+ "freq_mhz": "bench",
+ "minutes": 14,
+ "sources_commit": "50fd9a5b7d8f5d01cb7b67da798092297ea36869",
+ "steps": [
+  {
+   "do": "mod.run",
+   "radio": "k6",
+   "args": [
+    "usbtrx",
+    "UV_HOME_HZ=145749000",
+    "UV_TX_TEST=5000",
+    "UV_TX_TEST_HZ=700",
+    "UV_TX_TEST_HZ2=1900",
+    "UV_TX_FIXED_WORD=36055",
+    "SL_CLIP_2M=0",
+    "UV_RUN_MS=20000"
+   ],
+   "seconds": 70,
+   "background": true
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "rx",
+    "run:farfix.cf32",
+    "--hz",
+    "145745000",
+    "--seconds",
+    "20",
+    "--gain",
+    "0"
+   ],
+   "timeout": 580
+  },
+  {
+   "do": "wait",
+   "file": "k6mod.log",
+   "pattern": "usbvfo tx end|TX:|TX REFUSED",
+   "seconds": 70,
+   "continue_on_error": true
+  },
+  {
+   "do": "decode",
+   "args": [
+    "iqslice",
+    "run:farfix.cf32",
+    "run:farfix_slice.json"
+   ],
+   "timeout": 600
+  },
+  {
+   "do": "mod.run",
+   "radio": "k6",
+   "args": [
+    "usbtrx",
+    "UV_HOME_HZ=145749000",
+    "UV_TX_TEST=5000",
+    "UV_TX_TEST_HZ=700",
+    "UV_TX_TEST_HZ2=1900",
+    "SL_CLIP_2M=0",
+    "UV_RUN_MS=20000"
+   ],
+   "seconds": 70,
+   "background": true
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "rx",
+    "run:farc0.cf32",
+    "--hz",
+    "145745000",
+    "--seconds",
+    "20",
+    "--gain",
+    "0"
+   ],
+   "timeout": 580
+  },
+  {
+   "do": "wait",
+   "file": "k6mod.log",
+   "pattern": "usbvfo tx end|TX:|TX REFUSED",
+   "seconds": 70,
+   "continue_on_error": true
+  },
+  {
+   "do": "decode",
+   "args": [
+    "iqslice",
+    "run:farc0.cf32",
+    "run:farc0_slice.json"
+   ],
+   "timeout": 600
+  },
+  {
+   "do": "mod.run",
+   "radio": "k6",
+   "args": [
+    "usbtrx",
+    "UV_HOME_HZ=145749000",
+    "UV_TX_TEST=5000",
+    "UV_TX_TEST_HZ=1000",
+    "UV_TX_TEST_HZ2=1100",
+    "UV_TX_FIXED_WORD=36055",
+    "SL_CLIP_2M=0",
+    "UV_RUN_MS=20000"
+   ],
+   "seconds": 70,
+   "background": true
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "rx",
+    "run:nearfix.cf32",
+    "--hz",
+    "145745000",
+    "--seconds",
+    "20",
+    "--gain",
+    "0"
+   ],
+   "timeout": 580
+  },
+  {
+   "do": "wait",
+   "file": "k6mod.log",
+   "pattern": "usbvfo tx end|TX:|TX REFUSED",
+   "seconds": 70,
+   "continue_on_error": true
+  },
+  {
+   "do": "decode",
+   "args": [
+    "iqslice",
+    "run:nearfix.cf32",
+    "run:nearfix_slice.json"
+   ],
+   "timeout": 600
+  },
+  {
+   "do": "mod.run",
+   "radio": "k6",
+   "args": [
+    "usbtrx",
+    "UV_HOME_HZ=145749000",
+    "UV_TX_TEST=5000",
+    "UV_TX_TEST_HZ=1000",
+    "UV_TX_TEST_HZ2=1100",
+    "SL_CLIP_2M=0",
+    "UV_RUN_MS=20000"
+   ],
+   "seconds": 70,
+   "background": true
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "rx",
+    "run:nearc0.cf32",
+    "--hz",
+    "145745000",
+    "--seconds",
+    "20",
+    "--gain",
+    "0"
+   ],
+   "timeout": 580
+  },
+  {
+   "do": "wait",
+   "file": "k6mod.log",
+   "pattern": "usbvfo tx end|TX:|TX REFUSED",
+   "seconds": 70,
+   "continue_on_error": true
+  },
+  {
+   "do": "decode",
+   "args": [
+    "iqslice",
+    "run:nearc0.cf32",
+    "run:nearc0_slice.json"
+   ],
+   "timeout": 600
+  }
+ ]
+}
