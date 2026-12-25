@@ -1,0 +1,23 @@
+{
+ "id": "k6-usbtrx-flash21-a",
+ "status": "queued",
+ "queued": "2026-12-25T04:51:00Z",
+ "inbox": {
+  "branch": "claude/bench-jobs",
+  "commit": "8378dcfbf4aa4373df17ec94434f5469d93925a2",
+  "path": "jobs/k6-usbtrx-flash21-a",
+  "ci": [
+   {
+    "artifact": 17825096634,
+    "name": "blowfang-k6-33423e1",
+    "digest": "sha256:4295d5979f3cad5db2b33aa7668a66967b4c565dfa69f47f3a58ca869ef06c39",
+    "run": 51725581923,
+    "workflow": ".github/workflows/k6-firmware.yml",
+    "branch": "claude/project-thread-3f3e8b",
+    "commit": "33423e12113c9fb1a62e6b591c952520a721cae0"
+   }
+  ]
+ },
+ "runner_commit": "73dd8f1d385d976539afc559bb2dd71ffff4bfe7",
+ "updated": "2026-12-25T04:51:00Z"
+}
