@@ -1,0 +1,54 @@
+{
+ "id": "mini-img16-set-a",
+ "who": "mini",
+ "freq_mhz": 440.85,
+ "minutes": 10,
+ "borrow": [
+  "uv5rmini"
+ ],
+ "steps": [
+  {
+   "do": "mini.system",
+   "ask": "id"
+  },
+  {
+   "do": "mini.system",
+   "ask": "stop"
+  },
+  {
+   "do": "mini.system",
+   "ask": "store",
+   "slot": 5,
+   "name": "SETTINGS",
+   "module": "job:settings.m5u",
+   "sha256": "657a163932eb046490f07d2aaebb29e138674dadfe6c3576c1e2d167c74c9390"
+  },
+  {
+   "do": "mini.system",
+   "ask": "apps"
+  },
+  {
+   "do": "mini.system",
+   "ask": "app",
+   "slot": 5,
+   "expect": "running"
+  },
+  {
+   "do": "mini.system",
+   "ask": "stop"
+  },
+  {
+   "do": "mini.system",
+   "ask": "mod",
+   "module": "job:totprobe.m5u",
+   "sha256": "acde1d6a945424387daaf97a34201208823cb5a10e64abf3d580ca5d768316a4",
+   "expect": "end",
+   "seconds": 60,
+   "timeout": 110
+  },
+  {
+   "do": "mini.system",
+   "ask": "id"
+  }
+ ]
+}
