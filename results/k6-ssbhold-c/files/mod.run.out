@@ -1,0 +1,21 @@
+  K6: K6 MOD say H 144.000 189520 -69 a2823
+  K6: K6 MOD say T 144.000 n1 t190 -69 d0 s
+  K6: K6 MOD say T 146.500 n6 t0 -75 d2
+  K6: K6 MOD say T 443.525 n3 t0 -81 d5
+  K6: K6 MOD say Z sw=97 bins=83880 ms=191519 bps=437 hot=2
+  K6: K6 CAND band=ALL n=2 sweeps=97 bins=83880 ms=191520
+  K6: K6 CAND 0 s 144000000 off=0 tone=0 call= score=-100 overs=1 on=189 hi=-69 lo=-69 ids=0 skirts=0 fl=16
+  K6: K6 CAND 1 r 443525000 off=5000000 tone=0 call= score=2 overs=3 on=0 hi=-79 lo=-84 ids=0 skirts=0 fl=96
+  K6: K6 EX leave
+  K6: K6 CABLE on
+  running (7880 B image, serial 1798177839); reading its lines for 60 s
+  K6: K6 CABLE run
+  K6: K6 MOD run serial=1798177839 code=7856 B at 0x20001094 stack=2868 B scratch=8808 B
+  K6: K6 MOD say usbvfo 440.85060 USB
+  K6: K6 MOD say usbvfo tx 440.85060 test
+  K6: K6 MOD tx hz=440850000
+  K6: K6 MOD tx on hz=440850000 max=63000 ms
+  K6: K6 MOD tx off
+  K6: K6 MOD say usbvfo tx end
+  K6: K6 MOD say end
+  K6: K6 MOD ret=0 (0x0) in 25034 ms stack_free=412 B
