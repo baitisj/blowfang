@@ -371,6 +371,10 @@ mod ffi {
         pub key_locked: unsafe extern "C" fn() -> i32,
         // level 20: the mic input (docs/mic.md)
         pub mic: unsafe extern "C" fn(i32, *mut i16, i32) -> i32,
+        // level 21: where the next tx_on keys (the USB transceiver, docs/k6-usbvfo.md)
+        pub tx_hz: unsafe extern "C" fn(u32) -> i32,
+        // level 21: the polar SSB player (c/common/ssbtx.h)
+        pub ssb: unsafe extern "C" fn(i32, *mut u32, u32) -> i32,
     }
     /// c/k6/k6_lib.h kl_flash_t and kl_info_t
     #[repr(C)]
@@ -416,7 +420,7 @@ const KM_READY: i32 = 3;
 /// through MOD_CTX, set only while a module runs.
 static MOD_API: ffi::K6Api = ffi::K6Api {
     abi: 1,
-    level: 20,
+    level: 21,
     say: mod_say,
     ticks: mod_ticks,
     fd_read: mod_fd_read,
@@ -460,6 +464,8 @@ static MOD_API: ffi::K6Api = ffi::K6Api {
     spk: mod_spk,
     key_locked: mod_key_locked,
     mic: mod_mic,
+    tx_hz: mod_tx_hz,
+    ssb: mod_ssb,
 };
 
 // ---- level 11: a sotto receiver's message played (Jeff 2026-11-19, "proceed with playback") ----
@@ -881,6 +887,9 @@ struct ModCtx {
     /// level 20: the mic input open (docs/mic.md), and REG_30, REG_33 and REG_34 before it
     mic: bool,
     mic_r: [u16; 3],
+    /// level 21: the frequency tx_hz set for the next tx_on (0: rx_hz), and the one keyed now
+    tx_hz: u32,
+    key_hz: u32,
 }
 static mut MOD_CTX: ModCtx = ModCtx {
     app: core::ptr::null_mut(),
@@ -902,6 +911,8 @@ static mut MOD_CTX: ModCtx = ModCtx {
     spk_r47: 0,
     mic: false,
     mic_r: [0; 3],
+    tx_hz: 0,
+    key_hz: 0,
 };
 
 /// The registers a module may not write: the chip's TX/RX state, its GPIO lines, the PA and
@@ -924,7 +935,14 @@ static mut MOD_CTX: ModCtx = ModCtx {
 /// lock) on a frequency c/common/mic.h's mic_air_ok takes (430-450 MHz, or the standing
 /// 145.750 / 223.440 test channels), the MICIN bit may be on with the PA on too. Anywhere else
 /// the old rule holds. REG_36 and REG_37 stay refused.
-const MOD_NO_WRITE: [u8; 4] = [0x30, 0x33, 0x36, 0x37];
+///
+/// Level 21 (Jeff 2026-12-25, the USB transceiver: "Also 6 m, after a harmonic check"): the gate
+/// is the US amateur 2 m, 1.25 m and 70 cm bands (mic_air_ok, 144-148 / 222-225 / 430-450 MHz),
+/// and inside it a keyed module may write REG_36, the PA's level, for a polar SSB envelope:
+/// each field at most the radio's calibrated low power word there (c/common/mic.h mic_pa_ok),
+/// PACTL on or off. So the PA goes from off to the radio's low power, never above it. REG_37
+/// stays refused, and REG_36 everywhere else and unkeyed.
+const MOD_NO_WRITE: [u8; 3] = [0x30, 0x33, 0x37];
 const MOD_GPIO: u8 = 0x33;
 const MOD_GP0_BITS: u16 = 0x0101;
 const MOD_STATE: u8 = 0x30;
@@ -932,6 +950,27 @@ const MOD_AUDIO_BITS: u16 = 0x0206;
 const MOD_MIC_BIT: u16 = 0x0004;
 const MOD_PA: u8 = 0x36;
 const MOD_PACTL: u16 = 0x0080;
+
+/// The lowest frequency the PA calibration has an entry for (storage.rs pa_calibration_addr)
+#[cfg(not(feature = "lean"))]
+const MOD_PA_CAL_MIN_HZ: u32 = 130_000_000;
+
+/// The module transmitter's band lock: 2 m, 1.25 m, 70 cm (from 420, as the radio's FCC lock;
+/// the transmit gate starts at 430 for Line A). No 6 m: the K6's low-pass filter is built for
+/// 2 m, so 6 m transmit needs an outboard filter first (Tyler; Jeff 2026-12-25: receive only
+/// there until one is fitted, then a harmonic check; mic.h MIC_AIR_6M).
+#[cfg(not(feature = "lean"))]
+fn mod_tx_ranges() -> crate::device::radio::FreqRanges {
+    use crate::device::radio::{FreqRange, FreqRanges};
+    const fn r(low_hz: u32, high_hz: u32) -> FreqRange {
+        FreqRange { low_hz, high_hz }
+    }
+    FreqRanges::from_slice(&[
+        r(144_000_000, 148_000_000),
+        r(222_000_000, 225_000_000),
+        r(420_000_000, 450_000_000),
+    ])
+}
 
 /// The app and SysTick while a module runs (km_run is called with both borrowed, and nothing
 /// else touches them until it returns).
@@ -961,6 +1000,10 @@ unsafe extern "C" fn mod_fd_write(reg: u8, value: u16) -> i32 {
             && app.radio.fd6818.reg_read(syst, MOD_PA) & MOD_PACTL != 0
             && !mic_air()
         {
+            return -1;
+        }
+    } else if reg == MOD_PA {
+        if !mic_air() || !mod_pa_ok(value, app.radio.fd6818.pa_low_word()) {
             return -1;
         }
     } else if MOD_NO_WRITE.contains(&reg) {
@@ -1160,7 +1203,7 @@ unsafe extern "C" fn mod_tx_on(max_ms: u32) -> i32 {
     api_in();
     let (live, tx, hz) = unsafe {
         let c = &*addr_of!(MOD_CTX);
-        (!c.app.is_null(), c.tx, c.rx_hz)
+        (!c.app.is_null(), c.tx, if c.tx_hz != 0 { c.tx_hz } else { c.rx_hz })
     };
     if !live {
         return -1;
@@ -1184,12 +1227,18 @@ unsafe extern "C" fn mod_tx_on(max_ms: u32) -> i32 {
     app.radio.set_power(crate::drivers::fd6818::Power::Low);
     app.radio.set_subaudio_tx(SubAudio::None);
     app.radio.set_modulation(Modulation::Fm);
-    app.radio.apply_pa_calibration(&mut app.storage, hz, crate::drivers::fd6818::Power::Low);
+    // below 130 MHz (the 6 m check) the calibration has no entry: the lowest VHF one, 130 MHz's
+    app.radio.apply_pa_calibration(
+        &mut app.storage,
+        hz.max(MOD_PA_CAL_MIN_HZ),
+        crate::drivers::fd6818::Power::Low,
+    );
     // The module transmitter's own band lock, chosen by Jeff (licensee AG7EW) on 2026-11-06:
     // the US amateur 2 m and 70 cm bands (FCC HAM, 144-148 and 420-450 MHz), whatever the
-    // radio's FLOCK says, since the pager image has no menu to change it. Only for this
-    // key-up: the radio's own lock is put back straight after.
-    app.radio.set_tx_allowed(BandLock::Fcc.tx_ranges());
+    // radio's FLOCK says, since the pager image has no menu to change it; 1.25 m (222-225) and
+    // the 6 m harmonic check's window added for the USB transceiver on 2026-12-25 (mod_tx_ranges).
+    // Only for this key-up: the radio's own lock is put back straight after.
+    app.radio.set_tx_allowed(mod_tx_ranges());
     let ok = app.radio.enter_tx(syst);
     app.radio.set_tx_allowed(BandLock::from_u8(app.settings.band_lock).tx_ranges());
     if !ok {
@@ -1205,6 +1254,7 @@ unsafe extern "C" fn mod_tx_on(max_ms: u32) -> i32 {
         let c = &mut *addr_of_mut!(MOD_CTX);
         c.tx = true;
         c.tx_until = until;
+        c.key_hz = hz;
     }
     rl!("K6 MOD tx on hz={} max={} ms", hz, ms);
     0
@@ -1225,6 +1275,30 @@ unsafe extern "C" fn mod_tx_off() {
     let power = app.sides[app.master].cfg.power;
     app.radio.set_power(power);
     rl!("K6 MOD tx off");
+}
+
+/// Level 21 (the USB transceiver, Jeff 2026-12-25): where the next tx_on keys, hz inside the
+/// module band lock (mod_tx_ranges), instead of the pager's own frequency. 0, -1 outside the
+/// lock (or no module, or a lean image), -2 while keyed. Each module run starts on rx_hz.
+#[cfg(not(feature = "lean"))]
+unsafe extern "C" fn mod_tx_hz(hz: u32) -> i32 {
+    api_in();
+    let c = unsafe { &mut *addr_of_mut!(MOD_CTX) };
+    if c.app.is_null() || !mod_tx_ranges().allows(hz) {
+        return -1;
+    }
+    if c.tx {
+        return -2;
+    }
+    c.tx_hz = hz;
+    rl!("K6 MOD tx hz={}", hz);
+    0
+}
+
+#[cfg(feature = "lean")]
+unsafe extern "C" fn mod_tx_hz(_hz: u32) -> i32 {
+    api_in();
+    -1
 }
 
 /// The PA on (1) or off (0) while keyed: CW keying with the PLL locked. -1 if not keyed.
@@ -3452,6 +3526,8 @@ fn run_module(app: &mut App, syst: &mut SYST) -> bool {
             spk_r47: 0,
             mic: false,
             mic_r: [0; 3],
+            tx_hz: 0,
+            key_hz: 0,
         };
     }
     // a reply-wanted upload whose header asks for telemetry: keep the say lines
@@ -4106,10 +4182,13 @@ fn spk_close() {
 #[cfg(not(feature = "lean"))]
 extern "C" {
     fn mic_air_ok(hz: u32) -> i32;
+    fn mic_pa_ok(value: u16, low: u16) -> i32;
     fn mic_k6_open(ring: *mut i16, n: u32) -> i32;
-    fn mic_k6_isr();
     fn mic_k6_read(out: *mut i16, n: u32) -> u32;
     fn mic_k6_close() -> u32;
+    fn ssbtx_k6_open(ring: *mut u32, slots: u32, low: u16) -> i32;
+    fn ssbtx_k6_close();
+    fn k6_tim15_isr();
 }
 
 const MIC_OPEN: i32 = 0;
@@ -4130,11 +4209,22 @@ const MIC_GP0_MIC: u16 = 12;
 #[cfg(not(feature = "lean"))]
 fn mic_air() -> bool {
     let c = unsafe { &*addr_of!(MOD_CTX) };
-    c.tx && unsafe { mic_air_ok(c.rx_hz) } != 0
+    c.tx && unsafe { mic_air_ok(c.key_hz) } != 0
 }
 
 #[cfg(feature = "lean")]
 fn mic_air() -> bool {
+    false
+}
+
+/// Level 21: REG_36 value no higher than low, the radio's low power word (c/common/mic.h)
+#[cfg(not(feature = "lean"))]
+fn mod_pa_ok(value: u16, low: u16) -> bool {
+    unsafe { mic_pa_ok(value, low) != 0 }
+}
+
+#[cfg(feature = "lean")]
+fn mod_pa_ok(_value: u16, _low: u16) -> bool {
     false
 }
 
@@ -4161,7 +4251,8 @@ unsafe extern "C" fn mod_mic(op: i32, buf: *mut i16, n: i32) -> i32 {
             if app.radio.fd6818.reg_read(syst, MOD_PA) & MOD_PACTL != 0 && !mic_air() {
                 return -4;
             }
-            if !crate::hal::txdog::irq_vector(crate::hal::txdog::V_TIM15, mic_k6_isr) {
+            // TIM15's interrupt: the mic's sample, then the SSB player's pair (c/k6/ssbtx_k6.c)
+            if !crate::hal::txdog::irq_vector(crate::hal::txdog::V_TIM15, k6_tim15_isr) {
                 return -1;
             }
             let r = unsafe { mic_k6_open(buf, n as u32) };
@@ -4197,6 +4288,47 @@ unsafe extern "C" fn mod_mic(op: i32, _buf: *mut i16, _n: i32) -> i32 {
     }
 }
 
+const SSB_OPEN: i32 = 0;
+const SSB_CLOSE: i32 = 1;
+
+/// Level 21 (the USB transceiver, Jeff 2026-12-25): the polar SSB player. op 0 starts it on the
+/// module's ring (c/common/ssbtx.h ssbtx_ring_t, slots pairs of REG_70 and REG_36, a power of
+/// two, 16 or more): TIM15's mic interrupt writes one pair a sample with c/k6/ssbtx_k6.c's own
+/// fast bus, each pair checked there (REG_70 tone 2 only, REG_36 within mic_pa_ok against this
+/// radio's low power word). Needs tx_on inside the transmit gate and the mic open: 0, -1 not so,
+/// -2 open already, -3 the ring. op 1 stops it; so do mic_close (tx_off, the module's return).
+#[cfg(not(feature = "lean"))]
+unsafe extern "C" fn mod_ssb(op: i32, ring: *mut u32, slots: u32) -> i32 {
+    api_in();
+    mod_tx_guard();
+    let c = unsafe { &*addr_of!(MOD_CTX) };
+    match op {
+        SSB_OPEN => {
+            if !c.tx || !c.mic || c.app.is_null() || ring.is_null() || !mic_air() {
+                return -1;
+            }
+            let (app, _) = unsafe { mod_ctx() };
+            let low = app.radio.fd6818.pa_low_word();
+            unsafe { ssbtx_k6_open(ring, slots, low) }
+        }
+        SSB_CLOSE => {
+            unsafe { ssbtx_k6_close() };
+            0
+        }
+        _ => -1,
+    }
+}
+
+#[cfg(feature = "lean")]
+unsafe extern "C" fn mod_ssb(op: i32, _ring: *mut u32, _slots: u32) -> i32 {
+    api_in();
+    if op == SSB_CLOSE {
+        0
+    } else {
+        -1
+    }
+}
+
 /// The mic input closed, if open: the interrupt masked, the parts put back, REG_30's mic bit,
 /// REG_33's GP0 enable and REG_34's GP0 select as they were. The samples lost to a full ring.
 #[cfg(not(feature = "lean"))]
@@ -4206,6 +4338,7 @@ fn mic_close() -> u32 {
         return 0;
     }
     crate::hal::txdog::irq(crate::hal::txdog::IRQ_TIM15, false);
+    unsafe { ssbtx_k6_close() };
     let lost = unsafe { mic_k6_close() };
     c.mic = false;
     if !c.app.is_null() {
@@ -4477,6 +4610,8 @@ fn if_session(app: &mut App, syst: &mut SYST) {
             spk_r47: 0,
             mic: false,
             mic_r: [0; 3],
+            tx_hz: 0,
+            key_hz: 0,
         };
     }
     // the chip's packet engine off for the session (no FIFO, no interrupts); arm() after

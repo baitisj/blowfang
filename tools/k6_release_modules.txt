@@ -29,7 +29,7 @@
 20 ft8rx
 21 rangerx
 22 pig16alrx     # PIG ALARM RX: PigAlarm's 16-FSK receiver, 145.750 MHz, running slot 25's alarm on each packet (pig16rx.c built with the hook; Jeff 2026-12-16: in RXMAP's place)
-23 wspriq
+23 usbvfo        # USB VFO (2026-12-25, in WSPR IQ's place: wspriq.c still runs over the cable)
 24 rtls
 # 25: PigAlarm's PIGALARM (c/k6/mod/pigalarm.c, installed unpacked by PigAlarm's own jobs) lives here; the bundle leaves the slot alone
 # transmit on 440.850 with an MCW ID, only when run

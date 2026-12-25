@@ -38,6 +38,7 @@
 #include <stdint.h>
 #include "../common/radio_api.h"
 #include "rcc_bits.h"
+#include "../common/ssbtx.h"
 
 /* the power knob: PA15 (POW_DET) reads high once its switch opens (flux_radio, tcarwash/flux_radio
    c556d5c, MIT); a module loop that sees it leaves, so Aura can power down */
@@ -56,7 +57,7 @@ extern "C" {
 #define KM_HDR 16
 #define KM_TAG 8
 #define KM_ABI 1
-#define KM_LEVEL 20
+#define KM_LEVEL 21
 
 typedef struct k6_api {
   /* The shared BK48xx/FD6818 prefix (c/common/radio_api.h), the K6's ABI-1 layout as it was:
@@ -327,6 +328,35 @@ typedef struct k6_api {
      transmission still IDs as AG7EW (the module's part). A module that must also run on older
      images reads api->level at run time and calls it only when it is 20 or more. */
   int (*mic)(int op, int16_t *buf, int n);
+  /* level 21 (2026-12-25, Jeff's USB transceiver;
+     docs/k6-usbvfo.md): tx_hz and ssb. The transmit gate (mic_air_ok) is the US amateur 2 m,
+     1.25 m and 70 cm bands, 144-148, 222-225 and 430-450 MHz, 10 kHz in from each edge (it was 70
+     cm and the two test channels). Inside it, keyed by tx_on, fd_write takes REG_36, the PA's
+     level, for a polar SSB envelope: each field (APC target [15:8], driver gain [5:3], PA gain
+     [2:0], bit 6) at most the radio's calibrated low power word there (c/common/mic.h mic_pa_ok),
+     PACTL [7] on or off. So the PA goes from off to the radio's low power, never above it.
+     REG_36 stays refused unkeyed and outside the gate, REG_37 always. tx_on's band lock adds
+     222-225 MHz. 6 m stays receive only: the K6's low-pass filter is built for 2 m, so 6 m
+     transmit waits for an outboard filter and then a harmonic check (Jeff 2026-12-25; mic.h
+     MIC_AIR_6M).
+     tx_hz(hz): the next tx_on keys on hz instead of the pager's own frequency (rx_hz), so a VFO
+       transmits where it listens. hz must be inside tx_on's band lock: 0, -1 outside it (or a
+       lean image), -2 while keyed. Each module run starts on rx_hz. The gate above follows the
+       frequency keyed.
+     ssb(KM_SSB_OPEN, ring, slots): the polar SSB player (c/common/ssbtx.h). The module fills
+       ring->w[] with SSBTX_PAIR(REG_70, REG_36) (slots of them, a power of two, 16 or more) and
+       moves ring->head; the core's mic interrupt writes one pair a sample, 8 kHz, with its own
+       fast bus (about 7 us a write against fd_write's 100), REG_70 then REG_36. Every pair is
+       checked on its way out: REG_70 tone 2 only (high byte 0), REG_36 within mic_pa_ok. The
+       first that fails stops the player (ring->bad = 1) and nothing of it is written. An empty
+       ring writes nothing (ring->dry counts the ticks), a tick that finds the core's driver on
+       the bus waits for the next (ring->late). Needs tx_on inside the gate and the mic open (the
+       player rides its interrupt, so mic samples and pairs keep step): 0, -1 not so (or a lean
+       image), -2 open already, -3 the ring. The open clears head, tail and the counts.
+       KM_SSB_CLOSE stops it; so do a mic close, tx_off and the module's return. The ring must
+       stay the module's while it plays. A module that uses these declares K6_MODULE_LEVEL 21. */
+  int (*tx_hz)(uint32_t hz);
+  int (*ssb)(int op, ssbtx_ring_t *ring, uint32_t slots);
 } k6_api_t;
 
 /* A packed image (KM_F_LZ4): the header's code length (bytes 4-5) counts the packed body, which
@@ -356,6 +386,8 @@ typedef struct k6_api {
 #define KM_MIC_READ 1
 #define KM_MIC_CLOSE 2
 #define KM_MIC_GP0 1                /* mic(KM_MIC_OPEN)'s source: c/common/mic.h MIC_GP0 */
+#define KM_SSB_OPEN 0               /* ssb(): level 21 */
+#define KM_SSB_CLOSE 1
 #define KM_MIC_HZ 8000u
 #define KM_MIC_FS 24000
 #define KM_LOCK_MAX_S 120

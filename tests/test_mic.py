@@ -1,7 +1,7 @@
 """The base image's mic input (c/common/mic.h, docs/mic.md; Jeff 2026-12-23: "Go ahead and add the
 mic input in the base firmware image"): the shared part on a PC (c/common/mic_host.c). The
-transmit gate's rule (mic_air_ok: the mic converter on with the PA on only in 70 cm and on the
-two standing test channels) and the sample feed (two 16-bit counter reads a sample, scaled,
+transmit gate's rule (mic_air_ok: the mic converter on with the PA on only in 2 m, 1.25 m and
+70 cm; mic_pa_ok: the PA's level never above the radio's low power) and the sample feed (two 16-bit counter reads a sample, scaled,
 late reads filled, a full ring counted, the 16-bit wraps). The K6's backend runs it in the
 emulator in tests/test_k6_mic_base.py."""
 import os
@@ -36,6 +36,7 @@ def host(tmp_path_factory):
         "-I" + COMMON,
         os.path.join(COMMON, "mic_host.c"),
         os.path.join(COMMON, "mic.c"),
+        os.path.join(COMMON, "ssbtx.c"),
         "-o",
         exe,
         "-lm",
@@ -66,7 +67,9 @@ def feed(host, ring, step, t0, h0, pairs):
     return slots, (lost, fills), got
 
 
-def test_the_gate_takes_70cm_and_the_two_test_channels_only(host):
+def test_the_gate_takes_2m_125m_and_70cm_only(host):
+    """Jeff's choice for the USB transceiver (2026-12-25): 144-148, 222-225 and 430-450 MHz, 10 kHz
+    in from each edge; 6 m only after a harmonic check (MIC_AIR_6M, not in this build)"""
     cases = {
         430_000_000: 0,           # the band edge itself: a signal would spill below it
         430_010_000: 1,
@@ -76,16 +79,21 @@ def test_the_gate_takes_70cm_and_the_two_test_channels_only(host):
         450_000_000: 0,
         429_990_000: 0,
         425_000_000: 0,           # north of Line A: nothing at 420-430
-        146_520_000: 0,           # 2 m calling: not a test channel
+        144_000_000: 0,
+        144_010_000: 1,
+        144_200_000: 1,           # the SSB calling frequency (the USB VFO's start)
+        146_520_000: 1,
         145_750_000: 1,           # 2 m standing test channel
-        145_747_500: 1,
-        145_752_500: 1,
-        145_740_000: 0,
-        145_760_000: 0,
+        147_990_000: 1,
+        148_000_000: 0,
+        150_000_000: 0,
+        222_000_000: 0,
+        222_100_000: 1,
         223_440_000: 1,           # 1.25 m standing test channel
-        223_450_000: 1,
-        223_460_000: 0,
-        223_420_000: 0,
+        224_990_000: 1,
+        225_000_000: 0,
+        50_125_000: 0,            # 6 m: not until the harmonic check
+        52_525_000: 0,
         162_550_000: 0,
         121_500_000: 0,           # never airband
         0: 0,
@@ -93,6 +101,56 @@ def test_the_gate_takes_70cm_and_the_two_test_channels_only(host):
     }
     lines = host("gate", *cases)
     assert {int(a): int(b) for a, b in (ln.split() for ln in lines)} == cases
+
+
+def test_the_pa_level_never_above_low_power(host):
+    low = 0xAAD7                  # the K6's low power word: APC 0xAA, PACTL, driver 2, gain 7
+    cases = {
+        0xAAD7: 1,                # low power itself
+        0x00D7: 1,                # APC down to nothing
+        0x5590: 1,                # lower APC, driver 2, gain 0
+        0xAA57: 1,                # PACTL off (the PA off)
+        0xAA97: 1,                # bit 6 clear
+        0xABD7: 0,                # APC one over
+        0xAADF: 0,                # driver 3: over low's 2
+        0xAAFF: 0,                # the high power word's gains
+        0x10F7: 0,                # driver 6
+        0x003F: 0,                # driver 7, whatever the APC
+    }
+    lines = host("pa", f"{low:04x}", *(f"{v:04x}" for v in cases))
+    assert {int(a, 16): int(b) for a, b in (ln.split() for ln in lines)} == cases
+    # a low word without bit 6 keeps it clear
+    assert host("pa", "aa97", "aad7", "aa97") == ["aad7 0", "aa97 1"]
+
+
+def test_the_ssb_player_plays_checked_pairs_and_stops_on_a_bad_one(host):
+    # c/common/ssbtx.h: pairs (REG_70 << 16 | REG_36) out in order, then the ring dry
+    assert host("ssb", "aad7", "16", "008040d7", "00a0aad7", "00ff0057") == [
+        "start 0",
+        "next 1 008040d7",
+        "next 1 00a0aad7",
+        "next 1 00ff0057",
+        "next 0 00000000",
+        "next 0 00000000",
+        "dry 2 late 0 bad 0",
+    ]
+    # an envelope over low power stops it, and nothing after it plays
+    assert host("ssb", "aad7", "16", "008040d7", "0080abd7", "008040d7") == [
+        "start 0",
+        "next 1 008040d7",
+        "next -1 00000000",
+        "next 0 00000000",
+        "dry 0 late 0 bad 1",
+    ]
+    # REG_70 with tone 1's byte set: refused the same way
+    assert host("ssb", "aad7", "16", "808040d7")[1:] == [
+        "next -1 00000000",
+        "next 0 00000000",
+        "dry 0 late 0 bad 1",
+    ]
+    # a ring that isn't a power of two, or too small
+    assert host("ssb", "aad7", "24") == ["start -3"]
+    assert host("ssb", "aad7", "8") == ["start -3"]
 
 
 def test_a_sample_is_the_mean_density_at_full_scale(host):

@@ -352,18 +352,21 @@ def stream(track, rate=RATE, uri=None, rf=True, what="pluto", level=None, if_hz=
     return secs, t1 - t0
 
 
-def send(track, hz, offset, gain, rate, uri, rf, what):
-    """ID + track + ID on hz, with the bench checks; prints the start and end in UTC"""
+def send(track, hz, offset, gain, rate, uri, rf, what, level=None):
+    """ID + track + ID on hz, with the bench checks; prints the start and end in UTC. level: the
+    track's amplitude, 0..1 a sample (send --ssb), the IDs at full amplitude"""
     lo = check_tx(hz, offset, gain)
     ident = id_track()
     full = np.concatenate([ident, track, ident])
+    if level is not None:
+        level = np.concatenate([np.ones(len(ident)), np.asarray(level, float), np.ones(len(ident))])
     import k6_bench as kb
     with kb.ptt_lock():                     # set-up too: no retuning under another Pluto user's stream
         setup(rate, tx_hz=lo, gain=gain, uri=uri)
         print(f"{what}: {len(full) / FS_TRACK:.1f} s on {hz} Hz (LO {lo}), gain {gain} dB, rate {rate}, "
               f"{'RF OFF (rehearsal)' if not rf else 'RF on'}")
         print(f"start {time.strftime('%H:%M:%S', time.gmtime())}Z", flush=True)
-        secs, took = stream(full, rate, uri, rf=rf, what=what, hz=hz)
+        secs, took = stream(full, rate, uri, rf=rf, what=what, hz=hz, level=level)
     print(f"end {time.strftime('%H:%M:%S', time.gmtime())}Z: {secs:.1f} s of signal in {took:.1f} s"
           f" ({'kept up' if took < secs + 2.0 else 'SLOW: the link did not keep up, gaps on air'})")
 
@@ -528,7 +531,43 @@ def wav_track(a):
     return audio_track(x, fs, dev, a.preemph)
 
 
+SSB_BAND = (300.0, 2800.0)    # send --ssb: the voice band kept, Hz
+
+
+def ssb_track(x, fs, side="usb"):
+    """audio (full scale +-1) -> (frequency track Hz, amplitude track 0..1) at FS_TRACK: one sideband
+    sent polar, so iq_chunks' frequency and level carry it. The analytic signal of the voice band;
+    its peak at amplitude 1. At the envelope's nulls the frequency jumps (up to FS_TRACK / 2, a
+    phase step of half a turn): kept whole, or the phase after each null is wrong."""
+    from scipy import signal as sps
+    x = np.asarray(x, float)
+    if fs != FS_TRACK:
+        g = np.gcd(int(fs), FS_TRACK)
+        x = sps.resample_poly(x, FS_TRACK // g, int(fs) // g)
+    sos = sps.butter(6, SSB_BAND, "bandpass", fs=FS_TRACK, output="sos")
+    z = sps.hilbert(sps.sosfiltfilt(sos, x))
+    if side == "lsb":
+        z = np.conj(z)
+    level = np.abs(z)
+    level = level / max(float(level.max()), 1e-9)
+    f = np.diff(np.unwrap(np.angle(z)), prepend=np.angle(z[0])) * FS_TRACK / (2 * np.pi)
+    f[0] = f[1] if len(f) > 1 else 0.0
+    return f, level
+
+
 def cmd_send(a):
+    if a.ssb:
+        from scipy.io import wavfile
+        fs, x = wavfile.read(a.wav)
+        x = np.asarray(x, float)
+        if x.ndim > 1:
+            x = x[:, 0]
+        track, level = ssb_track(x / max(float(np.max(np.abs(x))), 1e-9), fs, a.ssb)
+        print(f"send: {a.ssb.upper()} on {a.hz} Hz (the suppressed carrier), voice "
+              f"{SSB_BAND[0]:.0f}-{SSB_BAND[1]:.0f} Hz, peak at full amplitude", flush=True)
+        send(track, a.hz, a.offset_hz, a.gain, a.rate, a.uri, not a.rf_off,
+             f"send {os.path.basename(a.wav)} {a.ssb}", level=level)
+        return
     track = wav_track(a)
     send(track, a.hz, a.offset_hz, a.gain, a.rate, a.uri, not a.rf_off,
          f"send {os.path.basename(a.wav)}")
@@ -2086,6 +2125,9 @@ def main(argv=None):
                    help="scale the wav so its own peak is HZ (before --preemph), overriding --dev; "
                         "3000 matches k6_upload's F/1800 uploads")
     s.add_argument("--preemph", action="store_true", help="750 us pre-emphasis (voice)")
+    s.add_argument("--ssb", choices=("usb", "lsb"), default=None,
+                   help="single sideband instead of FM: --hz is the suppressed carrier (the dial), the "
+                        "voice 300-2800 Hz above it (usb) or below (lsb); --dev, --peak, --preemph unused")
     tx_args(s)
     cu = sub.add_parser("cue", help="wait for one burst on --listen-hz (a module's CW 'ready' call), then send WAV")
     cu.add_argument("wav")

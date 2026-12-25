@@ -745,3 +745,26 @@ def test_pigcap_stays_inside_the_standing_2m_channel_rules():
     with pytest.raises(SystemExit):                        # 2 m off the standing channel
         pl.main(["pigcap", "--hz", "146520000", "--gain", "-70", "--rf-off"])
     assert pl.check_tx(145_750_000, 0, -70.0, pl.SWEEP_IF) == 145_500_000
+
+
+def test_send_ssb_puts_one_sideband_on_the_air():
+    # send --ssb: a two-tone voice band sent polar (frequency + level) comes out on one side only
+    fs = 8000
+    t = np.arange(3 * fs) / fs
+    x = 0.5 * np.sin(2 * np.pi * 700 * t) + 0.5 * np.sin(2 * np.pi * 1900 * t)
+    for side, sign in (("usb", 1), ("lsb", -1)):
+        f, level = pl.ssb_track(x, fs, side)
+        assert len(f) == len(level) == 3 * pl.FS_TRACK
+        assert 0.99 < level.max() <= 1.0
+        rate = 96_000
+        iq = np.frombuffer(b"".join(pl.iq_chunks(f, rate=rate, chunk=1 << 14, level=level)), np.int16)
+        z = (iq[0::2] + 1j * iq[1::2])[rate // 2:-rate // 2]
+        s = np.abs(np.fft.fft(z * np.hanning(len(z)))) ** 2
+        hz = np.fft.fftfreq(len(z), 1 / rate)
+
+        def p(c):
+            return s[np.abs(hz - c) < 20].max()
+        want = min(p(sign * 700), p(sign * 1900))
+        assert abs(10 * np.log10(p(sign * 700) / p(sign * 1900))) < 1.0
+        for c in (-sign * 700, -sign * 1900, 0):    # the other sideband and the carrier
+            assert 10 * np.log10(p(c) / want) < -40, (side, c)

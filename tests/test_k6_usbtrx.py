@@ -1,0 +1,225 @@
+"""The USB VFO's transmit half (c/k6/mod/usbtrx.c = usbvfo.c with usbtx.h; docs/k6-usbvfo.md) on
+an emulated Cortex-M0 at API level 21 (tests/test_k6_i2s.py's model of tx_hz, the mic and the
+SSB player): a bench build (-D UV_TX_TEST) keys by itself with its 1 kHz test tone. Checked:
+it keys 600 Hz under the dial, every pair the player plays passes the gate at the radio's low
+power, AG7EW goes out in CW first and last (keyed by the envelope), everything is put back, and the
+pairs, turned back into a carrier with our K6's measured gain table, put the tone where an
+upper-sideband receiver at the dial hears it (1000 Hz), the lower sideband's image well down.
+SPDX-License-Identifier: MIT"""
+import os
+import sys
+
+import pytest
+
+np = pytest.importorskip("numpy")
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from test_k6_i2s import ROOT, START, mic_pa_ok, need_clang, run  # noqa: E402
+from test_k6_micprobe import build  # noqa: E402
+from test_k6_txrules import INV  # noqa: E402
+from test_k6_usbvfo import AURA, BW_NARROWER, gpioa  # noqa: E402
+
+SRC = os.path.join(ROOT, "c", "k6", "mod", "usbtrx.c")
+LOW = 0xAAD7
+# usbtx.h SL_HZ10: gain 0, 4 ... 96 -> Hz x 10 over the plain carrier (our K6, k6-fskhold-b)
+HZ10 = [6280, 7064, 7847, 8638, 9429, 10196, 10963, 11747, 12530, 14092, 15654, 17227, 18800,
+        20363, 21925, 23499, 25072, 28196, 31319, 34456, 37593, 40729, 43865, 47002, 50139]
+TX_REGS = (0x58, 0x59, 0x5A, 0x5B, 0x5C, 0x5D, 0x70, 0x71, 0x72)
+
+
+def gain_hz(g):
+    a = HZ10[g // 4]
+    b = HZ10[min(g // 4 + 1, 24)]
+    return (a + (b - a) * (g % 4) / 4) / 10
+
+
+def go(test_ms=1500, run_ms=6000, extra=(), cut_us=None):
+    code = build(SRC, [("UV_TX_TEST", test_ms), ("UV_RUN_MS", run_ms), *extra])
+    tx = {} if cut_us is None else {"cut_us": cut_us}
+    r = {**START, **AURA, 0x36: LOW, **{reg: 0x1000 + reg for reg in TX_REGS}}
+    ret, said, regs, writes = run(r, code=code, level=21, lcd={}, keypad=[], tx=tx, spare=12704, scratch_at=0x10000,
+                                  count=600_000_000, mmio=[gpioa()], paint=True,
+                                  core={"mv": 7900, "mic_fn": lambda k: 0})
+    return ret, said, regs, writes, tx
+
+
+@pytest.fixture(scope="module")
+def trx():
+    need_clang()
+    return go()
+
+
+def test_builds_inside_the_arena():
+    need_clang()
+    code, _ = build(SRC)
+    assert len(code) < 11776
+
+
+def test_keyed_with_the_pagers_own_filter_word(trx):
+    # the narrowest filter (the receiver's, BW_NARROWER) halves the transmitter's deviation and so
+    # every held-FSK offset (k6-ssbhold-b): keyed with the pager's own word, narrow again after
+    ret, said, regs, writes, tx = trx
+    on = [us for n, _, us in tx["log"] if n == "tx_on"][0]
+    off = [us for n, _, us in tx["log"] if n == "tx_off"][-1]
+    before = [v for r, v, us in tx["w"] if r == 0x43 and us <= on]
+    during = [v for r, v, us in tx["w"] if r == 0x43 and on < us < off]
+    after = [v for r, v, us in tx["w"] if r == 0x43 and us >= off]
+    assert before[-1] == AURA[0x43] and not during, (before[-3:], during)
+    assert after and after[0] == BW_NARROWER
+
+
+def test_keys_600_hz_under_the_dial_and_ends_clean(trx):
+    ret, said, regs, writes, tx = trx
+    assert ret == 0, said
+    assert "usbvfo tx 144.20000 test" in said and "usbvfo tx end" in said, said
+    assert said[-1] == "end"
+    assert tx["hz"] == [144_200_000 - 600]
+    assert [n for n, _, _ in tx["log"]][-1] == "tx_off"
+    for reg in TX_REGS:
+        assert regs[reg] == 0x1000 + reg, hex(reg)
+    for reg in (0x47, 0x13, 0x73, 0x7E, 0x43, 0x3D, 0x4D, 0x4E, 0x4F, 0x78):
+        assert regs[reg] == AURA[reg], hex(reg)
+
+
+def test_every_pair_passes_the_gate(trx):
+    ret, said, regs, writes, tx = trx
+    pairs = tx["ssb"]
+    assert len(pairs) > 8000 * 5                      # 1.5 s of tone and two IDs of 2.2-2.5 s
+    assert all(r70 & 0xFF80 == 0x0080 and r70 & 0x7F <= 96 for _, r70, _ in pairs)
+    assert all(mic_pa_ok(r36, LOW) and r36 >> 8 <= 0xAA for _, _, r36 in pairs)
+    # the K6's own envelope: the APC target moves too, down to 70 (k6-ladder-b/-d)
+    assert {r36 >> 8 for _, _, r36 in pairs} >= {0xAA, 70}, sorted({hex(r36) for _, _, r36 in pairs})
+    t = [u for u, _, _ in pairs]
+    assert all(b - a == 125 for a, b in zip(t, t[1:]))   # no tick lost: the ring never ran dry
+
+
+def cw_text(pairs):
+    """the envelope's units (320 samples, one gain) as Morse text"""
+    env = [r36 for _, _, r36 in pairs]
+    n = len(env) // 320
+    units = [env[i * 320] for i in range(n)]
+    assert all(env[i * 320:(i + 1) * 320] == [units[i]] * 320 for i in range(n))
+    assert len({r70 for _, r70, _ in pairs}) == 1
+    bits = "".join("1" if u == 0xAAD6 else "0" for u in units)
+    letters = [w.replace("111", "-").replace("1", ".") for w in bits.strip("0").split("000")]
+    return "".join(INV[w.replace("0", "")] for w in letters)
+
+
+def test_ag7ew_in_cw_first_and_last(trx):
+    ret, said, regs, writes, tx = trx
+    # first: 2 units off, 52 of AG7EW, 2 off; last: 8 off, 52, 2 off; 320 samples a unit
+    assert cw_text(tx["ssb"][:56 * 320]) == "AG7EW"
+    assert cw_text(tx["ssb"][-(62 * 320):]) == "AG7EW"
+
+
+def test_the_tone_comes_out_upper_sideband(trx):
+    ret, said, regs, writes, tx = trx
+    pairs = tx["ssb"][56 * 320:-(62 * 320)]
+    pairs = pairs[len(pairs) // 3:]                   # past the start, before the CW
+    f = np.array([gain_hz(r70 & 0x7F) - 600 for _, r70, _ in pairs])     # Hz over the dial
+    x = np.exp(2j * np.pi * np.cumsum(f) / 8000)      # one tone: the envelope holds
+    n = 1 << int(np.log2(len(x)))
+    spec = np.abs(np.fft.fft(x[:n] * np.hanning(n))) ** 2
+    hz = np.fft.fftfreq(n, 1 / 8000)
+
+    def band(lo, hi):
+        return spec[(hz >= lo) & (hz < hi)].sum()
+
+    usb = band(300, 2700)
+    assert band(970, 1030) > 0.95 * usb
+    assert 10 * np.log10(band(970, 1030) / band(-1030, -970)) > 40
+    assert len({r36 for _, _, r36 in pairs}) == 1   # a steady tone: a steady envelope
+
+
+def test_the_hold_probe_plays_each_held_pair_in_turn():
+    need_clang()
+    ret, said, regs, writes, tx = go(run_ms=14000, extra=[("UV_TX_HOLD", 1)])
+    assert ret == 0, (ret, said)
+    g = [r70 & 0x7F for _, r70, _ in tx["ssb"]]
+    runs = []
+    for v in g:
+        if not runs or runs[-1][0] != v:
+            runs.append([v, 0])
+        runs[-1][1] += 1
+    held = [(v, n) for v, n in runs if n >= 2400]
+    assert [v for v, _ in held][1:8] == [0, 8, 16, 32, 64, 96, 32], held[:9]   # after the ID's gain
+    envs = sorted({r36 for _, r70, r36 in tx["ssb"] if r70 & 0x7F == 32})
+    assert len(envs) >= 2 and all(mic_pa_ok(e, LOW) for e in envs)   # the top code and the least
+    alt8 = [n for v, n in runs if v in (16, 24) and n == 8]
+    assert len(alt8) > 250
+    assert {r: regs[r] for r in TX_REGS} == {r: 0x1000 + r for r in TX_REGS}
+
+
+def test_a_tone_between_fft_bins_has_no_block_rate_sidebands():
+    # 400 Hz is FFT bin 6.4: with the window after the FFT only, the blocks' joins made sidebands at
+    # +-125 Hz (8000 / 64) 27 dB down, on the air too (k6-usbtrx-tx-e); SL_SQRT_WIN takes them
+    need_clang()
+    ret, said, regs, writes, tx = go(test_ms=3000, run_ms=9000, extra=[("UV_TX_TEST_HZ", 400)])
+    pairs = tx["ssb"][56 * 320:-(62 * 320)]
+    pairs = pairs[len(pairs) // 4:]
+    f = np.array([gain_hz(r70 & 0x7F) - 600 for _, r70, _ in pairs])
+    x = np.exp(2j * np.pi * np.cumsum(f) / 8000)
+    n = 1 << int(np.log2(len(x)))
+    spec = 10 * np.log10(np.abs(np.fft.fft(x[:n] * np.hanning(n))) ** 2)
+    hz = np.fft.fftfreq(n, 1 / 8000)
+    spec -= spec.max()
+    assert abs(hz[np.argmax(spec)] - 400) < 2
+    for side in (275, 525):
+        assert spec[np.abs(hz - side) < 8].max() < -40, side
+
+
+def test_the_base_cutting_the_over_stops_the_player_and_the_module_carries_on():
+    # the base's transmit timeout keys down mid-over: the player stops (the ring's bad = 2), the
+    # module stops waiting for room, says so, and puts everything back
+    need_clang()
+    ret, said, regs, writes, tx = go(test_ms=4000, run_ms=9000, cut_us=4_500_000)
+    assert ret == 0, said
+    assert "TX: CUT (TIMEOUT)" in said, said
+    cut = [us for n, a, us in tx["log"] if a == "cut"]
+    assert len(cut) == 1
+    assert all(us <= cut[0] for us, _, _ in tx["ssb"])
+    for reg in TX_REGS:
+        assert regs[reg] == 0x1000 + reg, hex(reg)
+
+
+def test_the_ladder_probe_steps_every_allowed_envelope_code():
+    need_clang()
+    ret, said, regs, writes, tx = go(run_ms=16000, extra=[("UV_TX_LADDER", 1)])
+    assert ret == 0, (ret, said)
+    runs = []
+    for _, r70, r36 in tx["ssb"]:
+        if not runs or runs[-1][0] != (r70, r36):
+            runs.append([(r70, r36), 0])
+        runs[-1][1] += 1
+    held = [k for k, n in runs if n >= 2400 and k[0] == 0x80 | 32]
+    assert [r36 & 0xFF for _, r36 in held] == [0x40] + list(range(0xC0, 0xD8)) + [0x40], held
+    assert all(mic_pa_ok(r36, LOW) for _, r36 in held)
+
+
+def test_the_apc_ladder_probe_steps_the_apc_target_up_to_the_low_word():
+    need_clang()
+    ret, said, regs, writes, tx = go(run_ms=16000, extra=[("UV_TX_LADDER", 2)])
+    assert ret == 0, (ret, said)
+    runs = []
+    for _, r70, r36 in tx["ssb"]:
+        if not runs or runs[-1][0] != (r70, r36):
+            runs.append([(r70, r36), 0])
+        runs[-1][1] += 1
+    held = [k[1] for k, n in runs if n >= 2400 and k[0] == 0x80 | 32]
+    assert [h >> 8 for h in held[1:-1]] == list(range(0, 161, 10)) + [0xAA], [hex(h) for h in held]
+    assert all(mic_pa_ok(h, LOW) for h in held)
+
+
+def test_the_2d_ladder_probe_steps_apc_and_driver_codes():
+    need_clang()
+    ret, said, regs, writes, tx = go(run_ms=16000, extra=[("UV_TX_LADDER", 3)])
+    assert ret == 0, (ret, said)
+    runs = []
+    for _, r70, r36 in tx["ssb"]:
+        if not runs or runs[-1][0] != (r70, r36):
+            runs.append([(r70, r36), 0])
+        runs[-1][1] += 1
+    held = [k[1] for k, n in runs if n >= 1600 and k[0] == 0x80 | 32]
+    assert len(held) == 38 and held[0] == held[-1] == 0x0040, [hex(h) for h in held]
+    assert held[1] == 0x3CC0 and held[36] == 0xAAD6
+    assert all(mic_pa_ok(h, LOW) for h in held)

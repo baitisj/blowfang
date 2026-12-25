@@ -28,6 +28,12 @@
  * The includer defines, before the include:
  *   SL_FFT(x)     128 complex int32 (re, im) in place, forward, unscaled (sl_fft_sw is one)
  *   SL_YIELD()    called every few dozen cycles: the place to send a write that is due
+ * SL_SQRT_WIN (the K6's build): a sine window on the 128 samples before the FFT as well as after,
+ * in place of the Hann window after only. A tone between two FFT bins (400 Hz: bin 6.4) leaks,
+ * the band's edges cut the leak, and the cut wraps around the block, so with the window only
+ * after it the blocks' joins came out as sidebands at the block rate (+-125 Hz, 27 dB down, on
+ * the K6's air and in its emulator, 2026-12-25). Sine twice is Hann overall, so the overlap-add
+ * still sums to one.
  * All in int32: no 64-bit arithmetic (the pi32v2 compiler's faults). SPDX-License-Identifier: MIT */
 #ifndef SSBLIVE_CORE_H
 #define SSBLIVE_CORE_H
@@ -84,6 +90,9 @@ static const int16_t SL_SIN[33] = {
     32729,
     32767,
 };
+#ifndef SL_TABLES_GIVEN
+/* The radio's two tables: an includer for another radio (the K6's c/k6/mod/usbvfo.c) defines
+   SL_TABLES_GIVEN and its own SL_HZ10 and SL_LADDER, in the same form, before the include. */
 /* tools/data/fskhold_cal.json: gain 0, 4, 8 ... 96 -> Hz x 10 over the plain carrier */
 static const uint16_t SL_HZ10[25] = {
     6891,
@@ -140,6 +149,7 @@ static const struct {
     {0xC4, 1030},
     {0xC3, 0},
 };
+#endif
 
 typedef struct {
   int32_t z[2 * SL_N];          /* the block (and the FFT's buffer: aligned for the hardware) */
@@ -296,14 +306,27 @@ __attribute__((unused)) static void sl_init(sl_state *s, uint32_t iters, uint32_
   s->pk = SL_PK_MIN;
 }
 
+/* sin(pi i / 128), i = 0..64, Q15 (half steps of SL_SIN's quarter turn, odd ones the mean) */
+static inline int32_t sl_hw(uint32_t i) {
+  int32_t w = SL_SIN[i >> 1];
+  if (i & 1u) w = (w + SL_SIN[(i >> 1) + 1u]) >> 1;
+  return w;
+}
+
 __attribute__((unused)) static void sl_block(sl_state *s, const int16_t *pcm, uint8_t *out) {
   int32_t *z = s->z;
   uint32_t i, k;
   int32_t top = 0;
   for (i = 0; i < SL_HOP; i++) {                    /* 1. the analytic signal: 2^17 is full scale */
+#ifdef SL_SQRT_WIN
+    z[2 * i] = (s->in[i] >> 2) * sl_hw(i) >> 15;
+    z[2 * i + 1] = 0;
+    z[2 * (i + SL_HOP)] = (pcm[i] >> 2) * sl_hw(SL_HOP - i) >> 15;
+#else
     z[2 * i] = s->in[i] >> 2;
     z[2 * i + 1] = 0;
     z[2 * (i + SL_HOP)] = pcm[i] >> 2;
+#endif
     z[2 * (i + SL_HOP) + 1] = 0;
     s->in[i] = pcm[i];
     if ((i & 15u) == 15u) SL_YIELD();
@@ -318,13 +341,19 @@ __attribute__((unused)) static void sl_block(sl_state *s, const int16_t *pcm, ui
   s->env[0] = s->env[SL_HOP];
   s->env[1] = s->env[SL_HOP + 1];
   for (i = 0; i < SL_HOP; i++) {                    /* 3. and 4. (z is im, re) */
-    int32_t w = SL_SIN[i >> 1], re, im;             /* sin^2(pi i / 128), from sin(pi i / 128) */
-    if (i & 1u) w = (w + SL_SIN[(i >> 1) + 1u]) >> 1;
+    int32_t w = sl_hw(i), re, im;                   /* sin^2(pi i / 128), from sin(pi i / 128) */
+#ifdef SL_SQRT_WIN
+    int32_t w2 = sl_hw(SL_HOP - i) >> 2;            /* the tail's: cos(pi i / 128), Q13 */
+    w >>= 2;                                        /* sin(pi i / 128), Q13 */
+#else
+    int32_t w2;
     w = (w * w) >> 17;                              /* Q13 */
+    w2 = 8192 - w;
+#endif
     re = s->ola[2 * i] + ((z[2 * i + 1] >> 2) * w >> 11);
     im = s->ola[2 * i + 1] + ((z[2 * i] >> 2) * w >> 11);
-    s->ola[2 * i] = (z[2 * (i + SL_HOP) + 1] >> 2) * (8192 - w) >> 11;
-    s->ola[2 * i + 1] = (z[2 * (i + SL_HOP)] >> 2) * (8192 - w) >> 11;
+    s->ola[2 * i] = (z[2 * (i + SL_HOP) + 1] >> 2) * w2 >> 11;
+    s->ola[2 * i + 1] = (z[2 * (i + SL_HOP)] >> 2) * w2 >> 11;
     s->env[i + 2] = sl_polar(re, im, &s->ph[i + 2]);
     if ((i & 3u) == 3u) SL_YIELD();
   }

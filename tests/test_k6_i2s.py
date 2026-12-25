@@ -39,18 +39,35 @@ NAMES = ["say", "ticks", "fd_read", "fd_write", "delay_us", "tune", "rx_hz", "ms
          "dec",
          "spk",
          "key_locked",
-         "mic"]
+         "mic",
+         "tx_hz",
+         "ssb"]
 FL_LO, FL_HI, FL_READ_HI = 0x0F0000, 0x100000, 0x200000   # level 5's flash (c/k6/k6_mod.h)
 OB_LO, OB_HI = 0x190000, 0x1A0000                         # level 15's outbox (fl_prog, fl_erase too)
 REFUSED = (0x30, 0x33, 0x36, 0x37)
+# the module transmitter's band lock (pager.rs mod_tx_ranges, level 21)
+MOD_TX_RANGES = (
+    (144_000_000, 148_000_000),
+    (222_000_000, 225_000_000),
+    (420_000_000, 450_000_000),
+)
 
 
 def mic_air_ok(hz):
-    """c/common/mic.h's transmit gate: the mic converter on with the PA on (API level 20) only
-    keyed in 70 cm or on the 145.750 / 223.440 test channels, 10 kHz in from each edge"""
+    """c/common/mic.h's transmit gate: the mic converter on with the PA on (API level 20) only keyed
+    in 2 m, 1.25 m or 70 cm (144-148, 222-225, 430-450 MHz; Jeff 2026-12-25), 10 kHz in from each
+    edge (level 20 images: 70 cm and the 145.750 / 223.440 test channels only)"""
     e = 10_000
-    return (430_000_000 + e <= hz <= 450_000_000 - e or 145_737_500 + e <= hz <= 145_762_500 - e
-            or 223_420_000 + e <= hz <= 223_460_000 - e)
+    return (430_000_000 + e <= hz <= 450_000_000 - e or 144_000_000 + e <= hz <= 148_000_000 - e
+            or 222_000_000 + e <= hz <= 225_000_000 - e)
+
+
+def mic_pa_ok(v, low):
+    """c/common/mic.h mic_pa_ok: REG_36 at most the low power word, field by field (API level 21)"""
+    return (not v & 0x40 & ~low and v & 0xFF00 <= low & 0xFF00 and v & 0x38 <= low & 0x38
+            and v & 7 <= low & 7)
+
+
 PERIOD = 400            # samples between modelled DFS edges
 
 
@@ -72,7 +89,10 @@ def run(regs, moder=0, i2s_en=(0x31, 1), gp0_gate=True, src=SRC, model=None, spa
     RAM the module is given, at RAM + scratch_at (0x6000 leaves room for about 7 KB under the
     stack; a bigger one goes past the API table: put it at 0x10000). mmio: (base, size, read(uc, off, size, st), write(uc, off, size,
     value, st)) for more MCU peripherals. level: the API level the table says. tx: a dict
-    for the level-3 transmitter: tx["on_ret"] is what tx_on returns (default 0), and every
+    for the level-3 transmitter: tx["on_ret"] is what tx_on returns (default 0), tx["cut_us"] keys
+    down at the first call from then on (the base's transmit timeout, logged ("tx_off", "cut")),
+    tx["model_ask"] models it whole (an ask over settings["tot"] x 15 s refused, a keyed one cut at
+    its end), every
     tx_on/tx_off/tx_pa call is logged to tx["log"] as (name, arg, us); tx_pa returns -1 from
     tx["dead_us"] on, and every fd_write to tx["w"] as (reg, value, us) and its time in ns (with
     k6_clock's fraction) to tx["w_ns"]. rx_hz: what rx_hz says.
@@ -218,12 +238,56 @@ def run(regs, moder=0, i2s_en=(0x31, 1), gp0_gate=True, src=SRC, model=None, spa
         core.setdefault("mic_log", []).append(("close", st["us"], core["mic_lost"]))
         return core["mic_lost"]
 
+    def ssb_drain(uc):
+        """level 21's SSB player (c/common/ssbtx.h): one tick per 125 us since the open, each the
+        ring's next pair checked and written to REG_70 / REG_36 (tx["ssb"] logs (us, r70, r36)),
+        an empty ring counted dry, the first bad word stopping it (bad = 1)"""
+        if core is None or not core.get("ssb_on"):
+            return
+        ring = core["ssb_ring"]
+        head, tail, mask, dry, late, bad = struct.unpack("<6I", bytes(uc.mem_read(ring, 24)))
+        due = (st["us"] - core["ssb_t0"]) // 125
+        while core["ssb_ticks"] < due and core.get("ssb_on"):
+            core["ssb_ticks"] += 1
+            if tail == head:
+                dry += 1
+                continue
+            w = struct.unpack("<I", bytes(uc.mem_read(ring + 24 + 4 * (tail & mask), 4)))[0]
+            r70, r36 = w >> 16, w & 0xFFFF
+            if r70 & 0xFF00 or not mic_pa_ok(r36, (tx or {}).get("pa_low", 0xAAD7)):
+                bad, core["ssb_on"] = 1, False
+                break
+            tail += 1
+            regs[0x70], regs[0x36] = r70, r36
+            tx.setdefault("ssb", []).append((core["ssb_t0"] + 125 * core["ssb_ticks"], r70, r36))
+        uc.mem_write(ring + 4, struct.pack("<I", tail))
+        uc.mem_write(ring + 12, struct.pack("<3I", dry, late, bad))
+
+    def ssb_close(uc):
+        """ssbtx_stop: the player off, the ring's bad = 2 so a module waiting for room stops"""
+        if core is not None and core.get("ssb_on"):
+            ssb_drain(uc)
+            core["ssb_on"] = False
+            uc.mem_write(core["ssb_ring"] + 20, struct.pack("<I", 2))
+
     def on_stub(uc, addr, size, _):
         name = NAMES[(addr - stubs) // 16]
         if calls is not None:
             calls.append((name, st["us"]))
         r0, r1, r2 = uc.reg_read(A.UC_ARM_REG_R0), uc.reg_read(A.UC_ARM_REG_R1), uc.reg_read(A.UC_ARM_REG_R2)
         ret = 0
+        ssb_drain(uc)
+        if tx is not None and st.get("keyed") and st["us"] >= tx.get("cut_us", float("inf")):
+            # the base's transmit timeout (mod_tx_guard, on any call): keyed down as tx_off does
+            if core is not None and core.get("mic_open"):
+                ssb_close(uc)
+                mic_close()
+            st["keyed"], st["pa"] = False, False
+            if level >= 14:
+                regs[0x30] = 0xBFF1
+                regs[0x33] = regs.get(0x33, 0) & ~0x0020
+            tx.setdefault("log", []).append(("tx_off", "cut", st["us"]))
+            tx["cut_us"] = float("inf")
         if name == "say":
             st["said"].append(bytes(uc.mem_read(r0, 64)).split(b"\0")[0].decode())
             assert len(st["said"][-1]) <= 60, st["said"][-1]
@@ -252,9 +316,12 @@ def run(regs, moder=0, i2s_en=(0x31, 1), gp0_gate=True, src=SRC, model=None, spa
                 regs[r0] = r1
             elif (r0 == 0x30 and level >= 14 and not (regs.get(0x30, 0) ^ r1) & ~0x0206 & 0xFFFF
                   and not (r1 & 4 and st.get("pa")
-                           and not (level >= 20 and st.get("keyed") and mic_air_ok(rx_hz)))):
+                           and not (level >= 20 and st.get("keyed") and mic_air_ok(st.get("key_hz", rx_hz))))):
                 regs[r0] = r1                      # level 14: the audio block enables, no mic with the PA on
                                                    # (level 20: unless the transmit gate takes it)
+            elif (r0 == 0x36 and level >= 21 and st.get("keyed") and mic_air_ok(st.get("key_hz", rx_hz))
+                  and mic_pa_ok(r1, (tx or {}).get("pa_low", 0xAAD7))):
+                regs[r0] = r1                      # level 21: the envelope, at most low power
             elif r0 in REFUSED:
                 ret = -1
             else:
@@ -312,8 +379,17 @@ def run(regs, moder=0, i2s_en=(0x31, 1), gp0_gate=True, src=SRC, model=None, spa
         elif name in ("tx_on", "tx_off", "tx_pa"):
             assert tx is not None, f"{name} called"
             tx.setdefault("log", []).append((name, r0, st["us"]))
+            if name == "tx_on" and tx.get("model_ask"):
+                # the base's transmit timeout (docs/tx-timeout.md): an ask over KM_SET_TOT's limit
+                # refused before it keys; else keyed down at the ask's end (the next call after it)
+                tot_ms = 15000 * (settings or {}).get("tot", 8)
+                tx["on_ret"] = -1 if r0 > tot_ms else 0
+                if not tx["on_ret"]:
+                    tx["cut_us"] = tx["dead_us"] = st["us"] + 1000 * r0
             if name == "tx_on" and not tx.get("on_ret", 0):
                 st["keyed"] = True
+                st["key_hz"] = st.get("tx_hz") or rx_hz    # level 21: tx_hz's, else rx_hz
+                tx.setdefault("hz", []).append(st["key_hz"])
             elif name == "tx_off":
                 st["keyed"] = False
             if fsk is not None and name != "tx_pa":
@@ -326,12 +402,13 @@ def run(regs, moder=0, i2s_en=(0x31, 1), gp0_gate=True, src=SRC, model=None, spa
                     regs[0x33] = (regs.get(0x33, 0) & ~0x2000) | 0x0020
                 elif name == "tx_off":
                     if core is not None and core.get("mic_open"):
+                        ssb_close(uc)              # level 21: and the SSB player before it
                         mic_close()                # level 20: tx_off closes the mic input
                     regs[0x30], st["pa"] = 0xBFF1, False
                     regs[0x33] = regs.get(0x33, 0) & ~0x0020
                 elif st["us"] < tx.get("dead_us", float("inf")):
                     st["pa"] = bool(r0)
-                    if r0 and not (level >= 20 and st.get("keyed") and mic_air_ok(rx_hz)):
+                    if r0 and not (level >= 20 and st.get("keyed") and mic_air_ok(st.get("key_hz", rx_hz))):
                         regs[0x30] = regs.get(0x30, 0) & ~4
             if name == "tx_on":
                 ret = tx.get("on_ret", 0)
@@ -478,7 +555,7 @@ def run(regs, moder=0, i2s_en=(0x31, 1), gp0_gate=True, src=SRC, model=None, spa
             if r0 == 0:
                 if not st.get("keyed") or core.get("mic_open") or not r1 or n <= 0:
                     ret = -1
-                elif st.get("pa") and not mic_air_ok(rx_hz):
+                elif st.get("pa") and not mic_air_ok(st.get("key_hz", rx_hz)):
                     ret = -4
                 elif n < 16 or n & (n - 1):
                     ret = -3
@@ -507,7 +584,37 @@ def run(regs, moder=0, i2s_en=(0x31, 1), gp0_gate=True, src=SRC, model=None, spa
                     core["mic_taken"] += ret
                     st["us"] += 2 + ret // 8
             elif r0 == 2:
+                ssb_close(uc)                      # level 21: the player rides the mic's interrupt
                 ret = mic_close()
+            else:
+                ret = -1
+        elif name == "tx_hz":
+            # level 21: the next tx_on's frequency, inside the module band lock (pager.rs mod_tx_ranges)
+            assert level >= 21, f"tx_hz called (level {level})"
+            if st.get("keyed"):
+                ret = -2
+            elif any(a <= r0 <= b for a, b in MOD_TX_RANGES):
+                st["tx_hz"], ret = r0, 0
+            else:
+                ret = -1
+        elif name == "ssb":
+            # level 21: the polar SSB player. op 0 opens on the ring at r1 (r2 slots): keyed inside
+            # the gate with the mic open, else -1; -2 open already; -3 the ring. op 1 closes.
+            assert level >= 21 and core is not None, f"ssb called (level {level})"
+            if r0 == 0:
+                if not (st.get("keyed") and core.get("mic_open") and mic_air_ok(st.get("key_hz", rx_hz))
+                        and r1):
+                    ret = -1
+                elif core.get("ssb_on"):
+                    ret = -2
+                elif r2 < 16 or r2 & (r2 - 1):
+                    ret = -3
+                else:
+                    uc.mem_write(r1, struct.pack("<6I", 0, 0, r2 - 1, 0, 0, 0))
+                    core.update(ssb_on=True, ssb_ring=r1, ssb_t0=st["us"], ssb_ticks=0)
+                    ret = 0
+            elif r0 == 1:
+                ssb_close(uc)
             else:
                 ret = -1
         elif name == "key_locked":
