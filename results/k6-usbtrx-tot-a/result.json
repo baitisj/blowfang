@@ -1,7 +1,99 @@
 {
  "id": "k6-usbtrx-tot-a",
- "status": "running",
- "since": "2026-12-25T06:32:54Z",
+ "who": "usbvfo",
+ "started": "2026-12-25T06:33:00Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "radio.identify",
+   "started": "2026-12-25T06:33:00Z",
+   "ended": "2026-12-25T06:33:01Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "k6.install",
+   "started": "2026-12-25T06:33:01Z",
+   "ended": "2026-12-25T06:34:44Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "mod.run",
+   "started": "2026-12-25T06:34:44Z",
+   "ended": "2026-12-25T06:34:45Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "mod.run",
+   "started": "2026-12-25T06:34:45Z",
+   "ended": "2026-12-25T06:34:47Z",
+   "rc": 0
+  },
+  {
+   "n": 5,
+   "do": "pluto",
+   "started": "2026-12-25T06:34:47Z",
+   "ended": "2026-12-25T06:35:33Z",
+   "rc": 0
+  },
+  {
+   "n": 6,
+   "do": "wait",
+   "started": "2026-12-25T06:35:33Z",
+   "ended": "2026-12-25T06:35:33Z",
+   "rc": 0
+  },
+  {
+   "n": 7,
+   "do": "decode",
+   "started": "2026-12-25T06:35:33Z",
+   "ended": "2026-12-25T06:35:37Z",
+   "rc": 0
+  },
+  {
+   "n": 8,
+   "do": "mod.run",
+   "started": "2026-12-25T06:35:37Z",
+   "ended": "2026-12-25T06:35:39Z",
+   "rc": 0
+  },
+  {
+   "n": 9,
+   "do": "pluto",
+   "started": "2026-12-25T06:35:39Z",
+   "ended": "2026-12-25T06:36:26Z",
+   "rc": 0
+  },
+  {
+   "n": 10,
+   "do": "wait",
+   "started": "2026-12-25T06:36:26Z",
+   "ended": "2026-12-25T06:36:26Z",
+   "rc": 0
+  },
+  {
+   "n": 11,
+   "do": "decode",
+   "started": "2026-12-25T06:36:26Z",
+   "ended": "2026-12-25T06:36:29Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-f76d23c8ae8b",
+ "head": "f76d23c8ae8bcdee9d14df587500bf1c5357eef8",
+ "sources": "/home/baitisj/blowfang-work/worktrees/src-c55aa2261e2c",
+ "sources_head": "c55aa2261e2c734b0ebfa2d045331fa6f7193f7e",
+ "ended": "2026-12-25T06:36:29Z",
+ "battery": {
+  "k6": {
+   "state": "CHARGER",
+   "why": "8570 mV: on the charger or just off it",
+   "mv": 8570
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "278021ef82cf94d76a8737a62e6c29589c4075de",
@@ -19,5 +111,5 @@
   ]
  },
  "runner_commit": "f76d23c8ae8bcdee9d14df587500bf1c5357eef8",
- "updated": "2026-12-25T06:32:54Z"
+ "updated": "2026-12-25T06:36:40Z"
 }
