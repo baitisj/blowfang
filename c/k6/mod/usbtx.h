@@ -471,6 +471,12 @@ static const char *uv_tx(const k6_api_t *api, uint32_t dial, int (*held)(void *)
         while (!r && t->ring.tail != t->ring.head && !t->ring.bad) api->delay_us(1000);
         if (r || t->ring.bad) why = UV_STOPPED(t);
       }
+      {
+        /* the player's ticks with the ring empty (the voice falling behind) and with the bus busy */
+        char l[40];
+        ui_dec(ui_put(ui_dec(ui_put(l, "usbvfo tx dry="), t->ring.dry, 1), " late="), t->ring.late, 1);
+        api->say(l);
+      }
       api->ssb(KM_SSB_CLOSE, &t->ring, 0);
     }
     api->mic(KM_MIC_CLOSE, 0, 0);

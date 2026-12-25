@@ -229,5 +229,32 @@ runs at low power with AG7EW first and last, the Pluto recording.
    7 s through the player was cut at 7 s (6.84 s on the Pluto), and the module said `TX: CUT
    (TIMEOUT)` and put everything back.
 
-Next: the K6's own REG_36 ladder (the levels are still the Mini's), a voice test, and the 223.440
-check.
+### Tyler's planner on the air (2026-12-25)
+
+All at low power with AG7EW first and last, the Pluto recording, read from the runner's
+`iqslice` (8 kHz, int8, so about 45 dB of range).
+
+1. 70 cm, 440.850 dial, his Orange tables as they are (k6-usbtrx-plan-a): the carrier pulsed, on
+   about 2 ms then 24 dB down for 6 ms, about 128 Hz over. A single tone had sidebands at ±128 Hz
+   only 3.6 dB down, and the CW ID (one fixed REG_36 word, APC 88) had them 8 dB down.
+2. Fixed words, 400 ms each (`-D UV_TX_LADDER=4`, k6-usbtrx-steady-a): on 70 cm APC 88 and 65 pulse
+   by about 24 dB whether the player or `fd_write` writes REG_36, and the low word's own APC (0xAA)
+   is steady. On 2 m (145.749) all of them are steady.
+3. 70 cm APC sweep at driver code 0xD6 (`-D UV_TX_LADDER=2`, k6-usbtrx-pamap-a): steady up to 60
+   (about 21 dB under the low word's level) and from 110 (3.5 dB under), swinging from 70 to 100.
+   Tyler's Orange is steady to 88, his 0x4829 to about 80 and from 150 (swinging at about 210
+   Hz). So 70 cm stops at APC 60 here.
+4. 2 m PA model (`-D UV_TX_LADDER=5`, his `ssb_pa_dyn.c` sequence, k6-usbtrx-pamap-a), fitted by
+   `tools/k6_pa_fit.py` (`tools/k6_pa_models/2m.json`): the loop's filter 0.41 ms, the driver
+   codes all within 3 dB of each other, APC 50 to 170 covering 45 dB; 1.1 dB median miss. 2 m
+   sends one code and the APC alone carries the voice, as on his 0x4829.
+5. 2 m with that model (k6-usbtrx-tone2m-a): a 1000 Hz tone 31 dB over everything else (his 2 m:
+   29 dB), the other sideband 83 dB down, the envelope steady to 0.2 dB. Two tones 100 Hz apart
+   came out with the envelope swinging only 5 dB and products 7 dB down; 700 and 1900 Hz, the
+   upper 8 dB down and the other sideband's image of 700 Hz 29 dB down. The planner clips the
+   top 6 dB (`SL_CLIP_2M`, his 2 m choice), which flattens a two-tone's envelope; speech in the
+   emulator scores the same with and without it (STOI 0.74 and 0.73).
+6. Every frequency came out about 0.7 ppm high against the Pluto (310 Hz on 70 cm, 103 Hz on 2
+   m), the held steps exactly as measured. Which of the two is off is not known.
+
+Next: the AM-to-PM timing (`SL_LATE`) and the clip, swept on 2 m two-tones, then a voice test.
