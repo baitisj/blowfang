@@ -48,7 +48,9 @@ the repository can queue it:
     blocks): mini.next, the keyed trial image a mini.stage of the same job staged, onto a Mini
     that runs a system image, after its report gave a battery over the floor; and k6.install of a
     K6 bundle that CI built (ci_bundle): the job pushes the artifact's zip as it came from GitHub
-    with "ci_artifact" (its id) and "commit" (40 hex), and the runner asks GitHub that the zip's
+    with "ci_artifact" (its id) and "commit" (40 hex) (or, with "fetch": true, leaves the zip out
+    and the runner downloads it on hamlet with gh: a cloud session can't always reach the host
+    GitHub serves artifact zips from), and the runner asks GitHub that the zip's
     sha256 is that artifact's digest, made by a passed "K6 pager firmware" run of that commit,
     a commit on a pushed branch, before it unpacks it; then the runner's own checks (manifest,
     keys, never-flash, identify gate, battery gate) as for a local k6.install
@@ -316,6 +318,8 @@ def k6_install_rules(s, what):
         p.append(f"{what}: commit: the whole commit (40 hex) the CI run built")
     if "manifest_sha256" in s:
         p.append(f"{what}: manifest_sha256: the runner reads it from the unpacked bundle")
+    if "fetch" in s and s["fetch"] is not True:
+        p.append(f"{what}: fetch: true (the runner downloads the zip), or leave it out")
     return p
 
 
@@ -329,6 +333,17 @@ def github_get(path):
         return json.loads(r.read().decode())
 
 
+def github_zip(path, dst):
+    """GET a GitHub REST path that answers with a redirect to a zip (an artifact's) into dst, with
+    hamlet's gh (signed in: GitHub serves artifact zips only to a signed-in client, even for a
+    public repository) (a seam for tests)"""
+    with open(dst, "wb") as f:
+        r = subprocess.run(["gh", "api", path], stdout=f, stderr=subprocess.PIPE, timeout=300)
+    if r.returncode:
+        os.unlink(dst)
+        raise OSError(r.stderr.decode(errors="replace").strip()[:200] or f"gh exit {r.returncode}")
+
+
 def ci_bundle(stage, step, pushed):
     """check an inbox k6.install's zip against GitHub (the artifact's digest, from a passed K6
     pager firmware run of the job's commit, on a pushed branch: pushed(commit) says) and unpack it
@@ -337,10 +352,17 @@ def ci_bundle(stage, step, pushed):
     import zipfile
     name = step["bundle"][len("job:"):]
     zp = os.path.join(stage, name)
-    if not os.path.isfile(zp):
-        raise InboxError(f"bundle {step['bundle']}: not pushed with the job")
     commit, aid = step["commit"], step["ci_artifact"]
     repo = os.environ.get("BENCH_CI_REPO", CI_REPO)
+    if not os.path.isfile(zp) and step.get("fetch") is True:
+        try:
+            github_zip(f"/repos/{repo}/actions/artifacts/{aid}/zip", zp)
+        except (OSError, subprocess.SubprocessError) as e:
+            raise InboxError(f"ci_artifact {aid}: can't download it here ({e})")
+        if os.path.getsize(zp) > CI_ZIP_MAX:
+            raise InboxError(f"{name}: over {CI_ZIP_MAX >> 20} MB")
+    if not os.path.isfile(zp):
+        raise InboxError(f"bundle {step['bundle']}: not pushed with the job")
     try:
         art = github_get(f"/repos/{repo}/actions/artifacts/{aid}")
         run_id = (art.get("workflow_run") or {}).get("id")
@@ -799,6 +821,7 @@ class Inbox:
                         return bool(full and out("for-each-ref", "--contains", full, "refs/heads", gd=self.gd()))
                     ks["bundle"], ks["manifest_sha256"], seen = ci_bundle(stage, ks, pushed)
                     ks.pop("ci_artifact", None)
+                    ks.pop("fetch", None)
                     meta.setdefault("ci", []).append(seen)
                     br.note(f"inbox: {jid}: {seen['name']} is artifact {seen['artifact']} of run {seen['run']}"
                             f" ({seen['branch']} {seen['commit'][:12]}), digest {seen['digest']}")
@@ -1272,8 +1295,11 @@ def cmd_submit(a):
     job = json.load(open(a.job))
     here = os.path.dirname(os.path.abspath(a.job))
     files = {}
+    fetched = {s["bundle"][4:] for s in job.get("steps") or []
+               if isinstance(s, dict) and s.get("do") == "k6.install" and s.get("fetch") is True
+               and isinstance(s.get("bundle"), str)}
     for pfx, n in job_refs(job):
-        if pfx == "job:" and safe_name(n):
+        if pfx == "job:" and safe_name(n) and n not in fetched:     # (a fetched zip: hamlet downloads it)
             p = os.path.join(a.dir or here, n)
             if not os.path.isfile(p):
                 raise SystemExit(f"job:{n}: no file {p}")

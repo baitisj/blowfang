@@ -664,6 +664,9 @@ jobs:
           python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/envprobe.c --level 4 \
             -o "$RUNNER_TEMP/mods/envprobe.m5u"
           # image 12's driver-gain probe (bench only: it keys on 440.850)
+          # the transmit timeout timed on the radio itself (bench only, amplifier off)
+          python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/totprobe.c --level 8 \
+            -o "$RUNNER_TEMP/mods/totprobe.m5u"
           python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/gainprobe.c --level 4 \
             -o "$RUNNER_TEMP/mods/gainprobe.m5u"
           python3 radios/uv5rmini/tools/mini_mod.py build radios/uv5rmini/mod/gainprobe.c --level 4 \

@@ -45,7 +45,7 @@ BACKSTOP = {"dogtx.c"}
 # mickey.c, mictx.c and mic64.c key up and, with the PA off, write REG_30 and REG_47 while keyed (they read the AF pin
 # and the mic registers in the transmit state): tests/test_k6_micprobe.py checks the same rules with the pins modelled
 # (micgp0.c: tests/test_k6_micgp0.py, with the comparator and TIM3/TIM15 modelled; gp0diag.c:
-# tests/test_k6_gp0diag.py)
+# tests/test_k6_gp0diag.py; micbase.c calls the level-20 mic API: tests/test_k6_micbase.py)
 # r40probe.c writes REG_40, REG_51 and the CDCSS word (REG_07/08) while keyed (the zero-flash SSB probe):
 # tests/test_k6_r40probe.py checks the same rules over its full 40 s run
 KEYED_PROBE_R40 = {"r40probe.c"}
@@ -60,6 +60,7 @@ KEYED_PROBE = {
     "micsotto.c",
     "micgp0.c",
     "gp0diag.c",
+    "micbase.c",
 }
 MODS = sorted(p for p in glob.glob(os.path.join(ROOT, "c", "k6", "mod", "*.c"))
               if re.search(r"->\s*tx_on\s*\(", open(p).read()) and os.path.basename(p) not in INTERACTIVE | BACKSTOP | FSK_TX | KEYED_PROBE | KEYED_PROBE_R40)
