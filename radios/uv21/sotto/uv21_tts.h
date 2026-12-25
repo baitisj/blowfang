@@ -14,6 +14,8 @@ int uv21_tts_start(uint8_t *ram, uint32_t ram_len, const uint8_t *ids, int n);
 int uv21_tts_frame(uint8_t *ram, int16_t pcm[160]);
 /* FNV-1a over the samples so far, as bytes (c/k6 sp_pcm_hash's way) */
 uint32_t uv21_tts_hash(const uint8_t *ram);
+/* after the last frame, or on a stop: the decoder goes back to its pool for the next start */
+void uv21_tts_end(uint8_t *ram);
 /* "four four zero point eight five megahertz." as ids: how many, or -1 */
 int uv21_tts_freq_ids(uint32_t hz, uint8_t *ids, int max);
 #endif

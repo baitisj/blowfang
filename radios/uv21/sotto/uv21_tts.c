@@ -16,6 +16,7 @@
 #include "uv21_tts_words.h"
 
 struct sotto_dec *sotto_dec_create(void);
+void sotto_dec_destroy(struct sotto_dec *d);
 void sp_dec_pool(void *mem, unsigned bytes);
 unsigned sp_dec_need(void);
 
@@ -113,6 +114,13 @@ int uv21_tts_frame(uint8_t *ram, int16_t pcm[160]) {
 }
 
 uint32_t uv21_tts_hash(const uint8_t *ram) { return ((const struct tts *)ram)->hash; }
+
+/* the decoder back to its pool (sp_free empties it), so the next uv21_tts_start finds it free:
+   the pool counts what it lent until everything comes back, and nothing else here empties it */
+void uv21_tts_end(uint8_t *ram) {
+  struct tts *T = (struct tts *)ram;
+  if (T->dec) sotto_dec_destroy(T->dec), T->dec = 0;
+}
 
 /* the ids of "four four zero point eight five megahertz." for hz: the MHz digits, "point" and the
    kHz digits with trailing zeros dropped (one kept), BOS and EOS around */

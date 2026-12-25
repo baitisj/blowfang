@@ -343,7 +343,10 @@ int uv21_say(const um_api_t *api, uint8_t *ram, uint32_t ram_len, const uint8_t 
   char t[64];
   int frames = uv21_tts_start(ram, ring_at, ids, n);
   say2(api, "tt start frames=", frames, " ids=", n);
-  if (frames <= 0) return frames;
+  if (frames <= 0) {
+    if (frames == 0) uv21_tts_end(ram);
+    return frames;
+  }
   uint16_t af0 = api->fd_read(REG_AF_OUT);
   api->fd_write(REG_AF_OUT, AF_MUTE);                 /* the receiver quiet while it speaks */
   uint32_t cfgr0 = GPIOA_CFGR, muxh0 = GPIOA_MUXH;
@@ -387,6 +390,7 @@ int uv21_say(const um_api_t *api, uint8_t *ram, uint32_t ram_len, const uint8_t 
   char *p = um_hex(um_put(t, "tt pcm="), uv21_tts_hash(ram), 8);
   um_int(um_put(p, " n="), played * HALF);
   api->say(t);
+  uv21_tts_end(ram);                                   /* the pool free for the next */
   return played;
 }
 
