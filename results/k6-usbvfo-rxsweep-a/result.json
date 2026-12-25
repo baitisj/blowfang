@@ -1,12 +1,280 @@
 {
  "id": "k6-usbvfo-rxsweep-a",
- "status": "running",
- "since": "2026-12-25T07:05:00Z",
+ "who": "usbvfo",
+ "started": "2026-12-25T07:05:07Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mod.run",
+   "started": "2026-12-25T07:05:07Z",
+   "ended": "2026-12-25T07:05:09Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "wait",
+   "started": "2026-12-25T07:05:09Z",
+   "ended": "2026-12-25T07:05:09Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "wait",
+   "started": "2026-12-25T07:05:09Z",
+   "ended": "2026-12-25T07:05:12Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "pluto",
+   "started": "2026-12-25T07:05:12Z",
+   "ended": "2026-12-25T07:05:31Z",
+   "rc": 0
+  },
+  {
+   "n": 5,
+   "do": "pluto",
+   "started": "2026-12-25T07:05:31Z",
+   "ended": "2026-12-25T07:05:49Z",
+   "rc": 0
+  },
+  {
+   "n": 6,
+   "do": "pluto",
+   "started": "2026-12-25T07:05:49Z",
+   "ended": "2026-12-25T07:06:08Z",
+   "rc": 0
+  },
+  {
+   "n": 7,
+   "do": "pluto",
+   "started": "2026-12-25T07:06:08Z",
+   "ended": "2026-12-25T07:06:26Z",
+   "rc": 0
+  },
+  {
+   "n": 8,
+   "do": "pluto",
+   "started": "2026-12-25T07:06:26Z",
+   "ended": "2026-12-25T07:06:45Z",
+   "rc": 0
+  },
+  {
+   "n": 9,
+   "do": "pluto",
+   "started": "2026-12-25T07:06:45Z",
+   "ended": "2026-12-25T07:07:03Z",
+   "rc": 0
+  },
+  {
+   "n": 10,
+   "do": "pluto",
+   "started": "2026-12-25T07:07:03Z",
+   "ended": "2026-12-25T07:07:23Z",
+   "rc": 0
+  },
+  {
+   "n": 11,
+   "do": "pluto",
+   "started": "2026-12-25T07:07:23Z",
+   "ended": "2026-12-25T07:07:41Z",
+   "rc": 0
+  },
+  {
+   "n": 12,
+   "do": "pluto",
+   "started": "2026-12-25T07:07:41Z",
+   "ended": "2026-12-25T07:08:00Z",
+   "rc": 0
+  },
+  {
+   "n": 13,
+   "do": "pluto",
+   "started": "2026-12-25T07:08:00Z",
+   "ended": "2026-12-25T07:08:19Z",
+   "rc": 0
+  },
+  {
+   "n": 14,
+   "do": "pluto",
+   "started": "2026-12-25T07:08:19Z",
+   "ended": "2026-12-25T07:08:37Z",
+   "rc": 0
+  },
+  {
+   "n": 15,
+   "do": "pluto",
+   "started": "2026-12-25T07:08:37Z",
+   "ended": "2026-12-25T07:08:56Z",
+   "rc": 0
+  },
+  {
+   "n": 16,
+   "do": "pluto",
+   "started": "2026-12-25T07:08:56Z",
+   "ended": "2026-12-25T07:09:14Z",
+   "rc": 0
+  },
+  {
+   "n": 17,
+   "do": "wait",
+   "started": "2026-12-25T07:09:14Z",
+   "ended": "2026-12-25T07:09:14Z",
+   "rc": 0
+  },
+  {
+   "n": 18,
+   "do": "wait",
+   "started": "2026-12-25T07:09:14Z",
+   "ended": "2026-12-25T07:09:19Z",
+   "rc": 0
+  },
+  {
+   "n": 19,
+   "do": "mod.run",
+   "started": "2026-12-25T07:09:19Z",
+   "ended": "2026-12-25T07:09:21Z",
+   "rc": 0
+  },
+  {
+   "n": 20,
+   "do": "wait",
+   "started": "2026-12-25T07:09:21Z",
+   "ended": "2026-12-25T07:09:21Z",
+   "rc": 0
+  },
+  {
+   "n": 21,
+   "do": "wait",
+   "started": "2026-12-25T07:09:21Z",
+   "ended": "2026-12-25T07:09:24Z",
+   "rc": 0
+  },
+  {
+   "n": 22,
+   "do": "pluto",
+   "started": "2026-12-25T07:09:24Z",
+   "ended": "2026-12-25T07:09:43Z",
+   "rc": 0
+  },
+  {
+   "n": 23,
+   "do": "pluto",
+   "started": "2026-12-25T07:09:43Z",
+   "ended": "2026-12-25T07:10:01Z",
+   "rc": 0
+  },
+  {
+   "n": 24,
+   "do": "pluto",
+   "started": "2026-12-25T07:10:01Z",
+   "ended": "2026-12-25T07:10:20Z",
+   "rc": 0
+  },
+  {
+   "n": 25,
+   "do": "pluto",
+   "started": "2026-12-25T07:10:20Z",
+   "ended": "2026-12-25T07:10:38Z",
+   "rc": 0
+  },
+  {
+   "n": 26,
+   "do": "pluto",
+   "started": "2026-12-25T07:10:38Z",
+   "ended": "2026-12-25T07:10:57Z",
+   "rc": 0
+  },
+  {
+   "n": 27,
+   "do": "pluto",
+   "started": "2026-12-25T07:10:57Z",
+   "ended": "2026-12-25T07:11:15Z",
+   "rc": 0
+  },
+  {
+   "n": 28,
+   "do": "pluto",
+   "started": "2026-12-25T07:11:15Z",
+   "ended": "2026-12-25T07:11:34Z",
+   "rc": 0
+  },
+  {
+   "n": 29,
+   "do": "pluto",
+   "started": "2026-12-25T07:11:34Z",
+   "ended": "2026-12-25T07:11:52Z",
+   "rc": 0
+  },
+  {
+   "n": 30,
+   "do": "pluto",
+   "started": "2026-12-25T07:11:52Z",
+   "ended": "2026-12-25T07:12:11Z",
+   "rc": 0
+  },
+  {
+   "n": 31,
+   "do": "pluto",
+   "started": "2026-12-25T07:12:11Z",
+   "ended": "2026-12-25T07:12:29Z",
+   "rc": 0
+  },
+  {
+   "n": 32,
+   "do": "pluto",
+   "started": "2026-12-25T07:12:29Z",
+   "ended": "2026-12-25T07:12:47Z",
+   "rc": 0
+  },
+  {
+   "n": 33,
+   "do": "pluto",
+   "started": "2026-12-25T07:12:47Z",
+   "ended": "2026-12-25T07:13:06Z",
+   "rc": 0
+  },
+  {
+   "n": 34,
+   "do": "pluto",
+   "started": "2026-12-25T07:13:06Z",
+   "ended": "2026-12-25T07:13:24Z",
+   "rc": 0
+  },
+  {
+   "n": 35,
+   "do": "wait",
+   "started": "2026-12-25T07:13:24Z",
+   "ended": "2026-12-25T07:13:24Z",
+   "rc": 0
+  },
+  {
+   "n": 36,
+   "do": "wait",
+   "started": "2026-12-25T07:13:24Z",
+   "ended": "2026-12-25T07:13:29Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-f76d23c8ae8b",
+ "head": "f76d23c8ae8bcdee9d14df587500bf1c5357eef8",
+ "sources": "/home/baitisj/blowfang-work/worktrees/src-709057085aa5",
+ "sources_head": "709057085aa5033efc78b014bcf27332f9e0dceb",
+ "ended": "2026-12-25T07:13:29Z",
+ "battery": {
+  "k6": {
+   "state": "CHARGER",
+   "why": "8570 mV: on the charger or just off it",
+   "mv": 8570,
+   "bars": 4
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "7d3f485fe9489a460152cee6cb4a8d867d9557f1",
   "path": "jobs/k6-usbvfo-rxsweep-a"
  },
  "runner_commit": "f76d23c8ae8bcdee9d14df587500bf1c5357eef8",
- "updated": "2026-12-25T07:05:00Z"
+ "updated": "2026-12-25T07:13:32Z"
 }
