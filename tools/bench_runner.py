@@ -38,6 +38,7 @@ branches adding steps don't collide), turned into one command of the bench's own
   ic7100.power0
   ic7100.af
   ic7100.tot
+  ic7100.rec
   logger
   logger.stop
   wait
@@ -284,6 +285,13 @@ PLUTO_GAIN_MAX = -30.0
 IC7100_POWER_CAP = 0.5                         # hamlet's own cap; 0 unless the job asks
 POWER_SLACK = 0.02                             # the IC-7100 reads its lowest setting as ~0.01
 LOGGER_MAX_S = 6 * 3600
+# ic7100.rec (Jeff 2026-12-25: "Go ahead and use the icom 7100 for the next test"): the IC-7100's
+# receive audio (its USB codec, parec) into a WAV in the run folder, which stays on hamlet. It
+# never keys the radio and sends it nothing: no rigctld, no CI-V, no setting touched, so it may run
+# while Jeff has the radio (only its audio is read)
+IC7100_REC_MAX_S = 1800
+IC7100_REC_RATE = 16000
+IC7100_REC_DEVICE = "alsa_input.usb-Burr-Brown_from_TI_USB_Audio_CODEC-00.analog-stereo"
 WAIT_MAX_S = 3600
 JOB_MAX_MIN = 240
 # the `arm` step (docs/armed-tests.md, Jeff 2026-12-14: one way to arm a hands-on test): the
@@ -335,6 +343,7 @@ STEP_TIMEOUT = {
     "ic7100.power0": 30,
     "ic7100.af": 30,
     "ic7100.tot": 30,
+    "ic7100.rec": IC7100_REC_MAX_S + 60,
     "logger": 30,
     "logger.stop": 60,
     "wait": WAIT_MAX_S + 30,
@@ -797,6 +806,22 @@ DECODERS = {
                 "argv": ("tools/bench_iqslice.py", "{0}", "{1}")},
     # the SSB overs in a Pluto IQ capture (pluto rx OUT.cf32) -> a WAV to listen to, which stays in
     # the run folder on hamlet (tools/bench_usbwav.py: the Mini's live SSB, 12-24)
+    # a WAV of somebody talking (ic7100.rec, usbwav's OUT) -> its levels only, as JSON: 50 ms block
+    # levels, the talk/pause split, the noise floor between words and the speech's band levels
+    # against the floor's (tools/bench_wavstats.py: the K6 USB TRX's hiss, 12-25). No audio leaves
+    "wavstats": {
+        "repo": "blowfang",
+        "args": (
+            "in",
+            "out",
+        ),
+        "build": (),
+        "argv": (
+            "tools/bench_wavstats.py",
+            "{0}",
+            "{1}",
+        ),
+    },
     "usbwav": {
         "repo": "blowfang",
         "args": ("in", "out"),
@@ -1407,6 +1432,15 @@ def check_step(job, i, step, rs, problems):
         lv = step.get("level")
         if lv != "restore" and not (isinstance(lv, (int, float)) and 0 <= lv <= IC7100_AF_MAX):
             problems.append(f"{what}: level 0..{IC7100_AF_MAX:g}, or \"restore\" (the level before the job's first ic7100.af)")
+    elif do == "ic7100.rec":
+        sec = step.get("seconds")
+        if isinstance(sec, bool) or not isinstance(sec, (int, float)) or not 0 < sec <= IC7100_REC_MAX_S:
+            problems.append(f"{what}: seconds 1..{IC7100_REC_MAX_S}")
+        f = step.get("file")
+        if not isinstance(f, str) or not re.fullmatch(r"[A-Za-z0-9_.-]+\.wav", f) or f.startswith("."):
+            problems.append(f"{what}: file is a plain NAME.wav in the job's run folder")
+        if args:
+            problems.append(f"{what}: takes no args")
     elif do == "ic7100.tot":
         m = step.get("minutes")
         if isinstance(m, bool) or m not in IC7100_TOT_MINUTES:
@@ -3670,6 +3704,11 @@ def command(job, step, rd):
         ok = ["--jeff-ok", job["id"]] if jo and jo.entry(job.get("id")) else []
         return [py(), tool("pluto_bench.py"), "--as", who] + ok + args, co, bool(step.get("background")) and \
             args[0] in ("rx", "tnc")
+    if do == "ic7100.rec":          # receive audio only: it may run beside the next steps
+        return ["timeout", "-s", "INT", "--kill-after=10", str(int(step["seconds"])), "parec",
+                f"--device={IC7100_REC_DEVICE}", f"--rate={IC7100_REC_RATE}", "--channels=1",
+                "--format=s16le", "--file-format=wav", os.path.join(rd, step["file"])], co, \
+            bool(step.get("background"))
     if do == "pluto.ble":           # receive only: it may run beside the next steps
         return [py(), tool("pluto_ble.py"), "--as", who, "rx", os.path.realpath(os.path.expanduser(args[1]))] \
             + args[2:], co, bool(step.get("background"))
