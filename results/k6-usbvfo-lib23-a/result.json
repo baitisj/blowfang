@@ -1,0 +1,15 @@
+{
+ "id": "k6-usbvfo-lib23-a",
+ "status": "refused",
+ "reason": "ci_artifact 17832561951: can't ask GitHub (HTTP Error 504: Gateway Timeout)",
+ "problems": [
+  "ci_artifact 17832561951: can't ask GitHub (HTTP Error 504: Gateway Timeout)"
+ ],
+ "inbox": {
+  "branch": "claude/bench-jobs",
+  "commit": "05f874392afd89d129abe4c398fcb817d6be53b2",
+  "path": "jobs/k6-usbvfo-lib23-a"
+ },
+ "runner_commit": "f76d23c8ae8bcdee9d14df587500bf1c5357eef8",
+ "updated": "2026-12-25T07:19:37Z"
+}
