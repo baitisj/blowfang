@@ -158,6 +158,7 @@ jobs:
             tests/test_uv21_fmprobe.py \
             tests/test_uv21_gp0find.py \
             tests/test_uv21_kdh.py \
+            tests/test_uv21_micpb1.py \
             tests/test_uv21_mod.py \
             tests/test_uv21_port.py \
             tests/test_uv21_sotto.py \

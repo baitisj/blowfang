@@ -118,9 +118,9 @@ class World:
         self.regs[reg] = v
 
 
-def go(world, defs=()):
+def go(world, defs=(), src=SRC):
     from modem import uv21mod
-    img = signed(uv21mod.build(SRC, ["NS=512", *defs]))
+    img = signed(uv21mod.build(src, ["NS=512", *defs]))
     mu = unicorn.Uc(unicorn.UC_ARCH_ARM, unicorn.UC_MODE_THUMB | unicorn.UC_MODE_MCLASS)
     ram = 0x20000000
     mu.mem_map(ram, 1 << 16)
