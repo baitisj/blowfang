@@ -1,0 +1,7 @@
+2026-12-25T21:51:42Z job k6-usbtrx-ladder-jeff-a by usbvfo, checkout /home/baitisj/blowfang-work/worktrees/inbox-0b0a825cb2d8 at 0b0a825cb2d8be7b3ee5d3693c6c6204588e788f, module sources /home/baitisj/blowfang-work/worktrees/src-50a19a8bbef8 at 50a19a8bbef83aab9f18b5cb9ecfad7d4ff35526
+2026-12-25T21:52:22Z step 1 (wait) rc=0
+2026-12-25T21:52:22Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-0b0a825cb2d8/tools/k6_install.py --port /dev/ttyUSB2 --key-file /home/baitisj/.config/sotto/k6-mod.key run /home/baitisj/blowfang-work/worktrees/src-50a19a8bbef8/c/k6/mod/usbtrx.c -D UV_HOME_HZ=145750000 -D UV_RUN_MS=1600000 -D UV_LADDER=1 --log /home/baitisj/blowfang-work/runs/queue/k6-usbtrx-ladder-jeff-a/k6mod.log --seconds 20
+2026-12-25T21:52:24Z step 2 (mod.run) rc=0
+2026-12-25T21:52:37Z step 3 (wait) rc=1 (cancelled)
+2026-12-25T21:52:37Z stopping a background mod.run still running at the job's end
+2026-12-25T21:52:37Z job k6-usbtrx-ladder-jeff-a cancelled: step 3 (wait): cancelled

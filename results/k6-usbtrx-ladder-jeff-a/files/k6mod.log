@@ -1,0 +1,3 @@
+21:52:23Z K6 CABLE run
+21:52:23Z K6 MOD run serial=1798235543 code=8650 B at 0x20001094 stack=2868 B scratch=8012 B
+21:52:23Z K6 MOD say usbvfo 145.75000 USB

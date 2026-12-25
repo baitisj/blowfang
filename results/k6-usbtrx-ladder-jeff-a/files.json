@@ -1,0 +1,16 @@
+[
+ {
+  "name": "k6mod.log",
+  "bytes": 158,
+  "sha256": "cd7f6fabc775df84f2294293069f5035b04e5a5c4a01156721e28fc990541710",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-ladder-jeff-a/k6mod.log"
+ },
+ {
+  "name": "mod.run.out",
+  "bytes": 236,
+  "sha256": "cb41fa7731981702d2ed083420bab0e937842a3a4e4a9a5fbf3ca13ccd8b5e7d",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-ladder-jeff-a/mod.run.out"
+ }
+]

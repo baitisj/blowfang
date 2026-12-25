@@ -1,12 +1,49 @@
 {
  "id": "k6-usbtrx-ladder-jeff-a",
- "status": "running",
- "since": "2026-12-25T21:51:31Z",
+ "who": "usbvfo",
+ "started": "2026-12-25T21:51:42Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "wait",
+   "started": "2026-12-25T21:51:42Z",
+   "ended": "2026-12-25T21:52:22Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "mod.run",
+   "started": "2026-12-25T21:52:22Z",
+   "ended": "2026-12-25T21:52:24Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "wait",
+   "started": "2026-12-25T21:52:24Z",
+   "ended": "2026-12-25T21:52:37Z",
+   "rc": 1,
+   "why": "cancelled"
+  }
+ ],
+ "status": "cancelled",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-0b0a825cb2d8",
+ "head": "0b0a825cb2d8be7b3ee5d3693c6c6204588e788f",
+ "sources": "/home/baitisj/blowfang-work/worktrees/src-50a19a8bbef8",
+ "sources_head": "50a19a8bbef83aab9f18b5cb9ecfad7d4ff35526",
+ "reason": "step 3 (wait): cancelled",
+ "ended": "2026-12-25T21:52:37Z",
+ "battery": {
+  "k6": {
+   "state": "UNKNOWN",
+   "why": "no line from the radio"
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "98aeec732591e0884feaa7ba22e45f84fd9976ff",
   "path": "jobs/k6-usbtrx-ladder-jeff-a"
  },
  "runner_commit": "0b0a825cb2d8be7b3ee5d3693c6c6204588e788f",
- "updated": "2026-12-25T21:51:31Z"
+ "updated": "2026-12-25T21:53:03Z"
 }
