@@ -1,0 +1,42 @@
+{
+ "id": "k6-usbvfo-listen-c",
+ "who": "usbvfo",
+ "freq_mhz": "bench",
+ "minutes": 8,
+ "steps": [
+  {
+   "do": "wait",
+   "seconds": 45
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "send",
+    "job:voices.wav",
+    "--ssb",
+    "usb",
+    "--hz",
+    "145750000",
+    "--gain",
+    "-10"
+   ]
+  },
+  {
+   "do": "wait",
+   "seconds": 15
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "send",
+    "job:voices.wav",
+    "--ssb",
+    "usb",
+    "--hz",
+    "145750000",
+    "--gain",
+    "-10"
+   ]
+  }
+ ]
+}
