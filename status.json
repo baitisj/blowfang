@@ -4,14 +4,12 @@
  "autoupdate": true,
  "paused": null,
  "ic7100_held": null,
- "running": null,
- "waiting": [
-  {
-   "id": "uv21-micro-a",
-   "who": "sotto-tts",
-   "not_before": null
-  }
- ],
+ "running": {
+  "id": "uv21-micro-a",
+  "who": "sotto-tts",
+  "since": "2026-12-25T22:35:24Z"
+ },
+ "waiting": [],
  "last_poll": "2026-12-25T22:35:14Z",
  "error": null,
  "update": null,
@@ -71,5 +69,5 @@
   "since": null
  },
  "k6_resident": null,
- "updated": "2026-12-25T22:35:17Z"
+ "updated": "2026-12-25T22:35:24Z"
 }
