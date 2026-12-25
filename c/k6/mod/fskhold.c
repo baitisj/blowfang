@@ -42,6 +42,9 @@
 #ifndef FH_STEP
 #define FH_STEP 8u
 #endif
+#ifndef FH_GMAX
+#define FH_GMAX 127u                      /* the staircase's top gain (-D FH_STEP=1 FH_GMAX=47: each gain) */
+#endif
 #ifndef FH_DELAY_MS
 #define FH_DELAY_MS 0u                    /* unkeyed wait before the over (a recorder starting) */
 #endif
@@ -70,7 +73,7 @@
 #define CW_UNIT_MS 40u                    /* 30 wpm */
 #define CW_N 52                           /* AG7EW in units, first in bit 0, 1 = tone */
 #define OVER_MS 10000u
-#define NSEG 24
+#define NSEG 56
 #ifndef FH_RW_MS
 #define FH_RW_MS 300u
 #endif
@@ -266,11 +269,11 @@ int k6_main(const k6_api_t *api) {
         }
 #else
         for (g = 0; !f.rc; g += FH_STEP) {
-          if (g > 127u) g = 127u;
+          if (g > FH_GMAX) g = FH_GMAX;
           seg(&f, (uint8_t)g);
           api->fd_write(0x70, (uint16_t)(0x80u | g));
           wait_ms(&f, FH_HOLD_MS);
-          if (g == 127u) break;
+          if (g == FH_GMAX) break;
         }
         if (!f.rc) {
           seg(&f, 202);
