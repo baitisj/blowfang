@@ -1,0 +1,98 @@
+{
+ "id": "k6-usbtrx-voice-jeff-f",
+ "who": "usbvfo",
+ "freq_mhz": "bench",
+ "minutes": 50,
+ "sources_commit": "b6d95cbc5a979da05ba821e3b382c3477732c8e6",
+ "steps": [
+  {
+   "do": "wait",
+   "seconds": 240
+  },
+  {
+   "do": "mod.run",
+   "radio": "k6",
+   "args": [
+    "usbtrx",
+    "UV_HOME_HZ=145750000",
+    "UV_RUN_MS=1600000"
+   ],
+   "seconds": 20,
+   "background": true
+  },
+  {
+   "do": "wait",
+   "seconds": 22
+  },
+  {
+   "do": "logger",
+   "seconds": 2100,
+   "file": "k6mod.log",
+   "background": true
+  },
+  {
+   "do": "ic7100.rec",
+   "seconds": 1200,
+   "file": "take7100.wav",
+   "background": true
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "cw",
+    "AG7EW",
+    "--hz",
+    "145750700",
+    "--gain",
+    "-10",
+    "--wpm",
+    "20"
+   ]
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "rx",
+    "run:voice.cf32",
+    "--hz",
+    "145748000",
+    "--seconds",
+    "120",
+    "--gain",
+    "30"
+   ],
+   "timeout": 900
+  },
+  {
+   "do": "decode",
+   "args": [
+    "usbwav",
+    "run:voice.cf32",
+    "run:voice.wav"
+   ],
+   "timeout": 600,
+   "continue_on_error": true
+  },
+  {
+   "do": "wait",
+   "seconds": 1000
+  },
+  {
+   "do": "decode",
+   "args": [
+    "wavstats",
+    "run:take7100.wav",
+    "run:take7100.json"
+   ],
+   "timeout": 300,
+   "continue_on_error": true
+  },
+  {
+   "do": "wait",
+   "seconds": 600
+  },
+  {
+   "do": "logger.stop"
+  }
+ ]
+}
