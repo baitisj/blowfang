@@ -1,0 +1,361 @@
+{
+ "id": "k6-usbvfo-rxsweep-a",
+ "who": "usbvfo",
+ "freq_mhz": "bench",
+ "minutes": 25,
+ "sources_commit": "709057085aa5033efc78b014bcf27332f9e0dceb",
+ "steps": [
+  {
+   "do": "mod.run",
+   "radio": "k6",
+   "args": [
+    "usbvfo",
+    "UV_HOME_HZ=145750000",
+    "UV_RUN_MS=170000",
+    "UV_LOG_MS=100"
+   ],
+   "seconds": 240,
+   "background": true
+  },
+  {
+   "do": "wait",
+   "file": "k6mod.log",
+   "pattern": "usbvfo 145.75000 USB",
+   "seconds": 150
+  },
+  {
+   "do": "wait",
+   "seconds": 3
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "cw",
+    "AG7EW AG7EW",
+    "--hz",
+    "145747000",
+    "--gain",
+    "-10"
+   ]
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "cw",
+    "AG7EW AG7EW",
+    "--hz",
+    "145748000",
+    "--gain",
+    "-10"
+   ]
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "cw",
+    "AG7EW AG7EW",
+    "--hz",
+    "145749000",
+    "--gain",
+    "-10"
+   ]
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "cw",
+    "AG7EW AG7EW",
+    "--hz",
+    "145749500",
+    "--gain",
+    "-10"
+   ]
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "cw",
+    "AG7EW AG7EW",
+    "--hz",
+    "145750000",
+    "--gain",
+    "-10"
+   ]
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "cw",
+    "AG7EW AG7EW",
+    "--hz",
+    "145750300",
+    "--gain",
+    "-10"
+   ]
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "cw",
+    "AG7EW AG7EW",
+    "--hz",
+    "145750700",
+    "--gain",
+    "-10"
+   ]
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "cw",
+    "AG7EW AG7EW",
+    "--hz",
+    "145751000",
+    "--gain",
+    "-10"
+   ]
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "cw",
+    "AG7EW AG7EW",
+    "--hz",
+    "145751500",
+    "--gain",
+    "-10"
+   ]
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "cw",
+    "AG7EW AG7EW",
+    "--hz",
+    "145752000",
+    "--gain",
+    "-10"
+   ]
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "cw",
+    "AG7EW AG7EW",
+    "--hz",
+    "145752500",
+    "--gain",
+    "-10"
+   ]
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "cw",
+    "AG7EW AG7EW",
+    "--hz",
+    "145753000",
+    "--gain",
+    "-10"
+   ]
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "cw",
+    "AG7EW AG7EW",
+    "--hz",
+    "145754000",
+    "--gain",
+    "-10"
+   ]
+  },
+  {
+   "do": "wait",
+   "file": "k6mod.log",
+   "pattern": "ret=",
+   "seconds": 200,
+   "continue_on_error": true
+  },
+  {
+   "do": "wait",
+   "seconds": 5
+  },
+  {
+   "do": "mod.run",
+   "radio": "k6",
+   "args": [
+    "usbvfo",
+    "UV_HOME_HZ=440850000",
+    "UV_RUN_MS=170000",
+    "UV_LOG_MS=100"
+   ],
+   "seconds": 240,
+   "background": true
+  },
+  {
+   "do": "wait",
+   "file": "k6mod.log",
+   "pattern": "usbvfo 440.85000 USB",
+   "seconds": 150
+  },
+  {
+   "do": "wait",
+   "seconds": 3
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "cw",
+    "AG7EW AG7EW",
+    "--hz",
+    "440847000",
+    "--gain",
+    "-40"
+   ]
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "cw",
+    "AG7EW AG7EW",
+    "--hz",
+    "440848000",
+    "--gain",
+    "-40"
+   ]
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "cw",
+    "AG7EW AG7EW",
+    "--hz",
+    "440849000",
+    "--gain",
+    "-40"
+   ]
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "cw",
+    "AG7EW AG7EW",
+    "--hz",
+    "440849500",
+    "--gain",
+    "-40"
+   ]
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "cw",
+    "AG7EW AG7EW",
+    "--hz",
+    "440850000",
+    "--gain",
+    "-40"
+   ]
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "cw",
+    "AG7EW AG7EW",
+    "--hz",
+    "440850300",
+    "--gain",
+    "-40"
+   ]
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "cw",
+    "AG7EW AG7EW",
+    "--hz",
+    "440850700",
+    "--gain",
+    "-40"
+   ]
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "cw",
+    "AG7EW AG7EW",
+    "--hz",
+    "440851000",
+    "--gain",
+    "-40"
+   ]
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "cw",
+    "AG7EW AG7EW",
+    "--hz",
+    "440851500",
+    "--gain",
+    "-40"
+   ]
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "cw",
+    "AG7EW AG7EW",
+    "--hz",
+    "440852000",
+    "--gain",
+    "-40"
+   ]
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "cw",
+    "AG7EW AG7EW",
+    "--hz",
+    "440852500",
+    "--gain",
+    "-40"
+   ]
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "cw",
+    "AG7EW AG7EW",
+    "--hz",
+    "440853000",
+    "--gain",
+    "-40"
+   ]
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "cw",
+    "AG7EW AG7EW",
+    "--hz",
+    "440854000",
+    "--gain",
+    "-40"
+   ]
+  },
+  {
+   "do": "wait",
+   "file": "k6mod.log",
+   "pattern": "ret=",
+   "seconds": 200,
+   "continue_on_error": true
+  },
+  {
+   "do": "wait",
+   "seconds": 5
+  }
+ ]
+}
