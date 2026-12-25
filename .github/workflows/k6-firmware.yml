@@ -175,6 +175,7 @@ jobs:
             tests/test_k6_ft8.py \
             tests/test_k6_ft8tx.py \
             tests/test_k6_gp0diag.py \
+            tests/test_k6_micbase.py \
             tests/test_k6_gw.py \
             tests/test_k6_gw_pc.py \
             tests/test_k6_harness.py \
