@@ -10,10 +10,11 @@
    - the mic's 8 kHz samples, two a 250 us slot, go through his live DSP: a complex band-pass,
      the phase tracked slot by slot through the gain table (with each driver code's own phase
      shift), the level through a peak-riding gain control to his PA-loop planner, which sends an
-     APC target (REG_36's high byte, no higher than SL_APC_MAX, 88, where the 0x4819's power loop
-     is steady) smoothed with 2 ms of lookahead and its loop's lag undone, and the driver code the
-     modelled gate bias needs. REG_36 goes out SL_LATE slots (2 ms) after the phase it belongs to,
-     as REG_70 takes about 1.86 ms longer to reach the air;
+     APC target (REG_36's high byte, no higher than SL_APC_MAX: the radio's low-power APC on 2 m,
+     60 on 70 cm, where our K6's power loop is steady) smoothed with 2 ms of lookahead and its
+     loop's lag undone, and the driver code the modelled gate bias needs. REG_36 goes out SL_LATE
+     slots after the phase it belongs to: on 70 cm Tyler's 8 (2 ms, his REG_70 about 1.86 ms
+     slower to the air), on 2 m none (our power loop is the slower path there, docs/k6-usbvfo.md);
    - each slot is two pairs for the base's player (level 21's ssb(): TIM15's mic interrupt writes
      REG_70 then REG_36 every sample, each word checked against the radio's low power), every
      REG_36 word cut to the radio's own low power word read after tx_on, so no pair can fail;

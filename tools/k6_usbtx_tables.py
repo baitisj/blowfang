@@ -60,6 +60,11 @@ SPAN = 25                        # dB under the peaks to the quiet word
 WID = 9                          # the APC smoothing window, slots
 EMPH = 1.0
 CLIP_2M = 1536
+# 2 m: REG_36 with no delay after its phase. On air (k6-usbtrx-fit2m-b, -fsk-a, 145.749) the
+# envelope's null still came 14 samples (1.75 ms) after the near two-tone's phase flip at a delay of
+# 6 slots, and tones over the rest went 5.0, 5.8, 6.8, 7.0, 8.1, 9.1, 9.5 dB for 10, 8, 6, 6, 4, 2, 0
+# slots. Tyler's 8 (his 0x4819's REG_70 1.86 ms behind REG_36) stays on 70 cm, unmeasured here.
+LATE_2M = 0
 # Tyler's, as his header has them (SL_PEAK_MIN and SL_QUIET are then moved by MIC_DB)
 DEFINES = {
     'SL_CHIP': '0x4819u',
@@ -72,7 +77,7 @@ DEFINES = {
     'SL_AM_AT': '1760u',
     'SL_CODES': '12',
     'SL_GAINS': '97',
-    'SL_LATE': '8u',
+    'SL_LATE': '(s->vhf ? SL_LATE_2M : 8u)',
     'SL_MAP_LO': '(-40)',
     'SL_MAP_N': '50',
     'SL_KB': '479',
@@ -385,6 +390,9 @@ def header():
               "#define SL_BANDS 1",
               "#ifndef SL_CLIP_2M",
               "#define SL_CLIP_2M %d" % CLIP_2M,
+              "#endif",
+              "#ifndef SL_LATE_2M",
+              "#define SL_LATE_2M %du" % LATE_2M,
               "#endif",
               "#define SL_HEAD %d" % HEAD,
               "#define SL_MAP_SHIFT (s->vhf ? 1 : 0)"]

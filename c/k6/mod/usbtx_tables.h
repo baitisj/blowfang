@@ -13,7 +13,7 @@
 #define SL_CODES 12
 #define SL_GAINS 97
 #ifndef SL_LATE
-#define SL_LATE 8u
+#define SL_LATE (s->vhf ? SL_LATE_2M : 8u)
 #endif
 #define SL_MAP_LO (-40)
 #define SL_MAP_N 50
@@ -345,6 +345,9 @@ static const uint16_t sl_pm[] = {
 #define SL_BANDS 1
 #ifndef SL_CLIP_2M
 #define SL_CLIP_2M 1536
+#endif
+#ifndef SL_LATE_2M
+#define SL_LATE_2M 0u
 #endif
 #define SL_HEAD 230
 #define SL_MAP_SHIFT (s->vhf ? 1 : 0)
