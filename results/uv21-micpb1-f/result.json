@@ -1,12 +1,44 @@
 {
  "id": "uv21-micpb1-f",
- "status": "running",
- "since": "2026-12-25T06:56:20Z",
+ "who": "micpb1",
+ "started": "2026-12-25T06:56:29Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "serial.identify",
+   "started": "2026-12-25T06:56:29Z",
+   "ended": "2026-12-25T06:56:55Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "mod.run",
+   "started": "2026-12-25T06:56:55Z",
+   "ended": "2026-12-25T06:56:57Z",
+   "rc": 1
+  }
+ ],
+ "status": "failed",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-f76d23c8ae8b",
+ "head": "f76d23c8ae8bcdee9d14df587500bf1c5357eef8",
+ "sources": "/home/baitisj/blowfang-work/worktrees/src-5fc54ae2d498",
+ "sources_head": "5fc54ae2d49860447076152c4911d9d5a2c91e06",
+ "reason": "step 2 (mod.run): exit 1",
+ "ended": "2026-12-25T06:56:57Z",
+ "battery": {
+  "uv21": {
+   "state": "OK",
+   "why": "ADC 2840, 3 bars, about 8.51 V (the firmware's default calibration, not measured; the state goes by the bars)",
+   "adc": 2840,
+   "bars": 3,
+   "est_mv": 8508
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "d7bac9350e7adf29c42c18c061c22d3d2cc37d0b",
   "path": "jobs/uv21-micpb1-f"
  },
  "runner_commit": "f76d23c8ae8bcdee9d14df587500bf1c5357eef8",
- "updated": "2026-12-25T06:56:20Z"
+ "updated": "2026-12-25T06:57:17Z"
 }
