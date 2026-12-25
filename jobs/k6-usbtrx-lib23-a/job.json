@@ -1,0 +1,23 @@
+{
+ "id": "k6-usbtrx-lib23-a",
+ "who": "usbvfo",
+ "freq_mhz": "bench",
+ "minutes": 10,
+ "sources_commit": "6c7441aa1f21982ab00f31d4e7ab44625970f21b",
+ "steps": [
+  {
+   "do": "radio.identify",
+   "radio": "k6"
+  },
+  {
+   "do": "mod.run",
+   "radio": "k6",
+   "args": [
+    "usbtrx"
+   ],
+   "install": 23,
+   "seconds": 120,
+   "timeout": 180
+  }
+ ]
+}
