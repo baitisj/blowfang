@@ -34,6 +34,10 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import model as M  # noqa: E402
 
+# Optional [UNVOICED, VOICED, MIXED] class weights for the voicing loss (--v-weights);
+# None keeps plain cross-entropy.
+V_WEIGHTS: torch.Tensor | None = None
+
 
 class Sotto50FpsDataset(Dataset):
     """Loads 10 ms .npz dataset from extract_kokoro_dataset.py and forms 50 fps avg-pair targets."""
@@ -186,10 +190,10 @@ def compute_loss(logd: torch.Tensor, out: torch.Tensor, batch: dict) -> tuple[to
                                        reduction="none") * fm_d).sum() / fm_d.sum().clamp(min=1.0)
 
     # 4. 3-way voicing classification (even & odd half-frames)
-    l_ve = (F.cross_entropy(out[:, :, 2:5].reshape(-1, 3), batch["v_even"].reshape(-1), reduction="none")
-            .reshape_as(frm_m) * frm_m).sum() / n_frm
-    l_vo = (F.cross_entropy(out[:, :, 5:8].reshape(-1, 3), batch["v_odd"].reshape(-1), reduction="none")
-            .reshape_as(frm_m) * frm_m).sum() / n_frm
+    l_ve = (F.cross_entropy(out[:, :, 2:5].reshape(-1, 3), batch["v_even"].reshape(-1), weight=V_WEIGHTS,
+                            reduction="none").reshape_as(frm_m) * frm_m).sum() / n_frm
+    l_vo = (F.cross_entropy(out[:, :, 5:8].reshape(-1, 3), batch["v_odd"].reshape(-1), weight=V_WEIGHTS,
+                            reduction="none").reshape_as(frm_m) * frm_m).sum() / n_frm
     l_v = 0.5 * (l_ve + l_vo)
 
     # 5. Perceptually weighted rate-K spectral envelope loss (Sotto's exact WPICK formula!)
@@ -284,7 +288,12 @@ def main(argv=None):
     ap.add_argument("--threads", type=int, default=max(1, os.cpu_count() or 1))
     ap.add_argument("--seed", type=int, default=2026)
     ap.add_argument("--resume", help="optional checkpoint .pt to resume from")
+    ap.add_argument("--v-weights", type=float, nargs=3, metavar=("UV", "V", "MIXED"),
+                    help="voicing-loss class weights, e.g. 1.0 1.0 1.5 if MIXED is under-predicted")
     a = ap.parse_args(argv)
+    global V_WEIGHTS
+    if a.v_weights:
+        V_WEIGHTS = torch.tensor(a.v_weights, dtype=torch.float32)
 
     torch.set_num_threads(a.threads)
     torch.manual_seed(a.seed)

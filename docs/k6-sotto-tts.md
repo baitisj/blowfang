@@ -128,9 +128,9 @@ Dataset: 4,800 train utterances (6.75 h) + 150 val (0.21 h) of Kokoro `af_heart`
   Phase 1 oracle; WER stays 0.013 (`pk`) / 0.040 (`wh`) behind it. No QAT gap: the int8 blob
   scores at or slightly better than FP32 (within noise).
 - **`Sotto-Micro` misses both WER gates narrowly** (`wer_pk` +0.008, `wer_wh` +0.019) and passes
-  `ovrl`/`sig`. Its QAT gap is small (`pk` +0.009, `wh` +0.027). Step 7 of the plan covers only a
-  Sweet miss, so no tuning pass was run; candidates are the Step 7 items (QAT-only rerun from
-  `best_fp32.pt`, MIXED-voicing class weights) applied to Micro.
+  `ovrl`/`sig`. Its QAT gap is small (`pk` +0.009, `wh` +0.027). See
+  [`Sotto-Micro` tuning](#sotto-micro-tuning-2026-12-25) below: MIXED-voicing class weights bring
+  `wer_pk` under its gate.
 - **Speaking rate** is ~0.37–0.38 s/word for both, slower than the playbook's 0.26–0.34 band.
   It does not hurt the scores; `eval_model.py --length-scale 0.9` is the first thing to try if it
   sounds slow.
@@ -158,6 +158,36 @@ eight five". Sentence 08 ("Received range…") is exact for Sweet.
 
 Total ≈ 22 h; the plan's estimates are about 2.5–4× optimistic for this CPU. Per-epoch time was
 about the same for both models (≈ 115–140 s), so model size is not what sets the training time.
+
+### `Sotto-Micro` tuning (2026-12-25)
+
+Diagnosis, in the Step 7 order:
+
+- **Speaking rate:** `--length-scale` 0.90 / 0.95 / 1.05 on `micro.stts` gave `wer_pk`/`wer_wh`
+  0.109/0.279, 0.122/0.289, 0.121/0.225 (vs. 0.128/0.239 at 1.0): no setting improves both, and
+  the moves are within ±3–5 words of 344. Kept 1.0.
+- **Stress-token clamp:** not a factor. In `train.npz` the stress/length marks (`ˈ` `ˌ` `ː`, ids
+  10–12) average 39–57 ms and are never 0 frames, so `infer()`'s `min=1` clamp stretches nothing.
+- **Voicing:** confirmed. Teacher-forced on `val.npz`, `Sotto-Micro` predicted MIXED on 12.5% of
+  frames against 16.4% in the targets, with MIXED recall 0.47 (`Sotto-Sweet` 0.54; UV/V ≈ 0.93).
+
+Fix: new opt-in `train.py --v-weights UV V MIXED` (class weights on the voicing cross-entropy;
+default unchanged). Fine-tuned from `micro_50fps/best_fp32.pt` with `--v-weights 1.0 1.0 1.5`,
+60 FP32 epochs at `--lr 1e-3` + 40 QAT at `--qat-lr 5e-4` (2 h 14 min + 1 h 21 min), output
+`runs/micro_vw/`. MIXED recall rose to 0.58 and its predicted share to 16.8% (UV/V recall
+0.91/0.89).
+
+| `Sotto-Micro` (Round-2, 45) | `wer_pk` ↓ | `wer_wh` ↓ | `ovrl` ↑ | `sig` ↑ | s/w |
+|---|---:|---:|---:|---:|---:|
+| Original FP32 | 0.119 | 0.212 | 3.17 | 3.44 | 0.374 |
+| Original int8 `.stts` | 0.128 | 0.239 | 3.13 | 3.40 | 0.373 |
+| `--v-weights` FP32 | 0.109 | 0.214 | 3.15 | 3.43 | 0.377 |
+| **`--v-weights` int8 `.stts` (7,974 B)** | **0.107** | **0.230** | **3.16** | **3.43** | 0.372 |
+| Gate | ≤ 0.120 | ≤ 0.220 | ≥ 2.70 | ≥ 3.00 | |
+
+Round-1 (10, int8): `wer_pk` 0.170 → 0.106, `wer_wh` 0.125 → 0.215 (Round-1 is 10 sentences, so
+±1 word moves `wer_wh` by ~0.01–0.02). `wer_pk` now passes; `wer_wh` misses by 0.010, and the FP32
+checkpoint would pass (0.214), so the remaining gap is quantization.
 
 Preflight note: `eval_model.py` imports `pesq`, which the plan's Step 0 does not install;
 `pip install -r tools/tts_requirements.txt` into the venv covers it.
