@@ -4,14 +4,12 @@
  "autoupdate": true,
  "paused": null,
  "ic7100_held": null,
- "running": null,
- "waiting": [
-  {
-   "id": "uv21-gp0find-b",
-   "who": "gp0find",
-   "not_before": null
-  }
- ],
+ "running": {
+  "id": "uv21-gp0find-b",
+  "who": "gp0find",
+  "since": "2026-12-25T06:03:41Z"
+ },
+ "waiting": [],
  "last_poll": "2026-12-25T06:03:15Z",
  "error": null,
  "update": null,
@@ -68,5 +66,5 @@
   "since": null
  },
  "k6_resident": null,
- "updated": "2026-12-25T06:03:38Z"
+ "updated": "2026-12-25T06:03:41Z"
 }
