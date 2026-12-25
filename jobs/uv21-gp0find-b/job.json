@@ -1,0 +1,31 @@
+{
+ "id": "uv21-gp0find-b",
+ "who": "gp0find",
+ "freq_mhz": "bench",
+ "minutes": 10,
+ "sources_commit": "f76d23c8ae8bcdee9d14df587500bf1c5357eef8",
+ "steps": [
+  {
+   "do": "serial.identify",
+   "args": [
+    "--save"
+   ]
+  },
+  {
+   "do": "mod.run",
+   "radio": "uv21",
+   "args": [
+    "hello"
+   ],
+   "seconds": 30
+  },
+  {
+   "do": "mod.run",
+   "radio": "uv21",
+   "args": [
+    "gp0find"
+   ],
+   "seconds": 90
+  }
+ ]
+}
