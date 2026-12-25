@@ -1,0 +1,58 @@
+04:58:57Z K6 CABLE run
+04:58:57Z K6 MOD run serial=1798174738 code=1632 B at 0x20001094 stack=2868 B scratch=15032 B
+04:58:57Z K6 MOD tx hz=145750000
+04:59:03Z K6 MOD tx on hz=145750000 max=10000 ms
+04:59:11Z K6 MOD tx off
+04:59:11Z K6 MOD say fh start hz=145750000 r58=3f01 r59=10f8 r70=00b4 r72=4898
+04:59:11Z K6 MOD say fh seg base t=2080
+04:59:11Z K6 MOD say fh seg lead t=2380
+04:59:11Z K6 MOD say fh seg g0 t=2980
+04:59:11Z K6 MOD say fh seg g8 t=3130
+04:59:11Z K6 MOD say fh seg g16 t=3280
+04:59:11Z K6 MOD say fh seg g24 t=3430
+04:59:11Z K6 MOD say fh seg g32 t=3580
+04:59:11Z K6 MOD say fh seg g40 t=3730
+04:59:11Z K6 MOD say fh seg g48 t=3880
+04:59:11Z K6 MOD say fh seg g56 t=4030
+04:59:11Z K6 MOD say fh seg g64 t=4180
+04:59:11Z K6 MOD say fh seg g72 t=4330
+04:59:11Z K6 MOD say fh seg g80 t=4480
+04:59:11Z K6 MOD say fh seg g88 t=4630
+04:59:11Z K6 MOD say fh seg g96 t=4780
+04:59:11Z K6 MOD say fh seg g104 t=4930
+04:59:11Z K6 MOD say fh seg g112 t=5080
+04:59:11Z K6 MOD say fh seg g120 t=5230
+04:59:11Z K6 MOD say fh seg g127 t=5380
+04:59:11Z K6 MOD say fh seg inv64 t=5530
+04:59:11Z K6 MOD say fh seg home t=5680
+04:59:11Z K6 MOD say fh end rc=0
+04:59:11Z K6 MOD ret=0 (0x0) in 13991 ms stack_free=412 B
+04:59:49Z K6 CABLE run
+04:59:49Z K6 MOD run serial=1798174789 code=1632 B at 0x20001094 stack=2868 B scratch=15032 B
+04:59:49Z K6 MOD tx hz=223440000
+04:59:55Z K6 MOD tx on hz=223440000 max=10000 ms
+05:00:03Z K6 MOD tx off
+05:00:03Z K6 MOD say fh start hz=223440000 r58=3f01 r59=10f8 r70=00b4 r72=4898
+05:00:03Z K6 MOD say fh seg base t=2080
+05:00:03Z K6 MOD say fh seg lead t=2380
+05:00:03Z K6 MOD say fh seg g0 t=2980
+05:00:03Z K6 MOD say fh seg g8 t=3130
+05:00:03Z K6 MOD say fh seg g16 t=3280
+05:00:03Z K6 MOD say fh seg g24 t=3430
+05:00:03Z K6 MOD say fh seg g32 t=3580
+05:00:03Z K6 MOD say fh seg g40 t=3730
+05:00:03Z K6 MOD say fh seg g48 t=3880
+05:00:03Z K6 MOD say fh seg g56 t=4030
+05:00:03Z K6 MOD say fh seg g64 t=4180
+05:00:03Z K6 MOD say fh seg g72 t=4330
+05:00:03Z K6 MOD say fh seg g80 t=4480
+05:00:03Z K6 MOD say fh seg g88 t=4630
+05:00:03Z K6 MOD say fh seg g96 t=4780
+05:00:03Z K6 MOD say fh seg g104 t=4930
+05:00:03Z K6 MOD say fh seg g112 t=5080
+05:00:03Z K6 MOD say fh seg g120 t=5230
+05:00:03Z K6 MOD say fh seg g127 t=5380
+05:00:03Z K6 MOD say fh seg inv64 t=5530
+05:00:03Z K6 MOD say fh seg home t=5680
+05:00:03Z K6 MOD say fh end rc=0
+05:00:03Z K6 MOD ret=0 (0x0) in 13990 ms stack_free=412 B
