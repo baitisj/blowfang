@@ -344,7 +344,7 @@ static const uint16_t sl_pm[] = {
    code, the APC target alone carrying the voice, on our fitted model; Q7 map */
 #define SL_BANDS 1
 #ifndef SL_CLIP_2M
-#define SL_CLIP_2M 1536
+#define SL_CLIP_2M 0
 #endif
 #ifndef SL_LATE_2M
 #define SL_LATE_2M 0u

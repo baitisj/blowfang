@@ -264,19 +264,20 @@ All at low power with AG7EW first and last, the Pluto recording, read from the r
    With the refit the planner drives the APC from 54 to 170 through each null, but on air the
    envelope still dips only 4.5 dB, and its null came 14 samples (1.75 ms) after the phase flip at
    6 slots, 18 at 8 and 24 at 10. So 2 m sends REG_36 with no delay (`SL_LATE_2M` 0); 70 cm keeps
-   his 8. The K6's RF offset drifts 95-115 Hz from run to run (and the 8 kHz tick runs about 225
+   his 8. At 0 slots, without his 6 dB clip on the planner's top (`SL_CLIP_2M` 0), it is 16.4 dB,
+   products 24 dB down (k6-usbtrx-late0-a, two runs at 9.6 with the clip), so 2 m has no clip. The K6's RF offset drifts 95-115 Hz from run to run (and the 8 kHz tick runs about 225
    ppm slow), so the scoring finds the offset from the tones first; an earlier script that
    assumed 103 Hz had LATE 8 looking best.
 7. 2 m far two-tone, 700 and 1900 Hz: about 0 dB in every run, the upper tone 7.7 dB down. The
    emulator's commanded phase alone (no envelope, the power loop can't follow a 1200 Hz beat)
-   gives 7 dB, the upper tone 6.4 dB down. On air the extra loss is a copy of both tones 24-30
-   Hz up, 6 dB down: the K6's carrier sits about 30 Hz higher in stretches (the CW ID, at a fixed
-   high APC, is about 30 Hz higher too).
+   gives 7 dB, the upper tone 6.4 dB down. On air the extra loss is the tones wandering by about
+   ±12 Hz over tenths of a second (a single tone holds to ±0.3 Hz, the near two-tone ±4 Hz). The
+   carrier's frequency doesn't move with the APC held (`-D UV_TX_LADDER=2`, k6-usbtrx-late0-a: APC
+   0 to 170, all within 1 Hz).
 8. REG_70 itself is exact and fast (`-D UV_TX_LADDER=6`, k6-usbtrx-fsk-a): square waves between
    two gains held 1 to 40 ticks, and one- or two-tick pulses, all come out at the mean frequency
    the held steps give, within 2 Hz, and a step settles within a sample.
 9. Every frequency came out about 0.7 ppm high against the Pluto (310 Hz on 70 cm, about 100 Hz on
    2 m), the held steps exactly as measured. Which of the two is off is not known.
 
-Next: whether the carrier's frequency moves with the APC (`-D UV_TX_LADDER=2` on 2 m), then a voice
-test.
+Next: the far two-tone's wander with REG_36 held (`-D UV_TX_FIXED_WORD`), then a voice test.

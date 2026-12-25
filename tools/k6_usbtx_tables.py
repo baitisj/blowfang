@@ -59,7 +59,10 @@ HEAD = 230                       # the voice's peaks: this / 256 of the radio's 
 SPAN = 25                        # dB under the peaks to the quiet word
 WID = 9                          # the APC smoothing window, slots
 EMPH = 1.0
-CLIP_2M = 1536
+# 2 m: no clip on the planner's top (his 2 m clips 6 dB, 1536). With REG_36 on time (LATE_2M) the near
+# two-tone went from 9.6 dB over the rest with his clip to 16.4 dB without, products from 12 to 24
+# dB down (k6-usbtrx-late0-a); speech in the emulator scored about the same either way.
+CLIP_2M = 0
 # 2 m: REG_36 with no delay after its phase. On air (k6-usbtrx-fit2m-b, -fsk-a, 145.749) the
 # envelope's null still came 14 samples (1.75 ms) after the near two-tone's phase flip at a delay of
 # 6 slots, and tones over the rest went 5.0, 5.8, 6.8, 7.0, 8.1, 9.1, 9.5 dB for 10, 8, 6, 6, 4, 2, 0
