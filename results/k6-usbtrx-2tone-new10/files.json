@@ -1,0 +1,45 @@
+[
+ {
+  "name": "tx.cf32.json",
+  "bytes": 150,
+  "sha256": "f8c27d99e290b7342cb9d6209c0e9603b543077799a9c70314b499d9b320cf53",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-2tone-new10/tx.cf32.json"
+ },
+ {
+  "name": "k6mod.log",
+  "bytes": 428,
+  "sha256": "aacf97224e9b6018e9312d08287c26f387577cb7cd2bfd8d79fed3bd3d06001f",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-2tone-new10/k6mod.log"
+ },
+ {
+  "name": "mod.run.out",
+  "bytes": 1005,
+  "sha256": "76e424a0e991ea7749dfd032c0b1ddc82b6e6a80d5c9f22f0632252dcc7fbe32",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-2tone-new10/mod.run.out"
+ },
+ {
+  "name": "tx_carrier.json",
+  "bytes": 29695,
+  "sha256": "f0ab755fa488335cce2b6219a924a03c33c48e624a396c038620cbccd7fa3b02",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-2tone-new10/tx_carrier.json"
+ },
+ {
+  "name": "tx_slice.json",
+  "bytes": 265772,
+  "sha256": "bd6bf3c5cb66f75cd529e6e4180681d4624adc941f1f341c63aaf16738225fc1",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-2tone-new10/tx_slice.json"
+ },
+ {
+  "name": "tx.cf32",
+  "bytes": 76800000,
+  "sha256": "e6bd979d7ca6452029c9f889a349435b01043a382e9fae3e845b35cc3d0f1836",
+  "returned": false,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-2tone-new10/tx.cf32",
+  "kept": "not text (audio, IQ, images and dumps stay on hamlet)"
+ }
+]
