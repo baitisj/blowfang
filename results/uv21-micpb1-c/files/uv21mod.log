@@ -1,0 +1,5 @@
+retry: um w 0000 55324d -> um bad hex at=0000
+retry: um w 0000 55324d -> um bad line at=0000
+retry: um w 0030 9047e1 -> um bad hex at=0030
+retry: um w 0030 9047e1 -> um bad hex at=0030
+retry: um w 0030 9047e1 -> um bad hex at=0030
