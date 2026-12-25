@@ -23,13 +23,13 @@
    "seen": "2026-12-25T19:31:18Z"
   },
   "uv21": {
-   "utc": "2026-12-25T19:31:22Z",
+   "utc": "2026-12-25T19:34:32Z",
    "state": "OK",
-   "why": "ADC 2932, 3 bars, about 8.78 V (the firmware's default calibration, not measured; the state goes by the bars)",
-   "adc": 2932,
+   "why": "ADC 2934, 3 bars, about 8.79 V (the firmware's default calibration, not measured; the state goes by the bars)",
+   "adc": 2934,
    "bars": 3,
-   "est_mv": 8783,
-   "seen": "2026-12-25T19:31:22Z"
+   "est_mv": 8789,
+   "seen": "2026-12-25T19:34:32Z"
   },
   "rt950": {
    "utc": "2026-12-25T19:31:47Z",
@@ -69,5 +69,5 @@
   "since": null
  },
  "k6_resident": null,
- "updated": "2026-12-25T19:34:21Z"
+ "updated": "2026-12-25T19:35:13Z"
 }

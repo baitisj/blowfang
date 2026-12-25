@@ -1,0 +1,22 @@
+2026-12-25T19:34:32Z job uv21-mictones-b by mictones, checkout /home/baitisj/blowfang-work/worktrees/inbox-0b0a9a5cdd52 at 0b0a9a5cdd52be7759bf0aa579547fb25990bb33, module sources /home/baitisj/blowfang-work/worktrees/src-92a38a0119cd at 92a38a0119cd2453c735b47c8ad34d0804127258
+2026-12-25T19:34:32Z $ /usr/bin/python3 -m modem.uv21mod run /dev/ttyUSB0 /home/baitisj/blowfang-work/worktrees/src-92a38a0119cd/radios/uv21/mod/mictones.c -D WAIT_S=11700 --key-file /home/baitisj/.config/sotto/k6-mod.key --log /home/baitisj/blowfang-work/runs/queue/uv21-mictones-b/uv21mod.log --run-timeout 30
+retry: um b 1860 -> None
+mt start level=2 hz=440850000 rssi=-119.5
+ARM ready name=UV21_MIC_TONES go=ANY dtmf=-1 cue=0 wait_s=11700
+Traceback (most recent call last):
+  File "<frozen runpy>", line 203, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/home/baitisj/blowfang-work/worktrees/inbox-0b0a9a5cdd52/modem/uv21mod.py", line 299, in <module>
+    sys.exit(main())
+             ~~~~^^
+  File "/home/baitisj/blowfang-work/worktrees/inbox-0b0a9a5cdd52/modem/uv21mod.py", line 293, in main
+    out, ret = upload(port, img, log=say, run_timeout=a.run_timeout)
+               ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/baitisj/blowfang-work/worktrees/inbox-0b0a9a5cdd52/modem/uv21mod.py", line 164, in upload
+    raise Failed(f"no 'um end' in {run_timeout} s")
+Failed: no 'um end' in 30.0 s
+2026-12-25T19:35:06Z step 1 (mod.run) rc=1
+2026-12-25T19:35:06Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/bin/k6_bench.py serial-hold mictones -- timeout -s INT --kill-after=10 14400 /usr/bin/python3 -m modem.k6_harness listen --k6 /dev/ttyUSB0 --log /home/baitisj/blowfang-work/runs/queue/uv21-mictones-b/uv21.log
+2026-12-25T19:35:08Z step 2 (logger) rc=0
+2026-12-25T19:35:08Z ARMED 2026-12-25T19:35:08Z: UV21 MIC TONES waits for its go (key ANY)
+2026-12-25T19:35:08Z step 3 (arm) rc=0

@@ -7,6 +7,17 @@
   "commit": "0c9dac9959a670309f9531507416eef9f21dca30",
   "path": "jobs/uv21-mictones-b"
  },
+ "arm": {
+  "phase": "armed",
+  "file": "uv21mod.log",
+  "armed_utc": "2026-12-25T19:35:08Z",
+  "line": "ARM ready name=UV21_MIC_TONES go=ANY dtmf=-1 cue=0 wait_s=11700",
+  "name": "UV21 MIC TONES",
+  "go_key": "ANY",
+  "dtmf": "-1",
+  "cue": "0",
+  "wait_s": "11700"
+ },
  "runner_commit": "0b0a9a5cdd52be7759bf0aa579547fb25990bb33",
- "updated": "2026-12-25T19:34:21Z"
+ "updated": "2026-12-25T19:35:13Z"
 }
