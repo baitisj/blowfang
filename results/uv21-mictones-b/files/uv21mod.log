@@ -1,0 +1,3 @@
+retry: um b 1860 -> None
+mt start level=2 hz=440850000 rssi=-119.5
+ARM ready name=UV21_MIC_TONES go=ANY dtmf=-1 cue=0 wait_s=11700

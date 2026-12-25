@@ -1,0 +1,30 @@
+[
+ {
+  "name": "uv21mod.log",
+  "bytes": 131,
+  "sha256": "e3c72a21961e2ac3e9e1baf4ece138bbac7068bc416e6c87800e45c605409a66",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/uv21-mictones-b/uv21mod.log"
+ },
+ {
+  "name": "arm.json",
+  "bytes": 252,
+  "sha256": "3e94e591501edcfaa534baea1b9d0afac204f2490bdba787dbb225e02ff5f9a4",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/uv21-mictones-b/arm.json"
+ },
+ {
+  "name": "logger.out",
+  "bytes": 942,
+  "sha256": "8b6eb1684225fbb7faffb089dc7d14adcba5f7fd90c9efc771dc2bd7f843a2fa",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/uv21-mictones-b/logger.out"
+ },
+ {
+  "name": "uv21.log",
+  "bytes": 1191,
+  "sha256": "46e5ef87d688cd895bc1099fa9e0b01e58affe562b3c12c66b50406c8efe1643",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/uv21-mictones-b/uv21.log"
+ }
+]
