@@ -294,3 +294,81 @@ cable logger appending to `k6mod.log`, then `arm` until the go, and the Pluto re
 decoded by `usbwav`, whose WAV stays on hamlet. `UV_ARM_DTMF=1` makes DTMF 1 a go too, for a
 hands-free rehearsal (k6-usbtrx-voice-rehearse-a: armed, Pluto's DTMF go 5 s later, the over
 recorded). An over is cut at 63 s (the base's transmit timeout).
+**Why the armed take failed with an operator (2026-12-25).** The go travels over the cable, but
+the mic works only with the cable out (project rule "Cables kill the mic"). The operator pulled
+the cable first, so the runner never saw the go, and two takes recorded nothing. The Pluto (stub
+on RX, gain 0) also heard nothing in one take, although the IC-7100 heard the K6 fine; at gain 30
+it hears the K6 clearly. Takes since then record continuously on the IC-7100's receive audio
+(runner step `ic7100.rec`, PR #620) from before the first over until after the last one. The
+Pluto sends AG7EW in CW at the start, so the operator hears that recording is running, and
+`wavstats` finds the overs by level afterwards. A triggered recorder (30 s ring, a level rise
+over a rolling 5 s, the ident in the operator's first pause) is next: `tools/bench_voicetake.py`
+and its tests, not wired into the runner yet.
+
+### Hiss and the gain settings (2026-12-25)
+
+The operator reported heavy hiss while PTT was held, an unintelligible voice, full output even
+for quiet speech, and output that seemed to fall at the loudest speech.
+
+**The mic's levels.** After each over the module says
+`usbvfo mic n= p10= p50= p90= p99= top=`: the 4 ms blocks' mean |x - the block's mean|, in dB
+under 32768 (1.5 dB steps), repeated every 10 s for 15 minutes so that a cable logger hears it
+once the cable is back. The block mean must come off: the stream rests at +150..+315, and before
+the fix every percentile read the rest (-42 dB). One 13.6 s over at the base's REG_7D:
+
+| p10 | p50 | p90 | p99 | top |
+| --- | --- | --- | --- | --- |
+| -64 | -60 | -46 | -36 | -12 |
+
+With the cable in (the mic dead), the floor reads p50 -64 and p99 -60. So the voice is quiet: it
+stands only about 28 dB over the converter's floor and peaks about 33 dB under full scale. On
+the DSP's level scale (a host model, `ssb_live_dsp.h` with our tables), a block of mean |x| m
+reads about 170.8 + 20 log10(m / 32768) dB. That puts the hiss at about 107-111, most speech at
+120-135, and the peaks up to 159. The old gate (`SL_QUIET` 134.1 dB) sat inside the speech and
+chopped quieter syllables, while the gain control's floor (`SL_PEAK_MIN` 141) let it lift
+everything over about 111 dB towards full output.
+
+**The 2 m chain is monotonic.** `-D UV_TX_TEST_RAMP=1` steps the test tone down 6 dB every 2 s,
+from 0 to -48 dB and round again. k6-usbtrx-ramp2m-a (Pluto at gain 30, `carrier` decoder):
+
+| tone in | 0 to -30 dB | -36 | -42 | -48 |
+| --- | --- | --- | --- | --- |
+| out | 0 to -1 dB | -4.4 | -15.3 | -23.1 |
+
+No step comes out weaker than a quieter one, so the "louder came out weaker" impression is not
+the PA's map. The likeliest causes are the gain control releasing after a loud peak (10 dB/s) or
+the gate. The gain control holds the output at full over 30 dB of input, and **the floor is only
+23 dB down** (APC 0x36 on 2 m). Between words, the mic's hiss went out there the whole time PTT
+was held.
+
+**Fixes in this build:**
+- **The PA hush (`-D UV_HUSH=Q8 dB`).** After 300 ms with the input's level (`near`) under it,
+  REG_36 goes to 0x0040 (APC 0, the driver at its least, the ladder probe's off word) until the
+  level rises. The ring puts the voice 32 ms behind, so the PA is back before the voice reaches
+  the air. k6-usbtrx-ramp2m-hush-a (`UV_HUSH=30720`, 120 dB): at the -48 dB step the carrier
+  dropped under the Pluto's floor (-78 dB) and came back at full on the next 0 dB step.
+- **Mic sensitivity.** `UV_MIC_GAIN` (default 31) puts REG_7D [4:0] at 31 while keyed and puts
+  the base's back after (docs/k6-mic-probe.md "micgain": 0 to 31 is about +15 dB). The module
+  says the base's value at each over (`usbvfo 7d gain=`).
+- **The settings ladder (`-D UV_LADDER=1`).** Each over takes the next rung, and the screen says
+  `DONE, NEXT RUNG n`:
+
+| Rung | `SL_QUIET` | `SL_PEAK_MIN` | REG_7D | hush |
+| --- | --- | --- | --- | --- |
+| 0 | 134.1 dB | 141 | the base's | off |
+| 1 | 134.1 | 141 | 31 | off |
+| 2 | 124 | 138 | 31 | 120 |
+| 3 | 118 | 134 | 31 | 116 |
+| 4 | 112 | 130 | 31 | 118 |
+
+  The DSP's `SL_QUIET` and `SL_PEAK_MIN` read the over's knobs (`uv_knobs_t`, right after the
+  `sl_t` in the module's scratch) through macros, so Tyler's file is unchanged.
+
+**The operator's verdict (2026-12-25, IC-7100 recording).** Overs 3, 4
+and 5 sounded best, which are rungs 2, 3 and 4 if the overs were counted from 1. But there was
+"tremendous noise" while talking. The hush only covers the pauses, so the next questions are the
+noise under the voice itself:
+- the converter's own floor against a speaker at a normal distance;
+- whether more REG_7D, or an MCU-side gain before the DSP, lifts the voice over that floor;
+- whether the gain control's 30 dB of compression should shrink, for example `SL_COMP` and
+  `SL_BOOST`, or a higher `SL_PEAK_MIN`.
