@@ -34,6 +34,9 @@
 #ifndef UV_TX_DIAL_HZ
 #define UV_TX_DIAL_HZ 1200u      /* Tyler's: the phase reaches 580 Hz under the dial, 3800 over */
 #endif
+#ifndef UV_TX_CW                         /* AG7EW in CW at each over's end: bench overs always; the */
+#define UV_TX_CW 0                       /* operator's off (Jeff 2026-12-25: he identifies by voice) */
+#endif
 #ifndef UV_TX_MAX_MS
 #define UV_TX_MAX_MS 60000u
 #endif
@@ -132,6 +135,7 @@ typedef struct {
   uint8_t gain, env;
   uint16_t word;               /* REG_36 now */
   uint16_t cw, rest;           /* REG_36 for the CW's tone (the voice's loudest) and for quiet */
+  uint16_t lv[64];             /* the mic's 4 ms blocks by mean |x|, 1.5 dB bins (0: under 1) */
   ssbtx_ring_t ring;           /* last: its UV_TX_RING words follow */
 } uv_tx_t;
 
@@ -437,6 +441,34 @@ static int uv_ladder(const k6_api_t *api, uv_tx_t *t) {
 
 /* the over: keyed at the dial (USB), until the operator lets go; 0, or why not. A bench test
    (test) sends AG7EW first as well as last. */
+/* the last over's mic levels, from the scratch it ran in (kept until the next over): "usbvfo mic
+   n=BLOCKS p10= p50= p90= top=" in dB under full scale (1.5 dB steps), so the hiss and the voice
+   can be set apart without sending any of the voice */
+static void uv_mic_say(const k6_api_t *api) {
+  uint32_t bytes = 0, n = 0, c = 0, i, k;
+  const uv_tx_t *t = (const uv_tx_t *)api->scratch(&bytes);
+  uint32_t want[4];
+  char l[64], *p;
+  if (!t || bytes < sizeof *t) return;
+  for (i = 0; i < 64u; i++) n += t->lv[i];
+  if (!n) return;
+  want[0] = ui_udiv(n, 10u) + 1u;      /* (no divides in a module: ui_udiv) */
+  want[1] = (n >> 1) + 1u;
+  want[2] = n - ui_udiv(n, 10u);
+  want[3] = n;
+  p = ui_dec(ui_put(l, "usbvfo mic n="), n, 1);
+  for (k = 0, i = 0; i < 64u && k < 4u; i++) {
+    c += t->lv[i];
+    while (k < 4u && c >= want[k]) {
+      /* bin i: log2(mean |x|) = (i - 1) / 4, so (60 - (i - 1)) * 1.505 dB under 32768 */
+      uint32_t db = i ? (uint32_t)(((60u - (i - 1u)) * 385u) >> 8) : 96u;
+      p = ui_dec(ui_put(p, k == 0u ? " p10=-" : k == 1u ? " p50=-" : k == 2u ? " p90=-" : " top=-"), db, 1);
+      k++;
+    }
+  }
+  api->say(l);
+}
+
 static const char *uv_tx(const k6_api_t *api, uint32_t dial, int (*held)(void *), void *ctx, uint32_t test) {
   uint32_t bytes, got = 0, i, t_end;
   uv_tx_t *t = (uv_tx_t *)api->scratch(&bytes);
@@ -462,6 +494,7 @@ static const char *uv_tx(const k6_api_t *api, uint32_t dial, int (*held)(void *)
     t->rest = uv_word(t, (uint16_t)(SL_REST_APC << 8 | SL_DRV(SL_CODES - 1)));
   }
   t->gain = uv_gain_at(0);
+  for (i = 0; i < 64u; i++) t->lv[i] = 0;
   t->env = uv_cut(0x40u, (uint8_t)t->low);
   t->word = t->rest;                    /* the voice's quiet word */
   t->ph[0] = t->ph[1] = 0;
@@ -500,6 +533,17 @@ static const char *uv_tx(const k6_api_t *api, uint32_t dial, int (*held)(void *)
           continue;
         }
         got = 0;
+        {
+          /* the mic's level: mean |x| of the block, as log2 with two fraction bits */
+          uint32_t m = 0, b = 0;
+          for (i = 0; i < UV_BLK; i++) m += (uint32_t)(t->blk[i] < 0 ? -t->blk[i] : t->blk[i]);
+          m >>= 5;                      /* UV_BLK 32 */
+          if (m) {
+            while (m >> (b + 1)) b++;
+            b = 4u * b + 1u + ((b >= 2u ? m >> (b - 2u) : m << (2u - b)) & 3u);
+          }
+          if (t->lv[b < 63u ? b : 63u] < 0xFFFFu) t->lv[b < 63u ? b : 63u]++;
+        }
         if (test && !UV_TX_TEST_MIC) {
           for (i = 0; i < UV_BLK; i++) {
             int32_t v = uv_sin(t->ph[0]);
@@ -513,9 +557,10 @@ static const char *uv_tx(const k6_api_t *api, uint32_t dial, int (*held)(void *)
         for (i = 0; i < UV_BLK && !why; i += 2)
           if (uv_slot(api, t, t->blk[i], t->blk[i + 1])) why = UV_STOPPED(t);
       }
-      /* AG7EW in CW at the end */
+      /* AG7EW in CW at the end (bench overs; the operator identifies by voice), then the ring
+         played out */
       if (!why) {
-        r = uv_cw(api, t, 8u);
+        r = test || UV_TX_CW ? uv_cw(api, t, 8u) : 0;
         while (!r && t->ring.tail != t->ring.head && !t->ring.bad) api->delay_us(1000);
         if (r || t->ring.bad) why = UV_STOPPED(t);
       }
@@ -525,6 +570,7 @@ static const char *uv_tx(const k6_api_t *api, uint32_t dial, int (*held)(void *)
         ui_dec(ui_put(ui_dec(ui_put(l, "usbvfo tx dry="), t->ring.dry, 1), " late="), t->ring.late, 1);
         api->say(l);
       }
+      uv_mic_say(api);
       api->ssb(KM_SSB_CLOSE, &t->ring, 0);
     }
     api->mic(KM_MIC_CLOSE, 0, 0);
