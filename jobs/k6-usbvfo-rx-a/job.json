@@ -1,0 +1,55 @@
+{
+ "id": "k6-usbvfo-rx-a",
+ "who": "usbvfo",
+ "freq_mhz": "bench",
+ "minutes": 12,
+ "sources_commit": "e002bde47555cd2a8ee0524a38c66b65ff0623ef",
+ "steps": [
+  {
+   "do": "mod.run",
+   "radio": "k6",
+   "args": [
+    "usbvfo",
+    "UV_HOME_HZ=145749000",
+    "UV_RUN_MS=90000",
+    "UV_LOG_MS=250"
+   ],
+   "seconds": 160,
+   "background": true
+  },
+  {
+   "do": "wait",
+   "file": "k6mod.log",
+   "pattern": "usbvfo 145.74900 USB",
+   "seconds": 150
+  },
+  {
+   "do": "wait",
+   "seconds": 5
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "cw",
+    "VVV DE AG7EW",
+    "--hz",
+    "145750000",
+    "--levels",
+    "0,-15,-30",
+    "--gain",
+    "-60"
+   ]
+  },
+  {
+   "do": "wait",
+   "file": "k6mod.log",
+   "pattern": "ret=",
+   "seconds": 120,
+   "continue_on_error": true
+  },
+  {
+   "do": "wait",
+   "seconds": 5
+  }
+ ]
+}
