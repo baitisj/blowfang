@@ -1,0 +1,86 @@
+REPORT (try 1): BFSY 16 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=092 sq=0 mon=0 tune=1 tkf=0 bus=09 bop=265 ms=357342 wd=1C mod=5 key=FF ptt=0 lcdfault=0 bat=741 mv=8058 cal=1 nor=C46015 pam=B4 icrc=F5B7
+{
+ "bat": "741",
+ "batt_mv": 8058,
+ "batt_n8": 185,
+ "batt_raw": 741,
+ "bop": "265",
+ "build": 16,
+ "bus": "09",
+ "cal": "1",
+ "dbm_est": -101,
+ "hz": "440850000",
+ "icrc": "F5B7",
+ "key": "FF",
+ "keys": "none",
+ "lcdfault": "0",
+ "lv": "092",
+ "mod": "5",
+ "mon": "0",
+ "ms": "357342",
+ "mv": "8058",
+ "nor": "C46015",
+ "pa_most": 180,
+ "pam": "B4",
+ "ptt": "0",
+ "r30": "BFF1",
+ "rf": "4829",
+ "rf_chip_ok": true,
+ "spi": "41BB07FF",
+ "spi_id": "83760F",
+ "sq": "0",
+ "tkf": "0",
+ "tune": "1",
+ "tx_power_ok": 1,
+ "wd": "1C"
+}
+   module 05:30:09.422: ss wake why=stop s=345 bat=741 opens=2 clk=48000 regs=0 key=0ff
+MODULE END 00000002 (stopped; 1 lines of its own, 0.3 s)
+module kept as app 5 SETTINGS: 1664 bytes
+APP KEPT 5 SETTINGS; apps: {1: 'SURF', 2: 'RAGTIME', 3: 'SOTTO', 4: 'PIGALARM', 5: 'SETTINGS', 6: 'SAVER', 7: '-'}
+APPS 1=SURF 2=RAGTIME 3=SOTTO 4=PIGALARM 5=SETTINGS 6=SAVER 7=-
+   running, serial 6B2DFF61
+MODULE RUNNING (0 lines of its own so far, 30.2 s): left running, "stop" ends it
+   module 05:30:52.381: settings lock=10 saver=10 tot=30 unchanged
+MODULE END 00000000 (stopped; 1 lines of its own, 0.8 s)
+module totprobe.m5u: 976 bytes, serial 6B2DFF8D, 13 lines
+   running, serial 6B2DFF8D
+   module 05:30:57.461: tot set=2 s=30 on=0
+   module 05:31:27.448: tot down ms=30029 ids=12 r30=bff1
+MODULE END 00000000 (2 lines of its own, 34.2 s with the upload)
+REPORT (try 1): BFSY 16 rf=4829 r30=BFF1 spi=41BB07FF hz=440850000 lv=090 sq=0 mon=0 tune=1 tkf=0 bus=09 bop=265 ms=436490 wd=1C mod=2 key=FF ptt=0 lcdfault=0 bat=741 mv=8058 cal=1 nor=C46015 pam=B4 icrc=F5B7
+{
+ "bat": "741",
+ "batt_mv": 8058,
+ "batt_n8": 185,
+ "batt_raw": 741,
+ "bop": "265",
+ "build": 16,
+ "bus": "09",
+ "cal": "1",
+ "dbm_est": -102,
+ "hz": "440850000",
+ "icrc": "F5B7",
+ "key": "FF",
+ "keys": "none",
+ "lcdfault": "0",
+ "lv": "090",
+ "mod": "2",
+ "mon": "0",
+ "ms": "436490",
+ "mv": "8058",
+ "nor": "C46015",
+ "pa_most": 180,
+ "pam": "B4",
+ "ptt": "0",
+ "r30": "BFF1",
+ "rf": "4829",
+ "rf_chip_ok": true,
+ "spi": "41BB07FF",
+ "spi_id": "83760F",
+ "sq": "0",
+ "tkf": "0",
+ "tune": "1",
+ "tx_power_ok": 1,
+ "wd": "1C"
+}
