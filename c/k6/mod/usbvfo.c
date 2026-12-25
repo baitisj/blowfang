@@ -355,6 +355,17 @@ static void on_key(uv_t *s, int k) {
   }
 }
 
+/* the receiver's registers as the core had them */
+static void rx_back(uv_t *s) {
+  const k6_api_t *api = s->api;
+  api->fd_write(0x47, s->r47);
+  bk_rx_gain(api, 0, 0, s->r13, s->r7e);
+  api->fd_write(0x73, s->r73);
+  api->fd_write(0x43, s->r43);
+  if (s->zif) api->fd_write(0x3D, s->r3d);
+  bk_rx_squelch(api, 0, 0, s->sq);
+}
+
 #ifdef UV_TX
 /* while the over lasts: PTT not up for UV_PTT_MS, and no key */
 typedef struct {
@@ -409,9 +420,9 @@ static void transmit(uv_t *s, uint32_t test) {
   speaker(s, 0);
   p = put(dial_say(put(l, "usbvfo tx "), s->hz), test ? " test" : "");
   api->say(l);
-  api->fd_write(0x43, s->r43);          /* the pager's own filter word: the narrowest (BW_NARROWER)
-                                           halves the transmitter's deviation, so the held-FSK
-                                           offsets with it (k6-ssbhold-b, docs/k6-usbvfo.md) */
+  rx_back(s);                           /* keyed with the pager's own settings: with the
+                                           receiver's, every held-FSK offset came out at half
+                                           (k6-ssbhold-a..d, docs/k6-usbvfo.md) */
   why = uv_tx(api, s->hz, uv_held, &h, test);
   api->say(why ? why : "usbvfo tx end");
   (void)p;
@@ -506,12 +517,7 @@ int k6_main(const k6_api_t *api) {
   }
   /* put the receiver back as the core had it */
   speaker(s, 0);
-  api->fd_write(0x47, s->r47);
-  bk_rx_gain(api, 0, 0, s->r13, s->r7e);
-  api->fd_write(0x73, s->r73);
-  api->fd_write(0x43, s->r43);
-  if (s->zif) api->fd_write(0x3D, s->r3d);
-  bk_rx_squelch(api, 0, 0, s->sq);
+  rx_back(s);
   wr(GPIOB + (s->odr ? BSRR : BRR), SPK);
   if (s->big) api->lcd_big(1, 0);
   ui_release(&s->u);
