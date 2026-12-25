@@ -1,12 +1,89 @@
 {
  "id": "k6-usbtrx-voice-jeff-b",
- "status": "running",
- "since": "2026-12-25T19:54:04Z",
+ "who": "usbvfo",
+ "started": "2026-12-25T19:54:30Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mod.run",
+   "started": "2026-12-25T19:54:31Z",
+   "ended": "2026-12-25T19:54:33Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "wait",
+   "started": "2026-12-25T19:54:33Z",
+   "ended": "2026-12-25T19:54:58Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "logger",
+   "started": "2026-12-25T19:54:58Z",
+   "ended": "2026-12-25T19:55:00Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "wait",
+   "started": "2026-12-25T19:55:00Z",
+   "ended": "2026-12-25T19:55:40Z",
+   "rc": 0
+  },
+  {
+   "n": 5,
+   "do": "pluto",
+   "started": "2026-12-25T19:55:40Z",
+   "ended": "2026-12-25T19:55:54Z",
+   "rc": 0
+  },
+  {
+   "n": 6,
+   "do": "pluto",
+   "started": "2026-12-25T19:55:54Z",
+   "ended": "2026-12-25T19:59:09Z",
+   "rc": 0
+  },
+  {
+   "n": 7,
+   "do": "decode",
+   "started": "2026-12-25T19:59:09Z",
+   "ended": "2026-12-25T19:59:12Z",
+   "rc": 0
+  },
+  {
+   "n": 8,
+   "do": "wait",
+   "started": "2026-12-25T19:59:12Z",
+   "ended": "2026-12-25T20:03:12Z",
+   "rc": 0
+  },
+  {
+   "n": 9,
+   "do": "logger.stop",
+   "started": "2026-12-25T20:03:12Z",
+   "ended": "2026-12-25T20:03:12Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-0b0a9a5cdd52",
+ "head": "0b0a9a5cdd52be7759bf0aa579547fb25990bb33",
+ "sources": "/home/baitisj/blowfang-work/worktrees/src-b35ddd93233d",
+ "sources_head": "b35ddd93233dee2d500043fe335e535477005843",
+ "ended": "2026-12-25T20:03:12Z",
+ "battery": {
+  "k6": {
+   "state": "UNKNOWN",
+   "why": "no line from the radio"
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "f4e62d30ef952f0fc390d165d677e034b7c8dba9",
   "path": "jobs/k6-usbtrx-voice-jeff-b"
  },
  "runner_commit": "0b0a9a5cdd52be7759bf0aa579547fb25990bb33",
- "updated": "2026-12-25T19:54:04Z"
+ "updated": "2026-12-25T20:03:38Z"
 }
