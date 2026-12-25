@@ -1,12 +1,12 @@
 {
  "id": "k6-usbtrx-voice-rehearse-a",
- "status": "queued",
- "queued": "2026-12-25T10:04:28Z",
+ "status": "running",
+ "since": "2026-12-25T10:04:35Z",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "564f553d92d6604ca345759e2597c33fbdbb453d",
   "path": "jobs/k6-usbtrx-voice-rehearse-a"
  },
  "runner_commit": "3eb9d33fad0825cd73ac8d4f7fbe4417b8f53642",
- "updated": "2026-12-25T10:04:28Z"
+ "updated": "2026-12-25T10:04:35Z"
 }
