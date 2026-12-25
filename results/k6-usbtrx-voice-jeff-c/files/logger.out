@@ -1,0 +1,5 @@
+listening (Ctrl-C to stop) ...
+K6 MOD say ARM ready name=USB_VOICE go=any dtmf=-1 cue=0 wait_s=2400
+K6 KEYLOCK unlocked
+K6 MOD say ARM go via=key s=24
+K6 MOD say usbvfo 145.75000 USB

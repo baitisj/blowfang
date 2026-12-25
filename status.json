@@ -11,10 +11,10 @@
  "update": null,
  "battery": {
   "k6": {
-   "utc": "2026-12-25T20:07:21Z",
+   "utc": "2026-12-25T20:13:11Z",
    "state": "UNKNOWN",
    "why": "no line from the radio",
-   "seen": "2026-12-25T20:07:21Z"
+   "seen": "2026-12-25T20:13:11Z"
   },
   "uv21": {
    "utc": "2026-12-25T19:54:01Z",
@@ -63,5 +63,5 @@
   "since": null
  },
  "k6_resident": null,
- "updated": "2026-12-25T20:13:00Z"
+ "updated": "2026-12-25T20:13:11Z"
 }

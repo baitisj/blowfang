@@ -1,7 +1,78 @@
 {
  "id": "k6-usbtrx-voice-jeff-c",
- "status": "running",
- "since": "2026-12-25T20:06:54Z",
+ "who": "usbvfo",
+ "started": "2026-12-25T20:07:21Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "wait",
+   "started": "2026-12-25T20:07:21Z",
+   "ended": "2026-12-25T20:08:21Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "mod.run",
+   "started": "2026-12-25T20:08:21Z",
+   "ended": "2026-12-25T20:08:23Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "wait",
+   "started": "2026-12-25T20:08:23Z",
+   "ended": "2026-12-25T20:08:51Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "logger",
+   "started": "2026-12-25T20:08:51Z",
+   "ended": "2026-12-25T20:08:53Z",
+   "rc": 0
+  },
+  {
+   "n": 5,
+   "do": "arm",
+   "started": "2026-12-25T20:08:53Z",
+   "ended": "2026-12-25T20:09:04Z",
+   "rc": 0
+  },
+  {
+   "n": 6,
+   "do": "arm",
+   "started": "2026-12-25T20:09:04Z",
+   "ended": "2026-12-25T20:09:28Z",
+   "rc": 0
+  },
+  {
+   "n": 7,
+   "do": "pluto",
+   "started": "2026-12-25T20:09:28Z",
+   "ended": "2026-12-25T20:12:42Z",
+   "rc": 0
+  },
+  {
+   "n": 8,
+   "do": "decode",
+   "started": "2026-12-25T20:12:42Z",
+   "ended": "2026-12-25T20:12:45Z",
+   "rc": 1
+  }
+ ],
+ "status": "failed",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-17c5a528c75c",
+ "head": "17c5a528c75c661b5f3757920dd027c62bf947d8",
+ "sources": "/home/baitisj/blowfang-work/worktrees/src-b35ddd93233d",
+ "sources_head": "b35ddd93233dee2d500043fe335e535477005843",
+ "reason": "step 8 (decode): exit 1",
+ "ended": "2026-12-25T20:12:46Z",
+ "battery": {
+  "k6": {
+   "state": "UNKNOWN",
+   "why": "no line from the radio"
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "f031b8033583f8a63e9defb9974d70ae63d72a97",
@@ -29,5 +100,5 @@
   "go_to_next_s": 0
  },
  "runner_commit": "17c5a528c75c661b5f3757920dd027c62bf947d8",
- "updated": "2026-12-25T20:09:31Z"
+ "updated": "2026-12-25T20:13:11Z"
 }

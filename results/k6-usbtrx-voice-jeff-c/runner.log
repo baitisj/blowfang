@@ -10,3 +10,10 @@
 2026-12-25T20:09:28Z GO 2026-12-25T20:09:28Z by key after 24 s armed
 2026-12-25T20:09:28Z step 6 (arm) rc=0
 2026-12-25T20:09:28Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-17c5a528c75c/tools/pluto_bench.py --as usbvfo rx /home/baitisj/blowfang-work/runs/queue/k6-usbtrx-voice-jeff-c/voice.cf32 --hz 145748000 --seconds 120 --gain 0
+/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-voice-jeff-c/voice.cf32: 120.0 s on 145748000 Hz at 240000 complex64 (/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-voice-jeff-c/voice.cf32), floor -88.5 dBFS, signal on 0%, kept up
+2026-12-25T20:12:42Z step 7 (pluto) rc=0
+2026-12-25T20:12:42Z $ /usr/bin/python3 tools/bench_usbwav.py /home/baitisj/blowfang-work/runs/queue/k6-usbtrx-voice-jeff-c/voice.cf32 /home/baitisj/blowfang-work/runs/queue/k6-usbtrx-voice-jeff-c/voice.wav
+no signal in the capture
+2026-12-25T20:12:45Z step 8 (decode) rc=1
+2026-12-25T20:12:45Z stopping the job's background logger still running at its end
+2026-12-25T20:12:46Z job k6-usbtrx-voice-jeff-c failed: step 8 (decode): exit 1

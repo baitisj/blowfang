@@ -1,0 +1,45 @@
+[
+ {
+  "name": "voice.cf32.json",
+  "bytes": 150,
+  "sha256": "1be6cbee576686576a6ce718e57142e33e36e3310101891fd9a71394f5f13408",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-voice-jeff-c/voice.cf32.json"
+ },
+ {
+  "name": "logger.out",
+  "bytes": 183,
+  "sha256": "8d1514c5daaa636d8df2ad37323df0fa732f9689c23a7ad2869a64846c33f723",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-voice-jeff-c/logger.out"
+ },
+ {
+  "name": "mod.run.out",
+  "bytes": 282,
+  "sha256": "705d076f1e45658e811f69fe1d9658f65bc033e5779f6b12cdb93b4438a60253",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-voice-jeff-c/mod.run.out"
+ },
+ {
+  "name": "k6mod.log",
+  "bytes": 336,
+  "sha256": "e04a77bcb018cbc64217c2fb1a3c43bfedc9fa6cb857f49b6d132c16e30cb64a",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-voice-jeff-c/k6mod.log"
+ },
+ {
+  "name": "arm.json",
+  "bytes": 441,
+  "sha256": "c50d178a18c2a1730a2cadacb3a176515a348c354a58517841956b310c7dfb2e",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-voice-jeff-c/arm.json"
+ },
+ {
+  "name": "voice.cf32",
+  "bytes": 230400000,
+  "sha256": "00711cb2ca9c4a264026b4c7f86f5cd10b1f511ef32ddaf501d106adc98a3104",
+  "returned": false,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-voice-jeff-c/voice.cf32",
+  "kept": "not text (audio, IQ, images and dumps stay on hamlet)"
+ }
+]
