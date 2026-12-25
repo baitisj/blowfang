@@ -31,6 +31,9 @@
    c/k6/mod/fskmic.c (FH_MIC, level 20) holds g32 with the mic off, opens the mic (the SSB player
    needs it open), runs the staircase, closes it and holds g32 again: the player's carrier moved
    0.49-0.50 of this table's offsets at every gain (k6-ssbhold-a). Is the mic why?
+   -D FH_BAUD=1200 FH_THEN5=1 starts the modem as usbtx.h does, at 1200 baud, and slows it to 5
+   baud 60 ms later (k6-ssbhold-b: with the SSB player open, even fd_write's own g32 landed at
+   half its offset, so something in usbtx.h's set-up halves it).
    Returns 0, -2 not on an allowed frequency, -3 tx_on refused, -4 a key.
    Put back: REG_58, 59, 5A-5D, 70, 71, 72 as found.
    SPDX-License-Identifier: MIT */
@@ -137,6 +140,10 @@ static void fsk_start(fh_t *f) {
   api->fd_write(0x59, FH_59);
   for (i = 0; i < FH_WORDS; i++) api->fd_write(0x5F, 0xFFFFu);
   api->fd_write(0x59, FH_59 | 0x0800u);   /* send: ones at FH_BAUD outlast the over */
+#ifdef FH_THEN5
+  api->delay_us(60000u);                  /* as usbtx.h: started at FH_BAUD, then 5 baud */
+  api->fd_write(0x72, FH_SLOW5);
+#endif
 }
 
 #ifdef FH_RW
