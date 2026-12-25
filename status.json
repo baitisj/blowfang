@@ -4,14 +4,12 @@
  "autoupdate": true,
  "paused": null,
  "ic7100_held": null,
- "running": null,
- "waiting": [
-  {
-   "id": "mini-img16-73dd8f1",
-   "who": "mini",
-   "not_before": null
-  }
- ],
+ "running": {
+  "id": "mini-img16-73dd8f1",
+  "who": "mini",
+  "since": "2026-12-25T05:05:01Z"
+ },
+ "waiting": [],
  "last_poll": "2026-12-25T05:04:53Z",
  "error": null,
  "update": null,
@@ -68,5 +66,5 @@
   "since": null
  },
  "k6_resident": null,
- "updated": "2026-12-25T05:04:54Z"
+ "updated": "2026-12-25T05:05:01Z"
 }
