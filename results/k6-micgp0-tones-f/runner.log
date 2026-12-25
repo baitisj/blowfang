@@ -1,0 +1,5 @@
+2026-12-25T02:16:42Z job k6-micgp0-tones-f by micgp0, checkout /home/baitisj/blowfang-work/worktrees/inbox-3643af350b38 at 3643af350b38a49eb6ef82e032b3fd1e81b752ae, module sources /home/baitisj/blowfang-work/worktrees/src-099fac5708cb at 099fac5708cb35b56769a6b272c30683ff25caca
+2026-12-25T02:16:42Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-3643af350b38/tools/k6_install.py --port /dev/ttyUSB2 --key-file /home/baitisj/.config/sotto/k6-mod.key run /home/baitisj/blowfang-work/worktrees/src-099fac5708cb/c/k6/mod/micgp0.c -D MG_KEYGO=1 -D KEY_WAIT_MS=2700000 --log /home/baitisj/blowfang-work/runs/queue/k6-micgp0-tones-f/k6mod.log --seconds 600
+2026-12-25T02:16:44Z step 1 (mod.run) rc=0
+2026-12-25T02:16:44Z ARMED 2026-12-25T02:16:44Z: START TON waits for its go (key any)
+2026-12-25T02:16:44Z step 2 (arm) rc=0
