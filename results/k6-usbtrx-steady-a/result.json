@@ -1,0 +1,12 @@
+{
+ "id": "k6-usbtrx-steady-a",
+ "status": "queued",
+ "queued": "2026-12-25T08:34:48Z",
+ "inbox": {
+  "branch": "claude/bench-jobs",
+  "commit": "f656414764e5b8ae2e3b27d346717d464a46fffa",
+  "path": "jobs/k6-usbtrx-steady-a"
+ },
+ "runner_commit": "29ef8d42c4a6563fbbea363974283a57d08ff1c9",
+ "updated": "2026-12-25T08:34:48Z"
+}
