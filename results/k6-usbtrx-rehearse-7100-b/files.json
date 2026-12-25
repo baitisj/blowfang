@@ -1,0 +1,68 @@
+[
+ {
+  "name": "ic7100.rec.out",
+  "bytes": 0,
+  "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-rehearse-7100-b/ic7100.rec.out"
+ },
+ {
+  "name": "voice.cf32.json",
+  "bytes": 151,
+  "sha256": "50035c633859e605a64bbc50c2425c4b090561cf48faaa36ef0e2fe6328a38f0",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-rehearse-7100-b/voice.cf32.json"
+ },
+ {
+  "name": "mod.run.out",
+  "bytes": 320,
+  "sha256": "763b23b228b1d6580cc824c76c90dbe84d903f0c7c76635291ff99833328dd1f",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-rehearse-7100-b/mod.run.out"
+ },
+ {
+  "name": "take7100.json",
+  "bytes": 1411,
+  "sha256": "e3b474958228a66725e1dcc14d342bb0ab89fd715b54cc451f90e003a0f9fd17",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-rehearse-7100-b/take7100.json"
+ },
+ {
+  "name": "logger.out",
+  "bytes": 1834,
+  "sha256": "cf7acef8ed0dbdd9f0773909c53528f6c4df929181f126e4ab4211be0c698c43",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-rehearse-7100-b/logger.out"
+ },
+ {
+  "name": "k6mod.log",
+  "bytes": 2471,
+  "sha256": "c292b0a5f9640e601dddb650d199fab1f12d763e78e88748abf7f46c7911e24c",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-rehearse-7100-b/k6mod.log"
+ },
+ {
+  "name": "voice.wav",
+  "bytes": 1013644,
+  "sha256": "8ac96a6017064658c703ec4d9db3812ca52be463db14089d050ba81c43231871",
+  "returned": false,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-rehearse-7100-b/voice.wav",
+  "kept": "not text (audio, IQ, images and dumps stay on hamlet)"
+ },
+ {
+  "name": "take7100.wav",
+  "bytes": 6336044,
+  "sha256": "3a5b872c2a8d44ab815430e87aac67a7338a223e235ba603fac0d113b8dfddea",
+  "returned": false,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-rehearse-7100-b/take7100.wav",
+  "kept": "not text (audio, IQ, images and dumps stay on hamlet)"
+ },
+ {
+  "name": "voice.cf32",
+  "bytes": 230400000,
+  "sha256": "8a4271f882cd7c19c5d74104b9341e6790f48c8096de40e7ed275c24521ea3bc",
+  "returned": false,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-rehearse-7100-b/voice.cf32",
+  "kept": "not text (audio, IQ, images and dumps stay on hamlet)"
+ }
+]

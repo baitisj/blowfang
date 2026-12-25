@@ -1,0 +1,33 @@
+21:00:58Z K6 CABLE run
+21:00:58Z K6 MOD run serial=1798232458 code=8870 B at 0x20001094 stack=2868 B scratch=7792 B
+21:00:58Z K6 MOD say usbvfo 145.75000 USB
+1798232519.029	?	K6 MOD say usbvfo tx 145.75000 test
+1798232519.029	?	K6 MOD tx hz=145748800
+1798232519.029	?	K6 MOD tx on hz=145748800 max=63000 ms
+1798232582.028	?	K6 MOD tx timeout
+1798232582.028	?	K6 MOD tx off
+1798232582.028	?	K6 MOD say usbvfo tx dry=0 late=0
+1798232582.028	?	K6 MOD say usbvfo mic n=15000 p10=-66 p50=-64 p90=-61 p99=-60 top=-54
+1798232582.028	?	K6 MOD say TX: CUT (TIMEOUT)
+1798232582.028	?	K6 MOD say usbvfo mic n=15000 p10=-66 p50=-64 p90=-61 p99=-60 top=-54
+1798232582.229	?	K6 MOD say usbvfo mic n=15000 p10=-66 p50=-64 p90=-61 p99=-60 top=-54
+1798232592.046	?	K6 MOD say usbvfo mic n=15000 p10=-66 p50=-64 p90=-61 p99=-60 top=-54
+1798232602.063	?	K6 MOD say usbvfo mic n=15000 p10=-66 p50=-64 p90=-61 p99=-60 top=-54
+1798232612.080	?	K6 MOD say usbvfo mic n=15000 p10=-66 p50=-64 p90=-61 p99=-60 top=-54
+1798232622.096	?	K6 MOD say usbvfo mic n=15000 p10=-66 p50=-64 p90=-61 p99=-60 top=-54
+1798232632.109	?	K6 MOD say usbvfo mic n=15000 p10=-66 p50=-64 p90=-61 p99=-60 top=-54
+1798232642.121	?	K6 MOD say usbvfo mic n=15000 p10=-66 p50=-64 p90=-61 p99=-60 top=-54
+1798232652.133	?	K6 MOD say usbvfo mic n=15000 p10=-66 p50=-64 p90=-61 p99=-60 top=-54
+1798232662.146	?	K6 MOD say usbvfo mic n=15000 p10=-66 p50=-64 p90=-61 p99=-60 top=-54
+1798232672.159	?	K6 MOD say usbvfo mic n=15000 p10=-66 p50=-64 p90=-61 p99=-60 top=-54
+1798232682.172	?	K6 MOD say usbvfo mic n=15000 p10=-66 p50=-64 p90=-61 p99=-60 top=-54
+1798232692.185	?	K6 MOD say usbvfo mic n=15000 p10=-66 p50=-64 p90=-61 p99=-60 top=-54
+1798232702.201	?	K6 MOD say usbvfo mic n=15000 p10=-66 p50=-64 p90=-61 p99=-60 top=-54
+1798232712.219	?	K6 MOD say usbvfo mic n=15000 p10=-66 p50=-64 p90=-61 p99=-60 top=-54
+1798232722.236	?	K6 MOD say usbvfo mic n=15000 p10=-66 p50=-64 p90=-61 p99=-60 top=-54
+1798232732.253	?	K6 MOD say usbvfo mic n=15000 p10=-66 p50=-64 p90=-61 p99=-60 top=-54
+1798232742.070	?	K6 MOD say usbvfo mic n=15000 p10=-66 p50=-64 p90=-61 p99=-60 top=-54
+1798232752.086	?	K6 MOD say usbvfo mic n=15000 p10=-66 p50=-64 p90=-61 p99=-60 top=-54
+1798232762.103	?	K6 MOD say usbvfo mic n=15000 p10=-66 p50=-64 p90=-61 p99=-60 top=-54
+1798232772.121	?	K6 MOD say usbvfo mic n=15000 p10=-66 p50=-64 p90=-61 p99=-60 top=-54
+1798232782.138	?	K6 MOD say usbvfo mic n=15000 p10=-66 p50=-64 p90=-61 p99=-60 top=-54

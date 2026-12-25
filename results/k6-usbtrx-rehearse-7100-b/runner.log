@@ -1,0 +1,31 @@
+2026-12-25T21:00:57Z job k6-usbtrx-rehearse-7100-b by usbvfo, checkout /home/baitisj/blowfang-work/worktrees/inbox-0b0a825cb2d8 at 0b0a825cb2d8be7b3ee5d3693c6c6204588e788f, module sources /home/baitisj/blowfang-work/worktrees/src-b6d95cbc5a97 at b6d95cbc5a979da05ba821e3b382c3477732c8e6
+2026-12-25T21:00:57Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-0b0a825cb2d8/tools/k6_install.py --port /dev/ttyUSB2 --key-file /home/baitisj/.config/sotto/k6-mod.key run /home/baitisj/blowfang-work/worktrees/src-b6d95cbc5a97/c/k6/mod/usbtrx.c -D UV_HOME_HZ=145750000 -D UV_RUN_MS=600000 -D UV_TX_TEST=60000 -D UV_TX_TEST_HZ=1000 -D UV_TX_TEST_HZ2=1100 --log /home/baitisj/blowfang-work/runs/queue/k6-usbtrx-rehearse-7100-b/k6mod.log --seconds 20
+2026-12-25T21:00:59Z step 1 (mod.run) rc=0
+2026-12-25T21:01:21Z step 2 (wait) rc=0
+2026-12-25T21:01:21Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/bin/k6_bench.py serial-hold usbvfo -- timeout -s INT --kill-after=10 1100 /usr/bin/python3 -m modem.k6_harness listen --k6 /dev/ttyUSB2 --log /home/baitisj/blowfang-work/runs/queue/k6-usbtrx-rehearse-7100-b/k6mod.log
+2026-12-25T21:01:23Z step 3 (logger) rc=0
+2026-12-25T21:01:23Z $ (background) timeout -s INT --kill-after=10 200 parec --device=alsa_input.usb-Burr-Brown_from_TI_USB_Audio_CODEC-00.analog-stereo --rate=16000 --channels=1 --format=s16le --file-format=wav /home/baitisj/blowfang-work/runs/queue/k6-usbtrx-rehearse-7100-b/take7100.wav
+2026-12-25T21:01:25Z step 4 (ic7100.rec) rc=0
+2026-12-25T21:01:25Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-0b0a825cb2d8/tools/pluto_bench.py --as usbvfo cw AG7EW --hz 145750700 --gain -10 --wpm 20
+outside 70 cm under Jeff's OK, the standing channel 145750000 Hz: standing 2 m experimental/digital simplex channel (ARRL and WWARA 145.50-145.80 MHz miscellaneous and experimental segment), Jeff 2026-12-09
+cw: 'AG7EW' at 20 wpm, levels 0 dB under gain -10.0 dB, 12.7 s on 145750700 Hz (LO 145500700.0, IF +250000 Hz), RF on
+start 21:01:26Z
+cw level 0 dB: 21:01:30Z to 21:01:33Z
+end 21:01:38Z: 12.7 s of signal in 12.6 s (kept up)
+2026-12-25T21:01:39Z step 5 (pluto) rc=0
+2026-12-25T21:01:39Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-0b0a825cb2d8/tools/pluto_bench.py --as usbvfo rx /home/baitisj/blowfang-work/runs/queue/k6-usbtrx-rehearse-7100-b/voice.cf32 --hz 145748000 --seconds 120 --gain 30
+/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-rehearse-7100-b/voice.cf32: 120.0 s on 145748000 Hz at 240000 complex64 (/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-rehearse-7100-b/voice.cf32), floor -82.6 dBFS, signal on 52%, kept up
+2026-12-25T21:04:53Z step 6 (pluto) rc=0
+2026-12-25T21:04:53Z $ /usr/bin/python3 tools/bench_usbwav.py /home/baitisj/blowfang-work/runs/queue/k6-usbtrx-rehearse-7100-b/voice.cf32 /home/baitisj/blowfang-work/runs/queue/k6-usbtrx-rehearse-7100-b/voice.wav
+over at 19.1 s, 63.4 s long
+voice.wav: 63.4 s, dial +2403 Hz from 145748000
+2026-12-25T21:04:56Z step 7 (decode) rc=0
+2026-12-25T21:05:26Z step 8 (wait) rc=0
+2026-12-25T21:05:26Z $ /usr/bin/python3 tools/bench_wavstats.py /home/baitisj/blowfang-work/runs/queue/k6-usbtrx-rehearse-7100-b/take7100.wav /home/baitisj/blowfang-work/runs/queue/k6-usbtrx-rehearse-7100-b/take7100.json
+198.0 s, floor -37.1 dB FS, talk 71.2 s at -21.0 dB FS (15.6 dB over the pauses), 3 stretches
+2026-12-25T21:05:27Z step 9 (decode) rc=0
+2026-12-25T21:06:27Z step 10 (wait) rc=0
+2026-12-25T21:06:27Z $ /usr/bin/python3 /home/baitisj/blowfang-work/bin/k6_bench.py serial-release usbvfo
+the port is free (usbvfo let go)
+2026-12-25T21:06:28Z step 11 (logger.stop) rc=0
+2026-12-25T21:06:28Z job k6-usbtrx-rehearse-7100-b done

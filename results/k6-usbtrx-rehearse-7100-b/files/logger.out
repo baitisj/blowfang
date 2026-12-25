@@ -1,0 +1,31 @@
+listening (Ctrl-C to stop) ...
+K6 MOD say usbvfo tx 145.75000 test
+K6 MOD tx hz=145748800
+K6 MOD tx on hz=145748800 max=63000 ms
+K6 MOD tx timeout
+K6 MOD tx off
+K6 MOD say usbvfo tx dry=0 late=0
+K6 MOD say usbvfo mic n=15000 p10=-66 p50=-64 p90=-61 p99=-60 top=-54
+K6 MOD say TX: CUT (TIMEOUT)
+K6 MOD say usbvfo mic n=15000 p10=-66 p50=-64 p90=-61 p99=-60 top=-54
+K6 MOD say usbvfo mic n=15000 p10=-66 p50=-64 p90=-61 p99=-60 top=-54
+K6 MOD say usbvfo mic n=15000 p10=-66 p50=-64 p90=-61 p99=-60 top=-54
+K6 MOD say usbvfo mic n=15000 p10=-66 p50=-64 p90=-61 p99=-60 top=-54
+K6 MOD say usbvfo mic n=15000 p10=-66 p50=-64 p90=-61 p99=-60 top=-54
+K6 MOD say usbvfo mic n=15000 p10=-66 p50=-64 p90=-61 p99=-60 top=-54
+K6 MOD say usbvfo mic n=15000 p10=-66 p50=-64 p90=-61 p99=-60 top=-54
+K6 MOD say usbvfo mic n=15000 p10=-66 p50=-64 p90=-61 p99=-60 top=-54
+K6 MOD say usbvfo mic n=15000 p10=-66 p50=-64 p90=-61 p99=-60 top=-54
+K6 MOD say usbvfo mic n=15000 p10=-66 p50=-64 p90=-61 p99=-60 top=-54
+K6 MOD say usbvfo mic n=15000 p10=-66 p50=-64 p90=-61 p99=-60 top=-54
+K6 MOD say usbvfo mic n=15000 p10=-66 p50=-64 p90=-61 p99=-60 top=-54
+K6 MOD say usbvfo mic n=15000 p10=-66 p50=-64 p90=-61 p99=-60 top=-54
+K6 MOD say usbvfo mic n=15000 p10=-66 p50=-64 p90=-61 p99=-60 top=-54
+K6 MOD say usbvfo mic n=15000 p10=-66 p50=-64 p90=-61 p99=-60 top=-54
+K6 MOD say usbvfo mic n=15000 p10=-66 p50=-64 p90=-61 p99=-60 top=-54
+K6 MOD say usbvfo mic n=15000 p10=-66 p50=-64 p90=-61 p99=-60 top=-54
+K6 MOD say usbvfo mic n=15000 p10=-66 p50=-64 p90=-61 p99=-60 top=-54
+K6 MOD say usbvfo mic n=15000 p10=-66 p50=-64 p90=-61 p99=-60 top=-54
+K6 MOD say usbvfo mic n=15000 p10=-66 p50=-64 p90=-61 p99=-60 top=-54
+K6 MOD say usbvfo mic n=15000 p10=-66 p50=-64 p90=-61 p99=-60 top=-54
+K6 MOD say usbvfo mic n=15000 p10=-66 p50=-64 p90=-61 p99=-60 top=-54
