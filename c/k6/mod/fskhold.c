@@ -28,6 +28,9 @@
    every 250 us and every 1000 us, two gains alternating, and the bit clock dropped to 5 baud as
    usbtx.h does. The first USB test (k6-usbtrx-flash21-a), whose player writes REG_70 at every
    8 kHz sample, landed at about 0.48 of this table's offsets; these segments say why.
+   c/k6/mod/fskmic.c (FH_MIC, level 20) holds g32 with the mic off, opens the mic (the SSB player
+   needs it open), runs the staircase, closes it and holds g32 again: the player's carrier moved
+   0.49-0.50 of this table's offsets at every gain (k6-ssbhold-a). Is the mic why?
    Returns 0, -2 not on an allowed frequency, -3 tx_on refused, -4 a key.
    Put back: REG_58, 59, 5A-5D, 70, 71, 72 as found.
    SPDX-License-Identifier: MIT */
@@ -226,12 +229,18 @@ static char *dec(char *p, uint32_t v) {
 
 int k6_main(const k6_api_t *api) {
   static const uint8_t regs[9] = {0x58, 0x59, 0x5A, 0x5B, 0x5C, 0x5D, 0x70, 0x71, 0x72};
-  static const char names[4][6] = {
+  static const char names[6][7] = {
     "base",
     "lead",
     "inv64",
     "home",
+    "pre32",
+    "post32",
   };
+#ifdef FH_MIC
+  int16_t micbuf[64];
+  int mic_rc = -9;
+#endif
   uint16_t keep[9];
 #ifdef FH_HZ
   uint32_t hz = FH_HZ, g;
@@ -261,6 +270,12 @@ int k6_main(const k6_api_t *api) {
       seg(&f, 201);
       fsk_start(&f);
       if (!wait_ms(&f, FH_LEAD_MS)) {
+#ifdef FH_MIC
+        seg(&f, 204);                     /* g32 with the mic off, then the staircase with it on */
+        api->fd_write(0x70, 0x80u | 32u);
+        wait_ms(&f, FH_HOLD_MS);
+        mic_rc = api->mic(KM_MIC_OPEN, micbuf, 64);
+#endif
 #ifdef FH_RW
         for (g = 0; g < RW_N && !f.rc; g++) {
           if (g == 8u) api->fd_write(0x72, FH_SLOW5);
@@ -275,6 +290,14 @@ int k6_main(const k6_api_t *api) {
           wait_ms(&f, FH_HOLD_MS);
           if (g == FH_GMAX) break;
         }
+#ifdef FH_MIC
+        api->mic(KM_MIC_CLOSE, 0, 0);
+        if (!f.rc) {
+          seg(&f, 205);
+          api->fd_write(0x70, 0x80u | 32u);
+          wait_ms(&f, FH_HOLD_MS);
+        }
+#endif
         if (!f.rc) {
           seg(&f, 202);
           api->fd_write(0x70, 0x80u | 64u);
@@ -300,6 +323,11 @@ int k6_main(const k6_api_t *api) {
   p = hex4(put(p, " r70="), keep[6]);
   hex4(put(p, " r72="), keep[8]);
   api->say(ln);
+#ifdef FH_MIC
+  p = put(ln, mic_rc < 0 ? "fh mic open rc=-" : "fh mic open rc=");
+  dec(p, (uint32_t)(mic_rc < 0 ? -mic_rc : mic_rc));
+  api->say(ln);
+#endif
   for (i = 0; i < f.n; i++) {
     p = put(ln, "fh seg ");
 #ifdef FH_RW

@@ -131,3 +131,17 @@ def test_the_rewrite_build_holds_each_way_between_two_ids():
     on = [v for r, v, us in tx["w"] if r == 0x70 and v & 0x80 and not v & 0x3F00]
     assert len(on) > 100                                    # rewritten, not just set
     assert set(v & 0x7F for v in on) == {0, 32, 64}             # 0: the modem's start
+
+
+@need_clang
+def test_the_mic_build_opens_the_mic_for_the_staircase():
+    src = os.path.join(ROOT, "c", "k6", "mod", "fskmic.c")
+    tx = {}
+    ret, said, regs, writes = run(dict(START), src=src, code=build(src), level=20, tx=tx,
+                                  rx_hz=440_850_000, count=400_000_000,
+                                  core={"mv": 7900})
+    assert ret == 0, (ret, said)
+    names = [w.split()[2] for w in said if w.startswith("fh seg ")]
+    assert names[:3] == ["base", "lead", "pre32"] and "post32" in names, names
+    assert any(w.startswith("fh mic open rc=") for w in said), said
+    assert {r: regs[r] for r in START} == START
