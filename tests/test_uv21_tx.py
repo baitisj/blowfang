@@ -12,6 +12,7 @@ are refused and the tone generator's are not; the mic bit comes on only through 
 receiver back; not keyed, every write is the receive-only gate's as before.
 SPDX-License-Identifier: MIT"""
 import os
+import re
 import struct
 import sys
 
@@ -275,3 +276,82 @@ def test_txcheck_keys_ids_and_reads_the_mic_on_the_emulated_board():
             assert not v & 0x0018, hex(v)
     assert b.regs[0x36] == PA_OFF
     assert not (b.regs[0x30] & 0x00F0 and b.regs[0x30] & 0x000E)
+
+
+def test_mictones_arms_waits_for_one_key_and_hears_the_tones():
+    """radios/uv21/mod/mictones.c, the cable-out tone take, on sim/uv21's board: it arms (the ARM
+    ready line, nothing keyed while it waits), a key pressed and let go is the go, then each key-up
+    stays inside 70 cm at the idle or low-power PA word, and the Goertzel bins hear the two tones
+    a first-order sigma-delta stream on PB1 carries (1 kHz at -10.5 dB, 300 Hz at -14 dB of full
+    scale) at their levels, though the reader's samples come at 6,900 a second, not 8,000 (the radio measured 6,926), and
+    well above the bins between them; a key after the take ends it with the results said again"""
+    import math
+    import test_uv21_mod as tm
+    from unicorn import UC_HOOK_MEM_READ
+    FS, CYCCNT = 6900, 0xE0001004
+    from modem import uv21mod
+    from sim.uv21.board import KEY, UV21Board, build, signed
+    from test_uv21_surf import until
+
+    class MicBoard(UV21Board):
+        """PB1 the mic converter's stream, timed by the reads: the base reads it mic_per times a
+        sample, and here those reads come at FS samples a second, not the 8,000 the base aims
+        for (the emulator's clock stands still while it reads, so the cycle counter follows the
+        reads too)"""
+        reads = 0
+        acc = 0.0
+
+        def per(self):
+            return struct.unpack("<I", self.mu.mem_read(self.syms["mic_per"], 4))[0] or 16
+
+        def cyccnt(self, uc, access, addr, size, value, ud):
+            uc.mem_write(CYCCNT, struct.pack("<I", int(self.reads * 120e6 / (self.per() * FS)) & 0xFFFFFFFF))
+
+        def level(self, port, bit):
+            if (port, bit) != (bu.B, 1):
+                return super().level(port, bit)
+            t = self.reads / (self.per() * FS)
+            self.reads += 1
+            u = 0.3 * math.sin(2 * math.pi * 1000 * t) + 0.2 * math.sin(2 * math.pi * 300 * t)
+            y = 1.0 if self.acc >= 0 else -1.0
+            self.acc += u - y
+            return 1 if y > 0 else 0
+
+    b = MicBoard(*build(key=KEY), band=[tm.Station("a", 439_500_000, -70)])
+    b.mu.hook_add(UC_HOOK_MEM_READ, b.cyccnt, begin=CYCCNT, end=CYCCNT + 3)
+    b.run(until="boot done", limit=300_000_000)
+    b.ext[(bu.A, 10)] = 1                                # PTT up (the cable's idle line)
+    img = signed(uv21mod.build(os.path.join(tm.MOD, "mictones.c"),
+                               ["UNIT_US=2000", "SETTLE_MS=10", "KU_N=2", "BLK_ID=1", "BLK=1", "GAP_MS=100",
+                                "WAIT_S=600", "DONE_S=120"]))
+    lines = uv21mod.lines(img)
+    for ln in lines[:-1]:
+        assert tm.send(b, ln)[0].startswith("um ok")
+    got, out = tm.send(b, lines[-1])
+    assert got == "um run"
+    m, more = until(b, r"ARM ready name=UV21_MIC_TONES go=ANY[^\r\n]*\r?\n", 10)
+    out += more
+    assert m, out[-400:]
+    n_watch = len(b.tx_watch)
+    m, more = until(b, r"ARM go|um end", 2, chunk=20_000)  # no go on its own
+    out += more
+    assert not m, out[-400:]
+    assert not m and not [w for w in b.tx_watch[n_watch:] if w[0] == 0x30 and w[1] & 0x0002]
+    b.tap("5", 0.15)
+    m, more = until(b, r"mt done ku=2 blocks=2", 120)
+    out += more
+    assert m, out[-800:]
+    assert "ARM go via=key" in out
+    b.tap("5", 0.15)
+    m, more = until(b, r"um end ([0-9a-f]{8})", 30)
+    out += more
+    assert m and int(m.group(1), 16) == 0x77, out[-800:]
+    for reg, v in b.tx_watch:
+        if reg == 0x36:
+            assert v == PA_OFF or v & 0xFF == 0xD7 and v >> 8 <= 150, hex(v)
+    tone = re.findall(r"mt tone 200=(\S+) 300=(\S+) 450=(\S+) 700=(\S+) 1000=(\S+)", out)[-1]
+    ref = re.findall(r"mt ref 275=(\S+) 425=(\S+) 625=(\S+) 875=(\S+) 1525=(\S+)", out)[-1]
+    t = dict(zip((200, 300, 450, 700, 1000), map(float, tone)))
+    assert re.findall(r"mt ku=1 rest=\S+ ac=\S+ n=1600 fs=(\d+)", out)[-1] in ("6899", "6900", "6901"), out[-800:]
+    assert abs(t[1000] - 20 * math.log10(0.3)) < 1.0 and abs(t[300] - 20 * math.log10(0.2)) < 1.0, (tone, ref)
+    assert max(map(float, ref)) < t[300] - 30, (tone, ref)
