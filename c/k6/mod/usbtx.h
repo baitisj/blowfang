@@ -130,6 +130,7 @@ typedef struct {
   uint32_t ph[2];              /* the test signal's two phases (2^32 a turn) */
   uint8_t gain, env;
   uint16_t word;               /* REG_36 now */
+  uint16_t cw, rest;           /* REG_36 for the CW's tone (the voice's loudest) and for quiet */
   ssbtx_ring_t ring;           /* last: its UV_TX_RING words follow */
 } uv_tx_t;
 
@@ -224,7 +225,7 @@ static uint8_t uv_gain_at(uint32_t hz) {
 /* AG7EW in CW: a UV_CW_HZ tone over the dial, keyed by the envelope (PACTL on at the voice's
    loudest, the APC target at SL_APC_MAX with the top driver code, off between), with lead units of silence before it and 2 after; 0, or -1 once
    the player stopped */
-#define UV_CW_ON(t) uv_word(t, (uint16_t)(SL_APC_MAX << 8 | 0xD7u))
+#define UV_CW_ON(t) ((t)->cw)
 static int uv_cw(const k6_api_t *api, uv_tx_t *t, uint32_t lead) {
   uint8_t g = uv_gain_at(UV_CW_HZ);
   uint16_t on = UV_CW_ON(t), off = (uint16_t)(t->apc | uv_cut(0x40u, (uint8_t)t->low));
@@ -404,10 +405,17 @@ static const char *uv_tx(const k6_api_t *api, uint32_t dial, int (*held)(void *)
     t->apc = w & 0xFF00u;
     t->low = w & 0x00FFu;
   }
-  sl_init(&t->sl);
+  {
+    sl_t *s = &t->sl;                   /* the tables' band macros read s->vhf and s->cap */
+    s->vhf = dial < 300000000u;         /* 2 m: our own PA model (usbtx_tables.h) */
+    s->cap = t->apc >> 8;
+    sl_init(s);
+    t->cw = uv_word(t, (uint16_t)((s->vhf ? (uint32_t)(s->cap * SL_HEAD) >> 8 : (uint32_t)SL_APC_MAX) << 8 | 0xD7u));
+    t->rest = uv_word(t, (uint16_t)(SL_REST_APC << 8 | SL_DRV(SL_CODES - 1)));
+  }
   t->gain = uv_gain_at(0);
   t->env = uv_cut(0x40u, (uint8_t)t->low);
-  t->word = uv_word(t, (uint16_t)(SL_REST_APC << 8 | sl_drv[SL_CODES - 1]));   /* the voice's quiet word */
+  t->word = t->rest;                    /* the voice's quiet word */
   t->ph[0] = t->ph[1] = 0;
   api->fd_write(0x36, (uint16_t)(t->apc | t->env));   /* the PA at its least for the preamble */
   /* the modem first, then the mic: the mic open (its converter on) when the modem started

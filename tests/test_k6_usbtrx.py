@@ -23,9 +23,15 @@ from test_k6_usbvfo import AURA, BW_NARROWER, gpioa  # noqa: E402
 SRC = os.path.join(ROOT, "c", "k6", "mod", "usbtrx.c")
 LOW = 0xAAD7
 DIAL = 1200                     # usbtx.h UV_TX_DIAL_HZ: the carrier this far under the dial
-APC_MAX = 88                    # usbtx_tables.h SL_APC_MAX
-REST = 55 << 8 | 200            # SL_REST_APC with the least driver code: the voice's quiet word
-CW_ON = APC_MAX << 8 | 0xD7
+# 2 m (144.200, the tests' dial): our PA model, one driver code, the APC up to the low word's own,
+# quiet at SL_REST_APC 60, the CW at the voice's peaks (SL_HEAD 230 / 256 of 170)
+APC_MAX = 0xAA
+REST = 60 << 8 | 0xD7
+CW_ON = (170 * 230 >> 8) << 8 | 0xD7
+# 70 cm: Tyler's Orange tables, the APC no higher than 60 (our K6's loop swings at 70-100)
+APC_MAX_70 = 60
+REST_70 = 55 << 8 | 200
+CW_ON_70 = 60 << 8 | 0xD7
 # usbtx.h SL_HZ10: gain 0, 4 ... 96 -> Hz x 10 over the plain carrier (our K6, k6-fskhold-b)
 HZ10 = [6280, 7064, 7847, 8638, 9429, 10196, 10963, 11747, 12530, 14092, 15654, 17227, 18800,
         20363, 21925, 23499, 25072, 28196, 31319, 34456, 37593, 40729, 43865, 47002, 50139]
@@ -96,18 +102,19 @@ def test_every_pair_passes_the_gate(trx):
     voice = pairs[56 * 320:-(62 * 320)]
     assert all(r36 >> 8 <= APC_MAX for _, _, r36 in voice), sorted({hex(r36) for _, _, r36 in voice})
     assert REST in {r36 for _, _, r36 in voice}                # before the tone, from sl_init
+    assert {r36 & 0xFF for _, _, r36 in voice} == {0xD7}       # 2 m: one driver code
     t = [u for u, _, _ in pairs]
     assert all(b - a == 125 for a, b in zip(t, t[1:]))   # no tick lost: the ring never ran dry
 
 
-def cw_text(pairs):
+def cw_text(pairs, on=CW_ON):
     """the envelope's units (320 samples, one gain) as Morse text"""
     env = [r36 for _, _, r36 in pairs]
     n = len(env) // 320
     units = [env[i * 320] for i in range(n)]
     assert all(env[i * 320:(i + 1) * 320] == [units[i]] * 320 for i in range(n))
     assert len({r70 for _, r70, _ in pairs}) == 1
-    bits = "".join("1" if u == CW_ON else "0" for u in units)
+    bits = "".join("1" if u == on else "0" for u in units)
     letters = [w.replace("111", "-").replace("1", ".") for w in bits.strip("0").split("000")]
     return "".join(INV[w.replace("0", "")] for w in letters)
 
@@ -297,3 +304,16 @@ def test_the_pa_probe_plays_tylers_sequence_between_two_marks():
     assert steps == want
     assert w[2800 + 32000:2800 + 32000 + 240] == [0x0040] * 240 and w[35040:35200] == [0xAAD7] * 160
     assert all(mic_pa_ok(v, LOW) for v in w)
+
+
+def test_70_cm_keeps_the_apc_where_our_loop_is_steady():
+    need_clang()
+    ret, said, regs, writes, tx = go(extra=[("UV_HOME_HZ", 440_850_000)])
+    assert ret == 0, said
+    assert tx["hz"] == [440_850_000 - DIAL]
+    pairs = tx["ssb"]
+    assert cw_text(pairs[:56 * 320], CW_ON_70) == "AG7EW" and cw_text(pairs[-(62 * 320):], CW_ON_70) == "AG7EW"
+    voice = pairs[56 * 320:-(62 * 320)]
+    assert all(r36 >> 8 <= APC_MAX_70 and mic_pa_ok(r36, LOW) for _, _, r36 in voice), sorted({hex(r) for _, _, r in voice})
+    assert REST_70 in {r36 for _, _, r36 in voice}
+    assert len({r36 & 0xFF for _, _, r36 in voice}) > 1        # 70 cm: the driver codes too

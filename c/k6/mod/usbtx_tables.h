@@ -1,6 +1,6 @@
 /* tools/k6_usbtx_tables.py: Tyler F. Carr's 0x4819 tables (flux_radio ssb_usb_tables_4819.h,
-   20e54b32) with our K6's held-FSK phase steps and mic levels. Do not edit: run the tool.
-   SPDX-License-Identifier: MIT */
+   20e54b32) with our K6's held-FSK phase steps, mic levels, 70 cm APC ceiling and 2 m model
+   (tools/k6_pa_models/2m.json). Do not edit: run the tool. SPDX-License-Identifier: MIT */
 #include <stdint.h>
 #define SL_CHIP 0x4819u
 #define SL_OFF 0x7fu
@@ -15,13 +15,6 @@
 #define SL_LATE 8u
 #define SL_MAP_LO (-40)
 #define SL_MAP_N 50
-#define SL_KB 479
-#define SL_TS 122
-#define SL_UP 205
-#define SL_DOWN 337
-#define SL_BIAS (-1024)
-#define SL_TRIM (-1280)
-#define SL_CLIP 1536
 #define SL_RELEASE 164
 #ifndef SL_PEAK_MIN
 #define SL_PEAK_MIN 141
@@ -32,8 +25,6 @@
 #define SL_COMP 38
 #define SL_BOOST 3840
 #define SL_FADE 6
-#define SL_APC_MAX 88
-#define SL_REST_APC 55
 #define SL_WINDOW 13107
 static const int16_t sl_ci[] = {
     6,
@@ -347,3 +338,95 @@ static const uint16_t sl_pm[] = {
     41324,
     40050,
 };
+/* 2 m (s->vhf, set before sl_init with s->cap, the radio's low-power APC target): one driver
+   code, the APC target alone carrying the voice, on our fitted model; Q7 map */
+#define SL_BANDS 1
+#define SL_HEAD 230
+#define SL_MAP_SHIFT (s->vhf ? 1 : 0)
+static const int16_t sl_map_2m[] = {
+    7163,
+    7195,
+    7226,
+    7232,
+    7239,
+    7245,
+    7251,
+    7257,
+    7263,
+    7269,
+    7339,
+    7408,
+    7478,
+    7548,
+    7617,
+    7687,
+    7731,
+    7776,
+    7820,
+    7864,
+    7909,
+    8114,
+    8319,
+    8525,
+    8730,
+    8935,
+    9152,
+    9368,
+    9585,
+    9801,
+    10108,
+    10415,
+    10723,
+    11444,
+    12165,
+    12775,
+    13275,
+    13879,
+    14588,
+    18147,
+    21760,
+    25123,
+    28486,
+    28473,
+    28461,
+    28449,
+    28437,
+    28424,
+    28412,
+    28400,
+};
+static const int16_t sl_smooth_2m[] = {
+    0,
+    0,
+    0,
+    64,
+    310,
+    658,
+    912,
+    973,
+    819,
+    509,
+    161,
+    -92,
+    -154,
+    -64,
+    0,
+    0,
+    0,
+};
+#define SL_MAP (s->vhf ? sl_map_2m : sl_map)
+#define SL_SMOOTH (s->vhf ? sl_smooth_2m : sl_smooth)
+#define SL_DRV(c) (s->vhf ? sl_drv[0] : sl_drv[c])
+#define SL_LV(c) (s->vhf ? 0 : sl_lv[c])
+#define SL_PM(c) (s->vhf ? sl_pm[0] : sl_pm[c])
+#define SL_FULL_WORD (s->cap << 8 | 0xd7)
+#define SL_APC_MAX (s->vhf ? s->cap : 60)
+#define SL_REST_APC (s->vhf ? 60 : 55)
+#define SL_KB (s->vhf ? 0 : 479)
+#define SL_UP (s->vhf ? 371 : 205)
+#define SL_DOWN (s->vhf ? 253 : 337)
+#define SL_TS (s->vhf ? 1077 : 122)
+#define SL_BIAS (s->vhf ? s->top : (-1024))
+#define SL_TRIM (s->vhf ? (0) : (-1280))
+#define SL_CLIP (s->vhf ? 1536 : 1536)
+#define SL_FLOOR (s->vhf ? (-6400) : (sl_lv[SL_CODES - 1] + SL_BIAS))

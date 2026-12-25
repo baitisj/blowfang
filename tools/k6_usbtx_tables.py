@@ -8,6 +8,15 @@ and low power word (0xAAD7) are our K6's too: flux_radio c/k6/mod/ssb_usb_tables
 and fitted PA-loop model, and used on 70 cm with the Orange's own mic. MIT.
 
 What is ours:
+- 2 m: Tyler has no 2 m model for the 0x4819. tools/k6_pa_models/2m.json is ours, fitted by
+  tools/k6_pa_fit.py (his method) to his PA probe played on 145.749 MHz (usbtx.h -D
+  UV_TX_LADDER=5, run k6-usbtrx-pamap-a). As he found on his 0x4829's 2 m, the driver codes
+  hardly change the level there (all within 3 dB), so 2 m sends one code and the APC target
+  alone carries the voice, peaks at SL_HEAD / 256 of the radio's own low-power target: his
+  tools/ssb_bench/tables_2m.py's block, made from our fit (SL_BANDS; s->vhf picks it).
+- 70 cm: our K6's power loop swings by itself at about 130 Hz for APC targets of 70 to 100,
+  with any driver code and whoever writes REG_36 (runs k6-usbtrx-steady-a, -pamap-a), where
+  his Orange is steady to 88. So 70 cm stops at SL_APC_MAX_70 (60).
 - sl_adv, the phase each REG_70 gain moves the carrier by in half a slot, from our K6's own
   held-FSK table (fskhold.c, run k6-fskhold-b, 2026-12-25), with Tyler's formula and his 1200 Hz
   dial (the carrier 1200 Hz under the dial; usbtx.h's UV_TX_DIAL_HZ). It is within 15 Hz of his.
@@ -15,9 +24,12 @@ What is ours:
   MIC_FS = 24000 at full scale, where his reader gives 7 x 6000 = 42000, so a voice reads 4.9 dB
   lower here. Both moved down by that; a build can set its own (-D SL_PEAK_MIN=, -D SL_QUIET=).
 SPDX-License-Identifier: MIT"""
+import json
 import math
 import sys
 from pathlib import Path
+
+import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "c" / "k6" / "mod" / "usbtx_tables.h"
@@ -40,6 +52,14 @@ HELD = [
     (96, 5014),
 ]
 MIC_DB = 20 * math.log10(24000 / 42000)
+APC_MAX_70 = 60
+MODELS = ROOT / "tools" / "k6_pa_models"
+# his tables_2m.py's choices
+HEAD = 230                       # the voice's peaks: this / 256 of the radio's low-power APC target
+SPAN = 25                        # dB under the peaks to the quiet word
+WID = 9                          # the APC smoothing window, slots
+EMPH = 1.0
+CLIP_2M = 1536
 # Tyler's, as his header has them (SL_PEAK_MIN and SL_QUIET are then moved by MIC_DB)
 DEFINES = {
     'SL_CHIP': '0x4819u',
@@ -310,15 +330,47 @@ def adv():
     return out
 
 
+def block_2m(f):
+    """his tables_2m.py, from our fit f: the 2 m defines and tables"""
+    def total(lv):
+        return np.clip(np.interp(lv, f["KN"], f["m"]) + f["kb"] * np.asarray(lv), min(f["m"]), 252)
+    dt, sub, ahead = .25, .125, 8
+    w = np.hanning(WID + 2)[1:-1]
+    pad0 = (17 - WID) // 2
+    w = np.r_[np.zeros(pad0), w / w.sum(), np.zeros(pad0)]
+    pad = np.r_[0, w, 0]
+    t = np.round(4096 * (w + EMPH * f["ts"] / (2 * dt) * (pad[2:] - pad[:-2]))).astype(int)
+    t[ahead] += 4096 - t.sum()
+    q12 = lambda v: int(round(4096 * v))   # noqa: E731
+    two = {
+        "SL_APC_MAX": "s->cap",
+        "SL_REST_APC": str(int(round(float(total(-SPAN))))),
+        "SL_KB": "0",
+        "SL_UP": str(q12(sub * f["gu"])),
+        "SL_DOWN": str(q12(sub * f["gd"])),
+        "SL_TS": str(q12(1 - np.exp(-sub / f["ts"]))),
+        "SL_BIAS": "s->top",
+        "SL_TRIM": "(0)",
+        "SL_CLIP": str(CLIP_2M),
+        "SL_FLOOR": "(%d)" % round(-256 * SPAN),
+    }
+    return two, [round(128 * float(total(i - 40))) for i in range(50)], t.tolist()
+
+
 def header():
     d = dict(DEFINES, SL_GAINS=str(len(adv())))
     d["SL_PEAK_MIN"] = str(round(int(DEFINES["SL_PEAK_MIN"]) + MIC_DB))
     d["SL_QUIET"] = str(round(int(DEFINES["SL_QUIET"]) + 256 * MIC_DB))
+    d["SL_APC_MAX"] = str(APC_MAX_70)
+    d["SL_FLOOR"] = "(sl_lv[SL_CODES - 1] + SL_BIAS)"
+    two, map_2m, smooth_2m = block_2m(json.loads((MODELS / "2m.json").read_text()))
     lines = ["/* tools/k6_usbtx_tables.py: Tyler F. Carr's 0x4819 tables (flux_radio ssb_usb_tables_4819.h,",
-             "   20e54b32) with our K6's held-FSK phase steps and mic levels. Do not edit: run the tool.",
-             "   SPDX-License-Identifier: MIT */",
+             "   20e54b32) with our K6's held-FSK phase steps, mic levels, 70 cm APC ceiling and 2 m model",
+             "   (tools/k6_pa_models/2m.json). Do not edit: run the tool. SPDX-License-Identifier: MIT */",
              "#include <stdint.h>"]
     for k, v in d.items():
+        if k in two:
+            continue
         if k in LEVELS:
             lines += ["#ifndef %s" % k, "#define %s %s" % (k, v), "#endif"]
         else:
@@ -328,6 +380,23 @@ def header():
         lines.append("static const %s %s[] = {" % (ty, name))
         lines += ["    %d," % v for v in vals]
         lines.append("};")
+    lines += ["/* 2 m (s->vhf, set before sl_init with s->cap, the radio's low-power APC target): one driver",
+              "   code, the APC target alone carrying the voice, on our fitted model; Q7 map */",
+              "#define SL_BANDS 1",
+              "#define SL_HEAD %d" % HEAD,
+              "#define SL_MAP_SHIFT (s->vhf ? 1 : 0)"]
+    for name, vals in (("sl_map_2m", map_2m), ("sl_smooth_2m", smooth_2m)):
+        lines.append("static const int16_t %s[] = {" % name)
+        lines += ["    %d," % v for v in vals]
+        lines.append("};")
+    lines += ["#define SL_MAP (s->vhf ? sl_map_2m : sl_map)",
+              "#define SL_SMOOTH (s->vhf ? sl_smooth_2m : sl_smooth)",
+              "#define SL_DRV(c) (s->vhf ? sl_drv[0] : sl_drv[c])",
+              "#define SL_LV(c) (s->vhf ? 0 : sl_lv[c])",
+              "#define SL_PM(c) (s->vhf ? sl_pm[0] : sl_pm[c])",
+              "#define SL_FULL_WORD (s->cap << 8 | 0xd7)"]
+    for k, v in two.items():
+        lines.append("#define %s (s->vhf ? %s : %s)" % (k, v, d[k]))
     return "\n".join(lines) + "\n"
 
 
