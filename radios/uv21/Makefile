@@ -64,7 +64,7 @@ build/base/uv21_surf.o: surf/uv21_surf.c surf/uv21_surf.h ../../c/common/surf_co
 # the sotto 1200 receiver and the module check (sotto/, MIT, with c/common/mod_core.c): the same
 # archive sotto/build.sh makes from the K6 pager's sources; build.sh says why its flags
 SOTTO_LIB := build/sotto/libsotto_uv21.a
-$(SOTTO_LIB): sotto/build.sh sotto/uv21_sotto.c $(wildcard ../../c/common/mod_*.[ch] ../../c/common/sp_*.[ch] ../../c/fixed/*.[ch] ../../c/k6/sotto_pager.c) | build
+$(SOTTO_LIB): sotto/build.sh sotto/uv21_sotto.c sotto/uv21_tts.c sotto/uv21_tts.h sotto/uv21_tts_words.h $(wildcard ../../c/common/mod_*.[ch] ../../c/common/sp_*.[ch] ../../c/fixed/*.[ch] ../../c/k6/sotto_pager.c ../../sotto/c/tts/stts_net.[ch] ../../sotto/c/tts/voices/micro.stts sotto/tts_voice.py) | build
 	sh sotto/build.sh
 
 build/base.elf: $(BASE_OBJ) base/base.ld $(SOTTO_LIB)

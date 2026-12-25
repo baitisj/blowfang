@@ -158,6 +158,43 @@ def run(elf, frames=70, seed=7, profile='XL', lose=(), store=6144, ws=WS, data_w
     return res, bytes(out)
 
 
+BUDGET_20MS = MHZ * 1000 * 20     # cycles in one 20 ms frame of speech
+
+
+def tts(elf, part_a, hz=440_850_000, arena=12288 - 640, ws=WS, data_ws=DATA_WS):
+    """(report, pcm bytes): Sotto-Micro saying hz on the emulated Cortex-M4 (tts_bench.elf, build.sh):
+    part_a into the stand-in SPI sector, uv21_tts_freq_ids, uv21_tts_start in an arena the size
+    uv21_say gives it (the firmware's 12 KB less the PWM ring), then uv21_tts_frame to the end.
+    The PWM ring holds two frames, so a frame must be made within 20 ms (BUDGET_20MS)."""
+    m = AT32(elf, ws, data_ws)
+    io = cm4.IO
+    ids_at, pcm_at, blk = io + 0x100, io + 0x400, io + 0x10000
+    m.mu.mem_write(m.sym['tts_bench_spi'], bytes(part_a))
+    n, _ = m.call('uv21_tts_freq_ids', hz, ids_at, 112)
+    assert n > 0, n
+    m.paint_stack()
+    frames, start_cyc = m.call('uv21_tts_start', blk, arena, ids_at, n)
+    assert frames > 0, f'uv21_tts_start {frames}'
+    fc, out = [], bytearray()
+    while True:
+        r, c = m.call('uv21_tts_frame', blk, pcm_at)
+        if r == 0:
+            break
+        fc.append(c)
+        out += m.mu.mem_read(pcm_at, 320)
+    res = {
+        'hz': hz, 'ids': n, 'frames': frames, 'played': len(fc), 'cpu_mhz': MHZ,
+        'flash_ws': ws, 'flash_data_ws': data_ws,
+        'start_cycles': start_cyc, 'start_ms': round(start_cyc / MHZ / 1000, 1),
+        'frame_cycles': {'mean': round(sum(fc) / len(fc)), 'worst': max(fc)},
+        'load_pct_worst': round(100 * max(fc) / BUDGET_20MS, 2),
+        'mhz_for_real_time': {'mean': round(sum(fc) / len(fc) / 20000, 1), 'worst': round(max(fc) / 20000, 1)},
+        'stack_bytes': m.stack_used(),
+        'hash': m.call('uv21_tts_hash', blk)[0],
+    }
+    return res, bytes(out)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('elf')

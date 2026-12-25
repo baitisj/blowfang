@@ -3,11 +3,13 @@
  * of that is ../sotto (MIT C, libsotto_uv21.a); this is what the Rust port's sotto.rs (ours) adds
  * around it: the console lines, the codebook's place in the SPI flash, the receiver's screen and
  * housekeeping, and a signed module that came over the air instead, which then runs as one from
- * the cable. SPDX-License-Identifier: MIT
+ * the cable; and Sotto-Micro, the 8 KB neural voice, saying a frequency (tts_run).
+ * SPDX-License-Identifier: MIT
  *
  * The decoder's codebook is in the SPI flash at CB_SPI (written once by ../mod/cbspi.c). The
  * library asks for it at the K6's address (c/common/sp_cb.h SP_CB_ADDR); sp_flash_read moves the
- * read there and reads anything else as erased flash. Nothing here erases or programs. */
+ * read there and reads anything else as erased flash. Sotto-Micro's token half is at TT_SPI (written
+ * once by ../mod/ttsspi.c). Nothing here erases or programs. */
 #include "base.h"
 #include "hw.h"
 
@@ -20,6 +22,9 @@ int uv21_sotto(const um_api_t *api, uint8_t *ram, uint32_t ram_len, uint32_t hz,
                sotto_hook_t hook);
 int uv21_sotto_last(char *out);
 int uv21_sotto_module(uint32_t *off, uint32_t *len);
+int uv21_say(const um_api_t *api, uint8_t *ram, uint32_t ram_len, const uint8_t *ids, int n,
+             sotto_hook_t hook);
+int uv21_tts_freq_ids(uint32_t hz, uint8_t *ids, int max);
 
 void sp_flash_read(uint32_t addr, void *buf, unsigned n) {
   uint32_t off = addr - SP_CB_ADDR;
@@ -29,6 +34,14 @@ void sp_flash_read(uint32_t addr, void *buf, unsigned n) {
     return;
   }
   nor_read(CB_SPI + off, buf, n);
+}
+
+/* Sotto-Micro's part A (the voice's token side, written once by ../mod/ttsspi.c), read only */
+#define TT_SPI 0x1F8000u
+#define TT_WINDOW 0x1000u
+void uv21_tts_spi_read(uint32_t off, uint8_t *buf, uint32_t n) {
+  if (off >= TT_WINDOW || n > TT_WINDOW - off) return;
+  nor_read(TT_SPI + off, buf, n);
 }
 
 /* the last receive's line ("so last pk= g= f=/ late= pcm="), after SURF's alive line */
@@ -114,3 +127,52 @@ void sotto_run(const um_api_t *api, uint32_t hz, uint32_t listen_s) {
   uint32_t off, len;
   if (uv21_sotto_module(&off, &len)) umod_run_air(api, off, len);
 }
+
+/* ---- Sotto-Micro says a frequency (../sotto/uv21_tts.c) ---- */
+
+/* while it speaks: EXIT stops it (the screen is drawn once, before) */
+static int tts_hook(int state, uint32_t played, uint32_t frames, uint32_t pcm, uint32_t late) {
+  (void)state, (void)pcm, (void)late, (void)frames, (void)played;
+  surf_check_power_off();
+  gpio_set(LCD_BL, 1);
+  key_event_t e;
+  for (;;) {
+    keys_poll();
+    if (!keys_pop(&e)) return 0;
+    surf_note_activity();
+    if (e.key == K_EXIT && (e.kind == KEV_SINGLE || e.kind == KEV_LONG)) return 1;
+  }
+}
+
+void tts_run(const um_api_t *api, uint32_t hz) {
+  uint8_t ids[112];
+  char f[12], d[4];
+  uint32_t mhz = hz / 1000000u, khz = hz % 1000000u / 1000u;
+  int k = 0;
+  dec3(mhz, d);
+  for (int i = 0; i < 3; i++)
+    if (k || d[i] != '0' || i == 2) f[k++] = d[i];
+  f[k++] = '.';
+  dec3(khz, d);
+  f[k++] = d[0], f[k++] = d[1], f[k++] = d[2], f[k] = 0;
+  panel_fill(0, 0, LCD_W, LCD_H, 0x0000);              /* the frequency big, EXIT stops it */
+  say5(2, 3, "SOTTO-MICRO SAYS", 0xFFE0);
+  text_draw(2, 30, f, 0xFFFF, 0x0000, 2);
+  say5(2, 60, "8 KB NEURAL VOICE", 0x07E0);
+  say5(2, 150, "EXIT STOPS", 0xFFFF);
+  int n = uv21_tts_freq_ids(hz, ids, sizeof ids);
+  con_puts("tt begin");
+  con_kv_hex("hz", hz, 8);
+  con_kv_hex("n", (uint32_t)n, 4);
+  con_nl();
+  int r = n > 0 ? uv21_say(api, arena, ARENA_BYTES, ids, n, tts_hook) : -4;
+  if (r == -5) {                                       /* part A missing: run mod/ttsspi.c */
+    say5(2, 90, "NO VOICE IN SPI FLASH", 0xF800);
+    delay_ms(2000);
+  }
+  con_puts("tt ret");
+  con_kv_hex("r", (uint32_t)r, 8);
+  con_kv_hex("stk", stack_spare(), 4);
+  con_nl();
+}
+

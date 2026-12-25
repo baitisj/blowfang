@@ -49,6 +49,10 @@ UV21 = tp.UV21
 SCLK = 120_000_000
 SYST_CSR, SYST_RVR = 0xE000E010, 0xE000E014
 TMR14_CVAL = 0x40002024
+DMA1_C5CTRL = 0x40020058                # the PWM player's DMA channel (uv21_sotto.c D5_*)
+DMA1_C5DTCNT = 0x4002005C
+DMA1_C5MADDR = 0x40020064
+PWM_RATE = 8000                         # a sample each 6 TMR1 periods of the 48 kHz carrier
 READ_REG_US = 52                # Fd6818::read_reg: 52 waits of BIT_DELAY_US (1 us), fd6818b.rs
 WRITE_BITS_US = 16              # Fd6818::write_bits: 8 bits of two 1 us waits
 B, C, F = bu.B, bu.C, bu.F
@@ -93,6 +97,8 @@ class UV21Board(tp.Port):
             image, syms = build()
         super().__init__(image, syms)
         self.cycles = 0                         # the virtual clock, in 120 MHz cycles
+        self.dma5_on, self.dma5_t0, self.dma5_done, self.dma5_cnt, self.dma5_maddr = False, 0, 0, 0, 0
+        self.pwm = []                           # the PWM player's samples (dma5_take)
         self.syst_due = 0
         self.regs = {}
         self.band = default_band() if band is None else band
@@ -130,11 +136,44 @@ class UV21Board(tp.Port):
         return super().core(uc, access, addr, size, value, ud)
 
     def mmio(self, uc, access, addr, size, value, ud):
+        if DMA1_C5CTRL <= addr <= DMA1_C5MADDR:
+            self.dma5(uc, access, addr, value)
         if addr == TMR14_CVAL and access != tp.UC_MEM_WRITE:
             self.cycles += SCLK // 100_000      # a look at the clock costs 10 us
             uc.mem_write(addr, struct.pack("<I", (self.cycles // (SCLK // 10_000)) & 0xFFFF))
             return
         return super().mmio(uc, access, addr, size, value, ud)
+
+    # ---- the PWM player's DMA (uv21_sotto.c: TMR1 CH4 fed by DMA1 channel 5, one sample each
+    # 125 us, circular over the ring) ----
+    def dma5(self, uc, access, addr, value):
+        if access == tp.UC_MEM_WRITE:
+            if addr == DMA1_C5CTRL:
+                if value & 1 and not self.dma5_on:
+                    self.dma5_on, self.dma5_t0, self.dma5_done = True, self.cycles, 0
+                elif not value & 1:
+                    self.dma5_take()
+                    self.dma5_on = False
+            elif addr == DMA1_C5DTCNT:
+                self.dma5_cnt = value & 0xFFFF
+            elif addr == DMA1_C5MADDR:
+                self.dma5_maddr = value
+            return
+        if addr == DMA1_C5DTCNT and self.dma5_on and self.dma5_cnt:
+            n = self.dma5_take()
+            uc.mem_write(addr, struct.pack("<I", self.dma5_cnt - n % self.dma5_cnt))
+
+    def dma5_take(self):
+        """the samples the DMA has moved since it started, each as the firmware left it in the
+        ring, onto self.pwm (the duty values TMR1 CH4 was given)"""
+        if not self.dma5_on or not self.dma5_cnt:
+            return 0
+        n = (self.cycles - self.dma5_t0) // (SCLK // PWM_RATE)
+        while self.dma5_done < n:
+            i = self.dma5_done % self.dma5_cnt
+            self.pwm.append(struct.unpack("<H", self.mu.mem_read(self.dma5_maddr + 2 * i, 2))[0])
+            self.dma5_done += 1
+        return n
 
     # ---- the RF chip ----
     def tuned_hz(self):

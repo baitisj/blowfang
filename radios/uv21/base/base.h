@@ -126,7 +126,11 @@ void umod_run_air(const um_api_t *api, uint32_t off, uint32_t len);
 void umod_request_sotto(uint32_t hz, uint32_t listen_s);
 int umod_sotto_requested(void);
 int umod_take_sotto(uint32_t *hz, uint32_t *listen_s);
+void umod_request_tts(uint32_t hz);
+int umod_tts_requested(void);
+int umod_take_tts(uint32_t *hz);
 void sotto_run(const um_api_t *api, uint32_t hz, uint32_t listen_s);
+void tts_run(const um_api_t *api, uint32_t hz);
 void sotto_say_last(void);
 
 /* adc.c: the battery */

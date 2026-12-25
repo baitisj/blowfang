@@ -1,0 +1,192 @@
+"""Sotto-Micro, the 8 KB neural voice, on the UV-21 Pro (radios/uv21/sotto/uv21_tts.c, base/sotto.c
+tts_run): `um t HZ` (or a long VFO/MR) leaves SURF and the radio says the frequency through its PWM
+path. The voice's token half (part A) is read from the SPI flash at 0x1F8000, where
+radios/uv21/mod/ttsspi.c put it; the emulated radio must speak exactly what the same code built for
+this machine (radios/uv21/sotto/tts_host.c) speaks, sample for sample, keep up (no late halves),
+write no SPI flash and give SURF back. Without part A it says nothing. Needs make -C radios/uv21
+base (clang, ld.lld), a host cc, and unicorn. SPDX-License-Identifier: MIT"""
+import os
+import re
+import subprocess
+import sys
+
+import pytest
+
+pytest.importorskip("unicorn")
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+sys.path.insert(0, ROOT)
+sys.path.insert(0, os.path.join(ROOT, "radios", "uv21", "sotto"))
+from sim.uv21.board import KEY, Station, UV21Board, build  # noqa: E402
+from test_uv21_surf import until, wait  # noqa: E402
+import tts_voice as V  # noqa: E402
+
+TT_SPI = 0x1F8000
+HZ = 440_850_000
+WRITES = (0x06, 0x02, 0x20, 0x52, 0xD8, 0xC7, 0x60, 0x01)   # write enable, program, erases, status
+UV21 = os.path.join(ROOT, "radios", "uv21")
+STTS = ["-DSTTS_DMAX=24", "-DSTTS_EMAX=12", "-DSTTS_KMAX=5", "-DSTTS_BMAX=2", "-DSTTS_QLEN=8"]
+# the image's codec flags (radios/uv21/sotto/build.sh CFLAGS), less the target's
+CODEC = [
+    "-DSOTTO_V36",
+    "-DSOTTO_PITCH_THIRD",
+    "-DFX_CS512_CONST",
+    "-DFX_MP_ROWGEN",
+    "-DFX_SYNTH_STATE",
+    "-DFX_FAST_SYNTH",
+    "-DFX_YIELD_HOOK",
+    "-DSP_LR",
+    "-DSP_DEC_POOL",
+    "-DFX_CB_SPI",
+    "-DSP_CB_CRC=0",
+    "-DFX_NO_ARM_DSP",
+    "-DFX_WIDE_MUL",
+]
+SOURCES = [
+    "radios/uv21/sotto/tts_host.c",
+    "radios/uv21/sotto/uv21_tts.c",
+    "sotto/c/tts/stts_net.c",
+    "c/k6/sotto_pager.c",
+    "c/fixed/fx_math.c",
+    "c/fixed/fx_tables.c",
+    "c/common/sp_cb.c",
+]
+POOLED = [
+    "c/fixed/sotto_fx_dec.c",
+    "c/fixed/sotto_fx_lr.c",
+]
+
+
+def part_a():
+    return V.split(open(V.VOICE, "rb").read())[1]
+
+
+@pytest.fixture(scope="module")
+def host(tmp_path_factory):
+    """tts_host built for this machine: HZ -> (its summary, the samples)"""
+    d = tmp_path_factory.mktemp("tts")
+    V_C = d / "voice.c"
+    subprocess.run([sys.executable, os.path.join(UV21, "sotto", "tts_voice.py"), "base", str(V_C)], check=True)
+    inc = ["-I" + os.path.join(ROOT, "c"), "-I" + os.path.join(ROOT, "sotto", "c"),
+           "-I" + os.path.join(UV21, "sotto")]
+    objs = []
+    for i, (src, extra) in enumerate([(os.path.join(ROOT, s), []) for s in SOURCES] + [(str(V_C), [])] +
+                                     [(os.path.join(ROOT, s), ["-Dcalloc=sp_calloc", "-Dfree=sp_free"])
+                                      for s in POOLED]):
+        o = str(d / f"{i}.o")
+        subprocess.run(["cc", "-O1", "-std=c11", "-w", *CODEC, *STTS, *inc, *extra, "-c", src, "-o", o], check=True)
+        objs.append(o)
+    exe = str(d / "tts_host")
+    subprocess.run(["cc", *objs, "-lm", "-o", exe], check=True)
+    pa = d / "parta.bin"
+    pa.write_bytes(part_a())
+
+    def say(hz):
+        raw = d / "out.raw"
+        out = subprocess.run([exe, str(pa), str(hz), str(raw)], capture_output=True, text=True, check=True).stdout
+        return dict(kv.split("=") for kv in out.split()), raw.read_bytes()
+    return say
+
+
+@pytest.fixture(scope="module")
+def built():
+    return build(key=KEY)
+
+
+def radio(built, voice):
+    b = UV21Board(*built, band=[Station("a", 439_500_000, -70)])
+    if voice:
+        a = part_a()
+        b.nor_mem[TT_SPI:TT_SPI + len(a)] = a
+    b.run(until="boot done", limit=300_000_000)
+    wait(b, 1)
+    return b
+
+
+def say(b, hz, seconds=12):
+    b.serial_in(f"um t {hz:08x}\n".encode())
+    m, out = until(b, r"tt ret r=[0-9a-f]{8} stk=[0-9a-f]{4}", seconds)
+    assert m, out[-800:]
+    if "surf ram" not in out[out.index(m.group(0)):]:      # SURF starts again after it speaks
+        m2, more = until(b, r"surf ram", 10)
+        assert m2, more[-300:]
+        out += more
+    return out
+
+
+def test_the_radio_says_what_the_host_build_says(built, host):
+    st, pcm = host(HZ)
+    assert int(st["frames"]) > 100 and int(st["n"]) == len(pcm) // 2
+    b = radio(built, True)
+    out = say(b, HZ)
+    assert "um ok t" in out and f"tt begin hz={HZ:08x}" in out, out[-800:]
+    m = re.search(r"tt start frames=(\d+) ids=(\d+)", out)
+    assert m and m.group(1) == st["frames"] and m.group(2) == st["ids"], out[-800:]
+    m = re.search(r"tt end played=(\d+) late=(\d+)", out)
+    assert m and int(m.group(1)) == int(st["frames"]) and m.group(2) == "0", out[-800:]   # kept up
+    m = re.search(r"tt pcm=([0-9a-f]{8}) n=(\d+)", out)
+    assert m and m.group(1) == st["pcm"] and m.group(2) == st["n"], (m and m.group(0), st)
+    m = re.search(r"tt ret r=([0-9a-f]{8}) stk=([0-9a-f]{4})", out)
+    assert int(m.group(1), 16) == int(st["frames"]) and int(m.group(2), 16) > 256, m.group(0)
+    assert not [op for op in b.nor_ops if op[0] in WRITES]
+    assert {v for r, v in b.tx_watch if r == 0x36} <= {0x0022}           # never keyed
+    # the PWM player moved every frame's samples (sim/uv21/board.py dma5), not silence
+    duty = b.pwm
+    assert len(duty) >= int(st["n"]) and max(duty) - min(duty) > 500, (len(duty), min(duty), max(duty))
+
+
+def test_without_part_a_it_says_nothing(built):
+    b = radio(built, False)
+    out = say(b, HZ)
+    assert "tt start frames=-5" in out, out[-800:]
+    assert not [op for op in b.nor_ops if op[0] in WRITES]
+
+
+def test_ttsspi_carries_the_voice_the_image_expects():
+    """the module's copy of part A is the submodule's voice (radios/uv21/sotto/tts_voice.py module)"""
+    r = subprocess.run([sys.executable, os.path.join(UV21, "sotto", "tts_voice.py"), "module", "--check"],
+                       capture_output=True, text=True)
+    assert r.returncode == 0, r.stdout
+    from modem import uv21mod
+    for op in ("0", "1"):
+        code, entry = uv21mod.build(os.path.join(UV21, "mod", "ttsspi.c"), ["TT_OP=" + op])
+        assert len(code) + 64 < uv21mod.ROOM - uv21mod.RAM_MIN
+
+
+def test_the_words_are_the_front_ends():
+    r = subprocess.run([sys.executable, os.path.join(UV21, "sotto", "tts_words.py"), "--check"],
+                       capture_output=True, text=True)
+    assert r.returncode == 0, r.stdout
+
+
+TTS_ELF = os.path.join(UV21, "build", "sotto", "tts_bench.elf")
+
+
+@pytest.mark.skipif(not os.path.exists(TTS_ELF), reason="needs sh radios/uv21/sotto/build.sh")
+def test_it_keeps_up_at_120_mhz(host):
+    """the Cortex-M4 bench (bench_uv21.py tts) makes the same samples, each 20 ms frame well inside
+    20 ms (the PWM ring holds two), and starts in well under a second. 2026-12-25: worst frame 35 %
+    of the budget (80 % at the no-prefetch bound), start 48 ms, stack 1,112 B."""
+    pytest.importorskip("capstone")
+    sys.path.insert(0, os.path.join(UV21, "sotto"))
+    import bench_uv21 as bench
+    st, ref = host(HZ)
+    res, pcm = bench.tts(TTS_ELF, part_a(), HZ)
+    assert pcm == ref and "%08x" % res["hash"] == st["pcm"]
+    assert res["load_pct_worst"] < 60, res
+    assert res["start_ms"] < 250 and res["stack_bytes"] < 1800, res
+    slow, _ = bench.tts(TTS_ELF, part_a(), HZ, ws=3, data_ws=3)
+    assert slow["load_pct_worst"] < 100, slow
+
+
+def test_a_long_vfo_mr_says_surfs_frequency_with_it_on_the_screen(built):
+    """the key Jeff uses (no cable): SURF's own frequency, the screen saying what speaks and that
+    EXIT stops it"""
+    b = radio(built, True)
+    b.tap("VM", hold_s=1.2)
+    m, out = until(b, r"tt start frames=(\d+)", 6)
+    assert m and int(m.group(1)) > 50, out[-600:]
+    assert re.search(r"tt begin hz=([0-9a-f]{8})", out)
+    lit = sum(1 for row in b.screen_rgb() for px in row if px[1] > 200 and px[0] > 200)   # yellow and white text
+    assert lit > 200, lit
+    m, out = until(b, r"tt ret r=[0-9a-f]{8}", 12)
+    assert m, out[-600:]

@@ -12,7 +12,8 @@
  *   fill, text and the pixel window are clipped to the screen.
  * Stage D: SURF's state is the bottom of the 12 KB arena that RAM modules and the sotto receiver
  * get whole once SURF has left (umod.c, sotto.c); poll leaves when the cable asks for it (`um b`,
- * `um s`) or a long 0 asks for the receiver, and surf_run hands the arena on. */
+ * `um s`) or a long 0 asks for the receiver, and surf_run hands the arena on. A long VFO/MR (or
+ * `um t`) asks Sotto-Micro to say SURF's frequency (sotto.c tts_run), in the same arena. */
 #include "../surf/uv21_surf.h"
 #include "base.h"
 #include "hw.h"
@@ -67,6 +68,10 @@ static int key(void) {
     surf_note_activity();
     if (e.key == K_0 && e.kind == KEV_LONG) {          /* the sotto receiver, where the wake is */
       umod_request_sotto(wake_now(), SOTTO_LISTEN_S);
+      continue;
+    }
+    if (e.key == K_VM && e.kind == KEV_LONG) {         /* Sotto-Micro says where SURF is */
+      umod_request_tts(0);
       continue;
     }
     int c = keys_surf_code(e);
@@ -152,7 +157,7 @@ void surf_alive_while_waiting(int state) {
 
 static int poll(void) {
   surf_check_power_off();
-  if (umod_service() || umod_sotto_requested()) return 1;   /* the arena is asked for: leave */
+  if (umod_service() || umod_sotto_requested() || umod_tts_requested()) return 1;   /* the arena is asked for: leave */
   uint32_t now = ms();
   if (now - t_house >= 50u) {
     t_house = now;
@@ -238,6 +243,12 @@ uint32_t surf_run(uint32_t start_hz) {
     home_hz = cen ? cen : start_hz;
     speaker(1);                           /* (SURF switched the amplifier off as it left) */
     sotto_run(&um_api, hz, listen_s);
+    speaker(0);
+  }
+  if (umod_take_tts(&hz)) {
+    home_hz = cen ? cen : start_hz;
+    speaker(1);
+    tts_run(&um_api, hz ? hz : home_hz);
     speaker(0);
   }
   wake_hz = api.wake_hz;

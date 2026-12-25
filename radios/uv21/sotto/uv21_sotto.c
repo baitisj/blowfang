@@ -46,6 +46,7 @@
 #include "../../../c/common/mod_core.h"
 #include "../../../c/common/mod_rx.h"
 #include "loud.h"
+#include "uv21_tts.h"
 
 #define REG(a) (*(volatile uint32_t *)(a))
 #define CRM_AHBEN REG(0x40021014u)
@@ -329,3 +330,63 @@ int uv21_sotto(const um_api_t *api, uint8_t *ram, uint32_t ram_len, uint32_t hz,
   api->say(t);
   return (int)played;
 }
+
+/* ---- Sotto-Micro speaking (uv21_tts.c) through the same PWM path ---- */
+
+/* ids spoken from the arena; hook as above (state 2 while it speaks), nonzero stops it. The
+   frames spoken, or < 0 from uv21_tts_start. Lines: "tt start frames=N", "tt end played=N
+   late=N", "tt pcm=HASH n=SAMPLES" (the host's stts_cli build gives the same hash) */
+int uv21_say(const um_api_t *api, uint8_t *ram, uint32_t ram_len, const uint8_t *ids, int n,
+             int (*hook)(int state, uint32_t good, uint32_t pk, uint32_t pcm, uint32_t late)) {
+  uint32_t ring_at = (ram_len - 4u * HALF) & ~7u;     /* the PWM ring at the top of the arena */
+  uint16_t *ring = (uint16_t *)(ram + ring_at);
+  char t[64];
+  int frames = uv21_tts_start(ram, ring_at, ids, n);
+  say2(api, "tt start frames=", frames, " ids=", n);
+  if (frames <= 0) return frames;
+  uint16_t af0 = api->fd_read(REG_AF_OUT);
+  api->fd_write(REG_AF_OUT, AF_MUTE);                 /* the receiver quiet while it speaks */
+  uint32_t cfgr0 = GPIOA_CFGR, muxh0 = GPIOA_MUXH;
+  loud_env = 0;
+  int played = 0, late = 0, done = 0, fill = 0;
+  /* both halves filled before the DMA starts, then each half as the DMA leaves it */
+  for (int h = 0; h < 2; h++) {
+    int16_t *pcm = (int16_t *)(ring + h * HALF);
+    int r = !done && uv21_tts_frame(ram, pcm);
+    for (int i = 0; i < HALF; i++) {
+      int32_t y = r ? loud(pcm[i], &loud_env) : 0;
+      ring[h * HALF + i] = (uint16_t)((int32_t)(TOP / 2) + ((y * (int32_t)(TOP / 2)) >> 15));
+    }
+    played += r, done = !r;
+  }
+  pwm_start(ring);
+  uint32_t t_hook = api->ms();
+  int quiet = 0;
+  while (quiet < 2) {
+    if (pwm_half() != fill) {
+      int16_t *pcm = (int16_t *)(ring + fill * HALF);
+      int r = !done && uv21_tts_frame(ram, pcm);
+      if (pwm_half() == fill) late++;
+      for (int i = 0; i < HALF; i++) {
+        int32_t y = r ? loud(pcm[i], &loud_env) : 0;
+        ring[fill * HALF + i] = (uint16_t)((int32_t)(TOP / 2) + ((y * (int32_t)(TOP / 2)) >> 15));
+      }
+      played += r;
+      if (!r) done = 1, quiet++;
+      fill ^= 1;
+    }
+    uint32_t now = api->ms();
+    if (now - t_hook >= 20u) {
+      t_hook = now;
+      if (hook(2, (uint32_t)played, (uint32_t)frames, 0, (uint32_t)late)) break;
+    }
+  }
+  pwm_stop(cfgr0, muxh0);
+  api->fd_write(REG_AF_OUT, af0);
+  say2(api, "tt end played=", played, " late=", late);
+  char *p = um_hex(um_put(t, "tt pcm="), uv21_tts_hash(ram), 8);
+  um_int(um_put(p, " n="), played * HALF);
+  api->say(t);
+  return played;
+}
+

@@ -5,6 +5,8 @@ import importlib.util
 import os
 import sys
 
+import pytest
+
 TOOLS = os.path.join(os.path.dirname(__file__), "..", "tools")
 sys.path.insert(0, TOOLS)
 sys.path.insert(0, os.path.dirname(__file__))
@@ -210,6 +212,41 @@ def test_the_ports_sotto_receiver_step(work):
     for bad in (["440850000"], ["4408e5", "60"], ["900000000", "60"], ["440850000", "601"],
                 ["440850000", "60", "--log"]):
         assert tb.problems(tb.job("m", {"do": "uv21.sotto", "args": bad})), bad
+
+
+def test_the_ports_tts_step(work):
+    """uv21.tts: Sotto-Micro in the image says HZ (`um t`), speaker only; not in the background;
+    holds the UV-21's cable. The tool reads the "tt" lines and fails without the voice's part A."""
+    step = {"do": "uv21.tts", "args": ["440850000"]}
+    assert tb.problems(tb.job("m", step)) == ""
+    argv, _, bg = br.command(tb.job("m"), step, str(work / "rd"))
+    assert not bg and argv[1:5] == ["-m", "modem.uv21mod", "tts", "/dev/uv21cable"]
+    assert argv[5:7] == ["--hz", "440850000"] and br.uses_cable(step)
+    for bad in ([], ["4408e5"], ["1000000000"], ["440850000", "60"]):
+        assert tb.problems(tb.job("m", {"do": "uv21.tts", "args": bad})), bad
+    assert tb.problems(tb.job("m", dict(step, background=True)))
+
+    from modem import uv21mod
+
+    class Port:
+        def __init__(self, text):
+            self.rx, self.tx = text.encode(), b""
+            self.in_waiting = len(self.rx)
+
+        def write(self, b):
+            self.tx += b
+
+        def read(self, n):
+            b, self.rx = self.rx[:n], self.rx[n:]
+            self.in_waiting = len(self.rx)
+            return b
+    p = Port("um ok t\ntt begin hz=1a46d650 n=0031\ntt start frames=155 ids=49\n"
+             "tt end played=155 late=0\ntt pcm=5f03e8ad n=24800\ntt ret r=0000009b stk=0430\n")
+    out = uv21mod.tts(p, 440_850_000, log=lambda t: None, timeout=2)
+    assert p.tx == b"um t 1a46d650\n" and out[-1].startswith("tt ret") and len(out) == 5
+    with pytest.raises(uv21mod.Failed, match="ttsspi"):
+        uv21mod.tts(Port("um ok t\ntt begin hz=1a46d650 n=0031\ntt start frames=-5 ids=49\n"),
+                    440_850_000, log=lambda t: None, timeout=2)
 
 
 def test_inbox_takes_a_uv21_module_from_a_branch():
