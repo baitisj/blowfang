@@ -9,8 +9,14 @@
   "who": "mictones",
   "since": "2026-12-25T19:48:49Z"
  },
- "waiting": [],
- "last_poll": "2026-12-25T19:48:42Z",
+ "waiting": [
+  {
+   "id": "k6-usbtrx-voice-jeff-b",
+   "who": "usbvfo",
+   "not_before": null
+  }
+ ],
+ "last_poll": "2026-12-25T19:52:55Z",
  "error": null,
  "update": null,
  "battery": {
@@ -69,5 +75,5 @@
   "since": null
  },
  "k6_resident": null,
- "updated": "2026-12-25T19:49:30Z"
+ "updated": "2026-12-25T19:52:56Z"
 }
