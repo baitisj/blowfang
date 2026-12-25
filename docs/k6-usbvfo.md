@@ -2,8 +2,11 @@
 
 A simple, traditional VFO for upper sideband, as a RAM module (`c/k6/mod/usbvfo.c`, menu name
 USB VFO). Asked for on 2026-12-25: "a K6 USB TRX module ... a simple traditional VFO which comes
-up at 144.2 by default". This first part receives. Transmit needs a new K6 base (see
-[Transmit](#transmit)).
+up at 144.2 by default". USB VFO receives; USB TRX (`usbtrx.c`) is the same VFO with the transmit
+half, on API level 21 (see [Transmit](#transmit)).
+
+USB VFO is in the release library at slot 23, so MENU starts it with no cable. It took WSPR IQ's
+slot (2026-12-25), and `wspriq.c` still runs over the cable.
 
 ## What it does
 
@@ -43,7 +46,7 @@ S7 -105dBm  ######        S-meter (S9 = -93 dBm, 6 dB an S-unit) and its bar
 | A/B | mode: USB, CW (listens 700 Hz under the dial: a carrier on the dial is a 700 Hz note), AM, FM |
 | * | receiver gain: AGC, then fixed 0, -7, -12, -17, -22, -27, -33, -45 dB, then AGC |
 | MENU | says the dial, mode and level on the serial port |
-| PTT | "TX: NEEDS NEW BASE" (PA10 low for 50 ms) |
+| PTT | "RECEIVE ONLY" (PA10 low for 50 ms). The transmitting build is USB TRX (`usbtrx.c`) |
 | EXIT | leave |
 
 Everything it changes (REG_47, 3D, 73, 43, 13, 7E, the squelch words, the speaker amp) is put

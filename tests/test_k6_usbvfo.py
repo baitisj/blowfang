@@ -143,8 +143,8 @@ def test_ptt_says_it_needs_a_new_base():
     need_clang()
     keys = taps(["X"], t0=1_500_000)
     ret, said, regs, writes, lcd, tunes = go(keys, ptt=[(400_000, 900_000)])
-    assert "usbvfo ptt: no tx on this base" in said
-    assert any(f["text"][5] == "TX: NEEDS NEW BASE" for f in lcd["frames"])
+    assert "usbvfo ptt: receive only (USB TRX transmits)" in said
+    assert any(f["text"][5] == "RECEIVE ONLY" for f in lcd["frames"])
 
 
 def test_short_cable_bytes_are_not_ptt():

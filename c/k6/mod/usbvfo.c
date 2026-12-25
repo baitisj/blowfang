@@ -34,7 +34,7 @@
      MENU            (not typing) say the dial, the mode and the level on the serial port
      PTT             (PA10 low for 50 ms; the cable's own bytes are shorter) usbtrx: an over in
                      USB at the dial until PTT is let go, AG7EW in CW at its end; usbvfo: line 5
-                     says "TX: NEEDS NEW BASE"
+                     says "RECEIVE ONLY"
      EXIT            leave (after the key's release, so the pager doesn't see it)
    The keypad's auto-lock (SETTINGS AUTO LOCK, level 18) works here as everywhere: line 5 then
    says LOCKED: HOLD * 3S (level 19's key_locked), and holding * for 3 s unlocks it.
@@ -447,8 +447,8 @@ static void ptt(uv_t *s, uint32_t now) {
     transmit(s, 0);
     s->t_ptt = s->api->ms();
 #else
-    note(s, "TX: NEEDS NEW BASE");
-    s->api->say("usbvfo ptt: no tx on this base");
+    note(s, "RECEIVE ONLY");
+    s->api->say("usbvfo ptt: receive only (USB TRX transmits)");
 #endif
   }
 }
