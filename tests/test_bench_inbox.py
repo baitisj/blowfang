@@ -744,7 +744,8 @@ def test_k6_install_rules():
     for step, why in (({"bundle": "job:b"}, "job:NAME.zip"),
                       ({"ci_artifact": "77"}, "artifact's id"),
                       ({"commit": c[:7]}, "40 hex"),
-                      ({"manifest_sha256": "0" * 64}, "reads it from the unpacked")):
+                      ({"manifest_sha256": "0" * 64}, "reads it from the unpacked"),
+                      ({"fetch": 1}, "fetch: true")):
         assert why in " ".join(bi.remote_rules(K6J("a", c, **step), "a")), step
     other = J("a", {"do": "pluto", "args": ["send", "job:x.wav"], "ci_artifact": 77})
     assert "only for k6.install" in " ".join(bi.remote_rules(other, "a"))
@@ -766,6 +767,49 @@ def test_k6_install_from_ci_artifact(env, monkeypatch):
     assert os.path.isfile(os.path.join(st["bundle"], "manifest.json")) and "ci_artifact" not in st
     assert st["manifest_sha256"] == br.sha256(os.path.join(st["bundle"], "manifest.json"))
     assert q["inbox"]["ci"][0]["artifact"] == 77 and q["inbox"]["ci"][0]["run"] == 9
+
+
+def test_k6_install_fetched_on_hamlet(env, monkeypatch):
+    """"fetch": true: no zip in the job; the runner downloads it (gh on hamlet), then the same checks"""
+    main = git("rev-parse", "main", cwd=env["origin"])
+    data = ci_zip(env["tmp"], main)
+    fake_github(monkeypatch, main, bi.sha256_bytes(data))
+    got = []
+
+    def gz(path, dst):
+        got.append(path)
+        with open(dst, "wb") as f:
+            f.write(data)
+    monkeypatch.setattr(bi, "github_zip", gz)
+    assert submit(env, monkeypatch, K6J("f5", main, fetch=True)) == 0
+    bi.Inbox().tick(idle=False)
+    assert result(env, "f5")["status"] == "queued", result(env, "f5")
+    assert got == ["/repos/baitisj/blowfang/actions/artifacts/77/zip"]
+    st = br.waiting()[0]["steps"][1]
+    assert os.path.isfile(os.path.join(st["bundle"], "manifest.json")) and "fetch" not in st
+
+
+def test_k6_install_fetched_zip_still_checked(env, monkeypatch):
+    main = git("rev-parse", "main", cwd=env["origin"])
+    data = ci_zip(env["tmp"], main)
+    fake_github(monkeypatch, main, "0" * 64)                 # GitHub's digest is another zip's
+
+    def gz(path, dst):
+        with open(dst, "wb") as f:
+            f.write(data)
+    monkeypatch.setattr(bi, "github_zip", gz)
+    assert submit(env, monkeypatch, K6J("f6", main, fetch=True)) == 0
+    bi.Inbox().tick(idle=False)
+    r = result(env, "f6")
+    assert r["status"] == "refused" and "not the artifact's digest" in r["reason"], r
+
+    def fails(path, dst):
+        raise OSError("gh: not signed in")
+    monkeypatch.setattr(bi, "github_zip", fails)
+    assert submit(env, monkeypatch, K6J("f7", main, fetch=True)) == 0
+    bi.Inbox().tick(idle=False)
+    r = result(env, "f7")
+    assert r["status"] == "refused" and "can't download it here" in r["reason"], r
 
 
 @pytest.mark.parametrize("over,why", (

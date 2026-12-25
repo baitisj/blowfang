@@ -470,6 +470,10 @@ who can push are not the people with a hamlet shell:
   The zip: `gh api repos/baitisj/blowfang/actions/runs/RUN/artifacts --jq '.artifacts[] | [.id,
   .name] | @tsv'` for the id, then `gh api repos/baitisj/blowfang/actions/artifacts/ID/zip >
   blowfang-k6-396c2b6.zip` beside `job.json`.
+  Or add `"fetch": true` to the step and leave the zip out: the runner downloads it on hamlet
+  with `gh api repos/baitisj/blowfang/actions/artifacts/ID/zip` (gh signed in there) and checks it
+  the same way. GitHub serves each artifact's zip from its own numbered storage host
+  (`productionresultssaN.blob.core.windows.net`), which a cloud session's network may refuse.
 - `submit` fills in a `job:` module's or image's `sha256` and lints the job before it pushes; the
   runner's checks still decide.
 
