@@ -242,13 +242,17 @@ static int uv_cw(const k6_api_t *api, uv_tx_t *t, uint32_t lead) {
    beside the held-FSK table that fd_write made (fskhold.c): gains 0, 8, 16, 32, 64, 96 at the top
    envelope code, 32 at the least, 16 and 24 alternating each sample, then each 8 samples, 32 with
    REG_36 at the radio's own low power word, then the ring left dry (the player writes nothing)
-   while fd_write sets REG_70 to 32 itself */
+   while fd_write sets REG_70 to 32 itself, 300 ms as it is and 300 ms after each of the
+   receiver's settings goes back to the pager's (uv_hold_step: REG_47, 3D, 73, the gains, the
+   squelch) */
 #define UV_HOLD_N 2400u
+#define UV_HOLD_STEPS 6u
+static void uv_hold_step(void *ctx, uint32_t k);   /* the receiver's registers back, one by one */
 #define UV_HOLD_SEGS 10u
 static const uint8_t UV_HOLD_G[UV_HOLD_SEGS] = {0, 8, 16, 32, 64, 96, 32, 16, 16, 32};
 static const uint8_t UV_HOLD_G2[UV_HOLD_SEGS] = {0, 8, 16, 32, 64, 96, 32, 24, 24, 32};
 static const uint8_t UV_HOLD_EVERY[UV_HOLD_SEGS] = {1, 1, 1, 1, 1, 1, 1, 1, 8, 1};
-static int uv_hold(const k6_api_t *api, uv_tx_t *t) {
+static int uv_hold(const k6_api_t *api, uv_tx_t *t, void *ctx) {
   uint8_t on = uv_cut(0xD6u, (uint8_t)t->low), least = uv_cut(0x40u, (uint8_t)t->low);
   uint32_t k, i;
   for (k = 0; k < UV_HOLD_SEGS; k++)
@@ -257,8 +261,11 @@ static int uv_hold(const k6_api_t *api, uv_tx_t *t) {
                   k == 9u ? t->apc | t->low : t->apc | (k == 6u ? least : on), 1))
         return -1;
   while (t->ring.tail != t->ring.head && !t->ring.bad) api->delay_us(1000);
-  api->fd_write(0x70, 0x80u | 32u);      /* the player open, its ring dry: fd_write's own 32 */
-  api->delay_us(300000u);
+  for (k = 0; k < UV_HOLD_STEPS; k++) {   /* the player open, its ring dry: fd_write's own 32 */
+    uv_hold_step(ctx, k);
+    api->fd_write(0x70, 0x80u | 32u);
+    api->delay_us(300000u);
+  }
   return t->ring.bad ? -1 : 0;
 }
 #endif
@@ -296,7 +303,7 @@ static const char *uv_tx(const k6_api_t *api, uint32_t dial, int (*held)(void *)
       if (test && uv_cw(api, t, 2u)) why = "TX: PLAYER STOPPED";
       if (test) t_end = api->ms() + test;  /* the test tone's time, after the ID */
 #ifdef UV_TX_HOLD
-      if (!why && uv_hold(api, t)) why = "TX: PLAYER STOPPED";
+      if (!why && uv_hold(api, t, ctx)) why = "TX: PLAYER STOPPED";
       t_end = api->ms();
 #endif
       /* the voice */

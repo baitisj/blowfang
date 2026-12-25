@@ -360,6 +360,9 @@ static void on_key(uv_t *s, int k) {
 typedef struct {
   const k6_api_t *api;
   uint32_t t_down;
+#ifdef UV_TX_HOLD
+  uv_t *s;
+#endif
 } uv_held_t;
 
 static int uv_held(void *ctx) {
@@ -372,6 +375,19 @@ static int uv_held(void *ctx) {
 
 /* an over at the dial (USB only), then the receiver as it was; test: a bench build's test tone
    for that many ms instead of the mic and PTT */
+#ifdef UV_TX_HOLD
+/* the hold probe's steps: the receiver's settings back to the pager's, one more each step */
+static void uv_hold_step(void *ctx, uint32_t k) {
+  uv_t *s = ((uv_held_t *)ctx)->s;
+  const k6_api_t *api = s->api;
+  if (k == 1u) api->fd_write(0x47, s->r47);
+  if (k == 2u && s->zif) api->fd_write(0x3D, s->r3d);
+  if (k == 3u) api->fd_write(0x73, s->r73);
+  if (k == 4u) bk_rx_gain(api, 0, 0, s->r13, s->r7e);
+  if (k == 5u) bk_rx_squelch(api, 0, 0, s->sq);
+}
+#endif
+
 static void transmit(uv_t *s, uint32_t test) {
   const k6_api_t *api = s->api;
   uv_held_t h;
@@ -383,6 +399,9 @@ static void transmit(uv_t *s, uint32_t test) {
   }
   h.api = api;
   h.t_down = api->ms();
+#ifdef UV_TX_HOLD
+  h.s = s;
+#endif
   ui_text(&s->u, 5, "TX");
   ui_now(&s->u);
   speaker(s, 0);
