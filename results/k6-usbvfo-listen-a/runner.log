@@ -1,0 +1,4 @@
+2026-12-25T07:53:54Z job k6-usbvfo-listen-a by usbvfo, checkout /home/baitisj/blowfang-work/worktrees/inbox-29ef8d42c4a6 at 29ef8d42c4a6563fbbea363974283a57d08ff1c9, module sources /home/baitisj/blowfang-work/worktrees/src-44635ca336bf at 44635ca336bf5da50e83d4d4eb4d6dea465a16b6
+2026-12-25T07:53:54Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-29ef8d42c4a6/tools/k6_install.py --port /dev/ttyUSB2 --key-file /home/baitisj/.config/sotto/k6-mod.key run /home/baitisj/blowfang-work/worktrees/src-44635ca336bf/c/k6/mod/keygo.c --log /home/baitisj/blowfang-work/runs/queue/k6-usbvfo-listen-a/k6mod.log --seconds 600
+2026-12-25T07:53:56Z step 1 (mod.run) rc=0
+2026-12-25T07:53:57Z ARMED 2026-12-25T07:53:57Z: KEYGO waits for its go (key any, DTMF 1)
