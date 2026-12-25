@@ -50,6 +50,10 @@
 #ifndef UV_TX_TEST_HZ2
 #define UV_TX_TEST_HZ2 0u
 #endif
+#ifndef UV_TX_TEST_RAMP
+#define UV_TX_TEST_RAMP 0        /* 1: the test tone steps down 6 dB every 2 s, 0 to -48 dB, and again
+                                    (output against input level: a loud voice that came out weaker) */
+#endif
 #ifndef UV_TX_TEST_MIC
 #define UV_TX_TEST_MIC 0         /* 1: the bench build's over takes the mic, not the test tone */
 #endif
@@ -136,6 +140,8 @@ typedef struct {
   uint16_t word;               /* REG_36 now */
   uint16_t cw, rest;           /* REG_36 for the CW's tone (the voice's loudest) and for quiet */
   uint16_t lv[64];             /* the mic's 4 ms blocks by mean |x|, 1.5 dB bins (0: under 1) */
+  uint16_t rb;                 /* UV_TX_TEST_RAMP: blocks at this step, and the step (6 dB each) */
+  uint8_t rk;
   ssbtx_ring_t ring;           /* last: its UV_TX_RING words follow */
 } uv_tx_t;
 
@@ -496,6 +502,8 @@ static const char *uv_tx(const k6_api_t *api, uint32_t dial, int (*held)(void *)
   }
   t->gain = uv_gain_at(0);
   for (i = 0; i < 64u; i++) t->lv[i] = 0;
+  t->rb = 0;
+  t->rk = 0;
   t->env = uv_cut(0x40u, (uint8_t)t->low);
   t->word = t->rest;                    /* the voice's quiet word */
   t->ph[0] = t->ph[1] = 0;
@@ -549,11 +557,16 @@ static const char *uv_tx(const k6_api_t *api, uint32_t dial, int (*held)(void *)
           }
           if (t->lv[b < 63u ? b : 63u] < 0xFFFFu) t->lv[b < 63u ? b : 63u]++;
         }
+        if (UV_TX_TEST_RAMP && ++t->rb >= 500u) {   /* 2 s of 4 ms blocks */
+          t->rb = 0;
+          t->rk = t->rk >= 8u ? 0u : (uint8_t)(t->rk + 1u);
+        }
         if (test && !UV_TX_TEST_MIC) {
           for (i = 0; i < UV_BLK; i++) {
             int32_t v = uv_sin(t->ph[0]);
             if (UV_TX_TEST_HZ2) v += uv_sin(t->ph[1]);
             else v *= 2;
+            if (UV_TX_TEST_RAMP) v >>= t->rk;
             t->blk[i] = (int16_t)(v > 32767 ? 32767 : v);
             t->ph[0] += UV_PH(UV_TX_TEST_HZ);
             t->ph[1] += UV_PH(UV_TX_TEST_HZ2);
