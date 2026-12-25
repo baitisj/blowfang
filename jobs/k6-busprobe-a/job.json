@@ -1,0 +1,17 @@
+{
+ "id": "k6-busprobe-a",
+ "who": "usbvfo",
+ "freq_mhz": "bench",
+ "minutes": 6,
+ "sources_commit": "abdb666b1f0cda897cde6b8ae81b3777cf6037e0",
+ "steps": [
+  {
+   "do": "mod.run",
+   "radio": "k6",
+   "args": [
+    "busprobe"
+   ],
+   "seconds": 90
+  }
+ ]
+}
