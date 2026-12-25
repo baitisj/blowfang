@@ -95,6 +95,9 @@ K6_MODULE_NAME(K6_NAME);
 #ifndef UV_ARM_AFTER_MS
 #define UV_ARM_AFTER_MS 0u
 #endif
+#ifndef UV_ARM_DTMF                      /* a hands-free rehearsal: DTMF "1" on the dial is a go too */
+#define UV_ARM_DTMF (-1)
+#endif
 #include "arm_k6.h"
 #endif
 
@@ -488,8 +491,9 @@ int k6_main(const k6_api_t *api) {
     arm_cfg_t ac;
     ac.name = "USB VOICE";
     ac.wait_s = UV_ARM;
-    ac.hz = 0;
-    ac.dtmf = -1;                       /* (a false DTMF "1" once started a listening check) */
+    ac.hz = UV_ARM_DTMF >= 0 ? UV_HOME_HZ : 0u;
+    ac.dtmf = UV_ARM_DTMF;              /* none for Jeff's take: a false DTMF "1" once started a
+                                           listening check */
     ac.clear_dbm = 0;
     ac.cue = 0;
     ac.cable_out = 0;
