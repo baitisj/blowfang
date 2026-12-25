@@ -189,6 +189,13 @@ Round-1 (10, int8): `wer_pk` 0.170 → 0.106, `wer_wh` 0.125 → 0.215 (Round-1 
 ±1 word moves `wer_wh` by ~0.01–0.02). `wer_pk` now passes; `wer_wh` misses by 0.010, and the FP32
 checkpoint would pass (0.214), so the remaining gap is quantization.
 
+A QAT-only rerun (Step 7 item 1: `--resume runs/micro_vw/best_fp32.pt --epochs 0 --qat-epochs 80
+--qat-lr 2e-4`, 2 h 44 min, `runs/micro_vw_qat80/`) did **not** close it: int8 Round-2 0.125 /
+0.255 (Round-1 0.127 / 0.227), with the same best val loss as `micro_vw` (2.2771 vs. 2.2774).
+Two checkpoints of equal loss differing by ~0.02 WER (6–9 of 344 words) means Round-2 WER has
+roughly ±0.02 spread between equivalent models, about the size of the gate margins, so single
+runs near a gate are not decisive. `runs/micro_vw/micro.stts` stays the best Micro blob.
+
 Preflight note: `eval_model.py` imports `pesq`, which the plan's Step 0 does not install;
 `pip install -r tools/tts_requirements.txt` into the venv covers it.
 
