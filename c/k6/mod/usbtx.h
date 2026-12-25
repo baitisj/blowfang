@@ -13,10 +13,9 @@
      through the driver-gain ladder a write in 8, 1.75 ms ahead of the phase), and come out as
      pairs for the base's player (level 21's ssb(): TIM15's mic interrupt writes REG_70 then
      REG_36 every sample, each word checked against the radio's low power);
-   - REG_36's APC byte is the radio's own low power word's, read after tx_on (the calibration the
-     base applied), and every ladder code is cut to that word's fields, so no pair the player
-     checks can fail. The ladder's levels are still the Mini's (tools/data/pagain_map.json): the
-     K6's own want a REG_36 sweep on a level-21 base.
+   - The envelope is the K6's own (UV_ENV, measured on air): REG_36 words that move the APC target
+     (the high byte) and the driver code together, each cut to the radio's own low power word read
+     after tx_on (APC no higher, fields no higher), so no pair the player checks can fail.
    - At the end of each over AG7EW in CW, a UV_CW_HZ tone (gain held) keyed by the envelope:
      PACTL on at the top ladder code, off between.
 
@@ -104,32 +103,61 @@ static const uint16_t SL_HZ10[25] = {
     47002,
     50139,
 };
-/* the Mini's ladder (tools/data/pagain_map.json at bias 120) until the K6's is measured */
+/* The K6's own envelope (k6-ladder-b and k6-ladder-d, 2026-12-25, 440.850 at low power, the
+   Pluto's carrier level against the loudest): REG_36 words, loudest first. The driver codes alone
+   (the Mini's ladder) span only the top 5 dB here, because the APC loop holds the carrier level
+   above about 0xC3. The APC target (the high byte) moves it from 0 dB at the low word's own down
+   to about -10 dB at 70 and gone under 60, and together the two reach about -25 dB.
+   docs/k6-usbvfo.md has the measurements. Each word is cut to the radio's low word (uv_word). */
+#define UV_ENV_N 20u
+static const uint16_t UV_ENV[UV_ENV_N] = {
+    0xAAD6,   /*    0.0 dB */
+    0x96D6,   /*   -0.6 dB */
+    0x8CD6,   /*   -1.1 dB */
+    0x82D6,   /*   -1.7 dB */
+    0x78D6,   /*   -2.6 dB */
+    0x6ED6,   /*   -3.6 dB */
+    0xAAC3,   /*   -4.8 dB */
+    0x5AD6,   /*   -6.0 dB */
+    0x50D6,   /*   -7.3 dB */
+    0x46D6,   /*   -9.4 dB */
+    0xAAC2,   /*  -10.3 dB */
+    0x64C2,   /*  -12.0 dB */
+    0xAAC1,   /*  -12.9 dB */
+    0xAAC0,   /*  -13.7 dB */
+    0x50C3,   /*  -14.3 dB */
+    0x50C2,   /*  -19.5 dB */
+    0x46C3,   /*  -21.0 dB */
+    0x50C1,   /*  -22.8 dB */
+    0x50C0,   /*  -23.7 dB */
+    0x46C2,   /*  -24.8 dB */
+};
+/* in ssblive_core's form: the code is an index into UV_ENV, and under is the level (Q15 of the
+   peak) under which the next one is nearer, halfway between in dB */
 static const struct {
   uint8_t code;
   uint16_t under;
-} SL_LADDER[21] = {
-    {0xD6, 32768},
-    {0xD5, 32393},
-    {0xD7, 31838},
-    {0xD4, 30581},
-    {0xCF, 29543},
-    {0xCE, 28213},
-    {0xD3, 26943},
-    {0xCD, 26029},
-    {0xD2, 24291},
-    {0xD1, 22932},
-    {0xD0, 21650},
-    {0xC7, 20675},
-    {0xCC, 17597},
-    {0xCB, 13272},
-    {0xCA, 10482},
-    {0xC6, 9289},
-    {0xC9, 8619},
-    {0xC8, 5861},
-    {0xC5, 2773},
-    {0xC4, 1030},
-    {0xC3, 0},
+} SL_LADDER[UV_ENV_N] = {
+    {0, 31656},
+    {1, 29713},
+    {2, 27890},
+    {3, 25583},
+    {4, 22932},
+    {5, 20205},
+    {6, 17597},
+    {7, 15239},
+    {8, 12530},
+    {9, 10543},
+    {10, 9077},
+    {11, 7815},
+    {12, 7087},
+    {13, 6538},
+    {14, 4682},
+    {15, 3184},
+    {16, 2633},
+    {17, 2254},
+    {18, 2009},
+    {19, 0},
 };
 #define SL_FFT(x) sl_fft_sw(x)
 #define SL_YIELD() \
@@ -149,6 +177,7 @@ typedef struct {
   uint16_t apc, low;           /* REG_36's APC byte (<< 8) and the low word's low byte */
   uint32_t ph[2];              /* the test signal's two phases (2^32 a turn) */
   uint8_t gain, env;
+  uint16_t word;               /* the envelope's REG_36 word now (uv_block) */
   ssbtx_ring_t ring;           /* last: its UV_TX_RING words follow */
 } uv_tx_t;
 
@@ -158,6 +187,13 @@ static uint8_t uv_cut(uint8_t c, uint8_t low) {
   if (d > (low & 0x38u)) d = low & 0x38u;
   if (g > (low & 7u)) g = low & 7u;
   return (uint8_t)((c & 0x80u) | (c & low & 0x40u) | d | g);
+}
+
+/* a UV_ENV word cut to the radio's own low word: APC no higher, fields per uv_cut */
+static uint16_t uv_word(const uv_tx_t *t, uint16_t w) {
+  uint32_t a = w & 0xFF00u;
+  if (a > t->apc) a = t->apc;
+  return (uint16_t)(a | uv_cut((uint8_t)w, (uint8_t)t->low));
 }
 
 /* sin(2 pi p / 2^32) x 2^14 from SL_SIN (Q15, a quarter turn in 32 steps) */
@@ -187,9 +223,9 @@ static int uv_block(const k6_api_t *api, uv_tx_t *t) {
   uint32_t i;
   sl_block(&t->sl, t->blk, t->out);
   for (i = 0; i < SL_HOP; i++) {
-    if (!(i & 7u)) t->env = uv_cut(t->out[i], (uint8_t)t->low);
+    if (!(i & 7u)) t->word = uv_word(t, UV_ENV[t->out[i] < UV_ENV_N ? t->out[i] : UV_ENV_N - 1u]);
     else t->gain = t->out[i];
-    if (uv_push(api, t, 0x80u | t->gain, t->apc | t->env, 1)) return -1;
+    if (uv_push(api, t, 0x80u | t->gain, t->word, 1)) return -1;
   }
   return 0;
 }
@@ -284,7 +320,7 @@ static int uv_hold(const k6_api_t *api, uv_tx_t *t, void *ctx) {
    held at gain 32 while REG_36's low byte steps through every code the low power word allows,
    0xC0 to 0xD7 (bit 6 and PACTL on, driver gain 0-2, PA gain 0-7), UV_HOLD_N samples (300 ms)
    each, between two with PACTL off (0x40), for the Pluto to measure the K6's own envelope ladder
-   (the levels in SL_LADDER are still the Mini's) */
+   (k6-ladder-a; UV_ENV now has the K6's own levels) */
 #ifndef UV_HOLD_N
 #define UV_HOLD_N 2400u
 #endif
@@ -354,6 +390,7 @@ static const char *uv_tx(const k6_api_t *api, uint32_t dial, int (*held)(void *)
   sl_init(&t->sl, 0, UV_TX_DRIVE);
   t->gain = uv_gain_at(t, 0);
   t->env = uv_cut(0x40u, (uint8_t)t->low);
+  t->word = (uint16_t)(t->apc | t->env);
   t->ph[0] = t->ph[1] = 0;
   api->fd_write(0x36, (uint16_t)(t->apc | t->env));   /* the PA at its least for the preamble */
   /* the modem first, then the mic: the mic open (its converter on) when the modem started

@@ -86,7 +86,9 @@ def test_every_pair_passes_the_gate(trx):
     pairs = tx["ssb"]
     assert len(pairs) > 8000 * 5                      # 1.5 s of tone and two IDs of 2.2-2.5 s
     assert all(r70 & 0xFF80 == 0x0080 and r70 & 0x7F <= 96 for _, r70, _ in pairs)
-    assert all(mic_pa_ok(r36, LOW) and r36 >> 8 == 0xAA for _, _, r36 in pairs)
+    assert all(mic_pa_ok(r36, LOW) and r36 >> 8 <= 0xAA for _, _, r36 in pairs)
+    # the K6's own envelope: the APC target moves too, down to 70 (k6-ladder-b/-d)
+    assert {r36 >> 8 for _, _, r36 in pairs} >= {0xAA, 70}, sorted({hex(r36) for _, _, r36 in pairs})
     t = [u for u, _, _ in pairs]
     assert all(b - a == 125 for a, b in zip(t, t[1:]))   # no tick lost: the ring never ran dry
 
