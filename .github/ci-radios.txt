@@ -62,6 +62,9 @@ modem/
 !modem/dmrvoice.py
 !modem/uv21mod.py
 tools/k6_*
+# the K6's fitted PA models, which tools/k6_usbtx_tables.py reads (tests/test_k6_usbtrx.py checks the
+# tables against them)
+tools/k6_pa_models/
 tools/k6-*
 tools/k6_cc/
 tools/gen_ft8_tables.py
@@ -142,9 +145,6 @@ c/common/mic_host.c
 # library links (with c/k6/ssbtx_k6.c), and its PC test (in tests/test_mic.py)
 c/common/ssbtx.*
 tests/test_mic.py
-# the Mini's live SSB core, which the K6's USB transceiver includes with its own tables
-# (c/k6/mod/usbtx.h)
-radios/uv5rmini/mod/ssblive_core.h
 
 [uv380]
 .github/workflows/uv380.yml

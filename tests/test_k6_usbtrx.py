@@ -1,12 +1,14 @@
 """The USB VFO's transmit half (c/k6/mod/usbtrx.c = usbvfo.c with usbtx.h; docs/k6-usbvfo.md) on
 an emulated Cortex-M0 at API level 21 (tests/test_k6_i2s.py's model of tx_hz, the mic and the
 SSB player): a bench build (-D UV_TX_TEST) keys by itself with its 1 kHz test tone. Checked:
-it keys 600 Hz under the dial, every pair the player plays passes the gate at the radio's low
+it keys 1200 Hz under the dial, every pair the player plays passes the gate at the radio's low
 power, AG7EW goes out in CW first and last (keyed by the envelope), everything is put back, and the
 pairs, turned back into a carrier with our K6's measured gain table, put the tone where an
 upper-sideband receiver at the dial hears it (1000 Hz), the lower sideband's image well down.
+The voice path is Tyler F. Carr's live SSB DSP (c/k6/mod/ssb_live_dsp.h) on c/k6/mod/usbtx_tables.h.
 SPDX-License-Identifier: MIT"""
 import os
+import re
 import sys
 
 import pytest
@@ -21,6 +23,18 @@ from test_k6_usbvfo import AURA, BW_NARROWER, gpioa  # noqa: E402
 
 SRC = os.path.join(ROOT, "c", "k6", "mod", "usbtrx.c")
 LOW = 0xAAD7
+DIAL = 1200                     # usbtx.h UV_TX_DIAL_HZ: the carrier this far under the dial
+# 2 m (144.200, the tests' dial): our PA model, one driver code, the APC up to the low word's own,
+# quiet at SL_REST_APC 60, the CW at the voice's peaks (SL_HEAD 230 / 256 of 170)
+APC_MAX = 0xAA
+# 2 m's rest APC comes from our PA model (tools/k6_pa_models/2m.json, through the table tool)
+with open(os.path.join(ROOT, "c/k6/mod/usbtx_tables.h")) as _f:
+    REST = int(re.search(r"define SL_REST_APC \(s->vhf \? (\d+) :", _f.read()).group(1)) << 8 | 0xD7
+CW_ON = (170 * 230 >> 8) << 8 | 0xD7
+# 70 cm: Tyler's Orange tables, the APC no higher than 60 (our K6's loop swings at 70-100)
+APC_MAX_70 = 60
+REST_70 = 55 << 8 | 200
+CW_ON_70 = 60 << 8 | 0xD7
 # usbtx.h SL_HZ10: gain 0, 4 ... 96 -> Hz x 10 over the plain carrier (our K6, k6-fskhold-b)
 HZ10 = [6280, 7064, 7847, 8638, 9429, 10196, 10963, 11747, 12530, 14092, 15654, 17227, 18800,
         20363, 21925, 23499, 25072, 28196, 31319, 34456, 37593, 40729, 43865, 47002, 50139]
@@ -68,12 +82,12 @@ def test_keyed_with_the_pagers_own_filter_word(trx):
     assert after and after[0] == BW_NARROWER
 
 
-def test_keys_600_hz_under_the_dial_and_ends_clean(trx):
+def test_keys_1200_hz_under_the_dial_and_ends_clean(trx):
     ret, said, regs, writes, tx = trx
     assert ret == 0, said
     assert "usbvfo tx 144.20000 test" in said and "usbvfo tx end" in said, said
     assert said[-1] == "end"
-    assert tx["hz"] == [144_200_000 - 600]
+    assert tx["hz"] == [144_200_000 - DIAL]
     assert [n for n, _, _ in tx["log"]][-1] == "tx_off"
     for reg in TX_REGS:
         assert regs[reg] == 0x1000 + reg, hex(reg)
@@ -87,20 +101,23 @@ def test_every_pair_passes_the_gate(trx):
     assert len(pairs) > 8000 * 5                      # 1.5 s of tone and two IDs of 2.2-2.5 s
     assert all(r70 & 0xFF80 == 0x0080 and r70 & 0x7F <= 96 for _, r70, _ in pairs)
     assert all(mic_pa_ok(r36, LOW) and r36 >> 8 <= 0xAA for _, _, r36 in pairs)
-    # the K6's own envelope: the APC target moves too, down to 70 (k6-ladder-b/-d)
-    assert {r36 >> 8 for _, _, r36 in pairs} >= {0xAA, 70}, sorted({hex(r36) for _, _, r36 in pairs})
+    # the voice's words: the APC target no higher than where the 0x4819's loop is steady
+    voice = pairs[56 * 320:-(62 * 320)]
+    assert all(r36 >> 8 <= APC_MAX for _, _, r36 in voice), sorted({hex(r36) for _, _, r36 in voice})
+    assert REST in {r36 for _, _, r36 in voice}                # before the tone, from sl_init
+    assert {r36 & 0xFF for _, _, r36 in voice} == {0xD7}       # 2 m: one driver code
     t = [u for u, _, _ in pairs]
     assert all(b - a == 125 for a, b in zip(t, t[1:]))   # no tick lost: the ring never ran dry
 
 
-def cw_text(pairs):
+def cw_text(pairs, on=CW_ON):
     """the envelope's units (320 samples, one gain) as Morse text"""
     env = [r36 for _, _, r36 in pairs]
     n = len(env) // 320
     units = [env[i * 320] for i in range(n)]
     assert all(env[i * 320:(i + 1) * 320] == [units[i]] * 320 for i in range(n))
     assert len({r70 for _, r70, _ in pairs}) == 1
-    bits = "".join("1" if u == 0xAAD6 else "0" for u in units)
+    bits = "".join("1" if u == on else "0" for u in units)
     letters = [w.replace("111", "-").replace("1", ".") for w in bits.strip("0").split("000")]
     return "".join(INV[w.replace("0", "")] for w in letters)
 
@@ -116,7 +133,7 @@ def test_the_tone_comes_out_upper_sideband(trx):
     ret, said, regs, writes, tx = trx
     pairs = tx["ssb"][56 * 320:-(62 * 320)]
     pairs = pairs[len(pairs) // 3:]                   # past the start, before the CW
-    f = np.array([gain_hz(r70 & 0x7F) - 600 for _, r70, _ in pairs])     # Hz over the dial
+    f = np.array([gain_hz(r70 & 0x7F) - DIAL for _, r70, _ in pairs])     # Hz over the dial
     x = np.exp(2j * np.pi * np.cumsum(f) / 8000)      # one tone: the envelope holds
     n = 1 << int(np.log2(len(x)))
     spec = np.abs(np.fft.fft(x[:n] * np.hanning(n))) ** 2
@@ -128,7 +145,9 @@ def test_the_tone_comes_out_upper_sideband(trx):
     usb = band(300, 2700)
     assert band(970, 1030) > 0.95 * usb
     assert 10 * np.log10(band(970, 1030) / band(-1030, -970)) > 40
-    assert len({r36 for _, _, r36 in pairs}) == 1   # a steady tone: a steady envelope
+    # a steady tone, a steady envelope: one driver code, the APC target dithering by one step
+    words = {r36 for _, _, r36 in pairs}
+    assert len({w & 0xFF for w in words}) == 1 and max(words) - min(words) <= 0x100, sorted(map(hex, words))
 
 
 def test_the_hold_probe_plays_each_held_pair_in_turn():
@@ -157,7 +176,7 @@ def test_a_tone_between_fft_bins_has_no_block_rate_sidebands():
     ret, said, regs, writes, tx = go(test_ms=3000, run_ms=9000, extra=[("UV_TX_TEST_HZ", 400)])
     pairs = tx["ssb"][56 * 320:-(62 * 320)]
     pairs = pairs[len(pairs) // 4:]
-    f = np.array([gain_hz(r70 & 0x7F) - 600 for _, r70, _ in pairs])
+    f = np.array([gain_hz(r70 & 0x7F) - DIAL for _, r70, _ in pairs])
     x = np.exp(2j * np.pi * np.cumsum(f) / 8000)
     n = 1 << int(np.log2(len(x)))
     spec = 10 * np.log10(np.abs(np.fft.fft(x[:n] * np.hanning(n))) ** 2)
@@ -223,3 +242,114 @@ def test_the_2d_ladder_probe_steps_apc_and_driver_codes():
     assert len(held) == 38 and held[0] == held[-1] == 0x0040, [hex(h) for h in held]
     assert held[1] == 0x3CC0 and held[36] == 0xAAD6
     assert all(mic_pa_ok(h, LOW) for h in held)
+
+
+def test_the_tables_are_what_the_tool_writes():
+    # c/k6/mod/usbtx_tables.h: Tyler's 0x4819 tables with our held-FSK steps (tools/k6_usbtx_tables.py)
+    sys.path.insert(0, os.path.join(ROOT, "tools"))
+    import k6_usbtx_tables as kt
+    with open(os.path.join(ROOT, "c", "k6", "mod", "usbtx_tables.h")) as f:
+        assert f.read() == kt.header()
+    # the steps follow this file's table of our K6 to a Hz
+    adv = kt.adv()
+    for g in range(97):
+        assert abs(adv[g] * 2 * 4000 / 65536 - (gain_hz(g) - DIAL)) < 1.0, g
+
+
+def test_the_steadiness_probe_holds_each_word_then_writes_them_itself():
+    need_clang()
+    ret, said, regs, writes, tx = go(run_ms=16000, extra=[("UV_TX_LADDER", 4)])
+    assert ret == 0, (ret, said)
+    runs = []
+    for _, r70, r36 in tx["ssb"]:
+        if not runs or runs[-1][0] != (r70, r36):
+            runs.append([(r70, r36), 0])
+        runs[-1][1] += 1
+    held = [k for k, n in runs if n >= 3200]
+    assert held[:6] == [(0x80 | 32, 0xAAD6), (0x80 | 32, 0x58D7), (0x80 | 32, 0x41D6), (0x80 | 32, 0x37C8),
+                         (0x80, 0xAAD6), (0x80 | 96, 0xAAD6)], [(hex(a), hex(b)) for a, b in held]
+    on = [us for n, _, us in tx["log"] if n == "tx_on"][0]
+    own = [v for r, v, us in tx["w"] if r == 0x36 and us > on]
+    assert [0xAAD6, 0x58D7, 0x41D6] == [v for v in own if v in (0xAAD6, 0x58D7, 0x41D6)][-3:]
+
+
+def test_the_armed_voice_build_waits_for_a_key_then_runs():
+    need_clang()
+    code = build(SRC, [("UV_ARM", 600), ("UV_ARM_AFTER_MS", 1000), ("UV_TX_TEST", 6000), ("UV_RUN_MS", 13000)])
+    r = {**START, **AURA, 0x36: LOW, **{reg: 0x1000 + reg for reg in TX_REGS}}
+    tx = {}
+    ret, said, regs, writes = run(r, code=code, level=21, lcd={}, keypad=[], tx=tx, spare=12704, scratch_at=0x10000,
+                                  count=600_000_000, mmio=[gpioa()], paint=True, keys=[(4_000_000, 4_200_000)],
+                                  settings={}, core={"mv": 7900, "mic_fn": lambda k: 0})
+    assert ret == 0, (ret, said)
+    ready = [i for i, line in enumerate(said) if line.startswith("ARM ready name=USB_VOICE")]
+    go = [i for i, line in enumerate(said) if line.startswith("ARM go via=key")]
+    keyed = [i for i, line in enumerate(said) if line.startswith("usbvfo tx ")]
+    assert ready and go and keyed and ready[0] < go[0] < keyed[0], said[:12]
+    assert "dtmf=-1" in said[ready[0]]
+
+
+def test_the_frequency_probe_plays_its_squares_and_pulses():
+    need_clang()
+    ret, said, regs, writes, tx = go(run_ms=16000, extra=[("UV_TX_LADDER", 6)])
+    assert ret == 0, (ret, said)
+    g = [r70 & 0x7F for _, r70, r36 in tx["ssb"] if r36 == 0x58D7]
+    assert all(r70 & 0xFF80 == 0x0080 for _, r70, _ in tx["ssb"])
+    hold = 2400
+    assert g[:3 * hold] == [32] * hold + [0] * hold + [96] * hold
+    sq = g[3 * hold:4 * hold]
+    assert sq[:4] == [0, 96, 0, 96] and sum(sq) == 96 * hold // 2           # h = 1
+    sq = g[5 * hold:6 * hold]
+    assert sq[:9] == [0, 0, 0, 96, 96, 96, 0, 0, 0]                           # h = 3, a whole number of
+    pu = g[13 * hold:14 * hold]                                                # periods not needed
+    assert pu[:16] == [96] + [32] * 7 + [96] + [32] * 7
+    assert g[-hold:] == [32] * hold
+
+
+def pa_sequence(apcs, n=8000):
+    """the probe's REG_36 steps (usbtx.h UV_TX_LADDER=5, Tyler's ssb_pa_dyn.c): (APC, code index) a step"""
+    m, x, ha, hc, av, cc, out = 0xFFFFFFFF, 2463534242, 0, 0, 0, 0, []
+    for _ in range(n):
+        x ^= (x << 13) & m
+        x ^= x >> 17
+        x ^= (x << 5) & m
+        if not ha:
+            av, ha = apcs[x & 15], 8 + (x >> 4 & 31)
+        if not hc:
+            cc = x >> 12 & 15
+            cc = cc - 11 if cc > 10 else cc
+            hc = 1 + (x >> 16 & 7)
+        ha, hc = ha - 1, hc - 1
+        out.append((av, cc))
+    return out
+
+
+PA_APCS = [40, 48, 54, 58, 62, 66, 70, 76, 82, 90, 100, 112, 126, 140, 155, 170]
+PA_CODES = [215, 214, 213, 207, 212, 206, 205, 211, 204, 210, 209]
+
+
+def test_the_pa_probe_plays_tylers_sequence_between_two_marks():
+    need_clang()
+    ret, said, regs, writes, tx = go(run_ms=16000, extra=[("UV_TX_LADDER", 5)])
+    assert ret == 0, (ret, said)
+    w = [r36 for _, r70, r36 in tx["ssb"]][56 * 320:]
+    assert all(r70 == 0x80 | 32 for _, r70, _ in tx["ssb"][56 * 320:-(62 * 320)])
+    assert w[:2400] == [0x0040] * 2400 and w[2400:2560] == [0xAAD7] * 160 and w[2560:2800] == [0x0040] * 240
+    steps = w[2800:2800 + 32000:4]
+    want = [min(a, 0xAA) << 8 | PA_CODES[c] for a, c in pa_sequence(PA_APCS)]
+    assert steps == want
+    assert w[2800 + 32000:2800 + 32000 + 240] == [0x0040] * 240 and w[35040:35200] == [0xAAD7] * 160
+    assert all(mic_pa_ok(v, LOW) for v in w)
+
+
+def test_70_cm_keeps_the_apc_where_our_loop_is_steady():
+    need_clang()
+    ret, said, regs, writes, tx = go(extra=[("UV_HOME_HZ", 440_850_000)])
+    assert ret == 0, said
+    assert tx["hz"] == [440_850_000 - DIAL]
+    pairs = tx["ssb"]
+    assert cw_text(pairs[:56 * 320], CW_ON_70) == "AG7EW" and cw_text(pairs[-(62 * 320):], CW_ON_70) == "AG7EW"
+    voice = pairs[56 * 320:-(62 * 320)]
+    assert all(r36 >> 8 <= APC_MAX_70 and mic_pa_ok(r36, LOW) for _, _, r36 in voice), sorted({hex(r) for _, _, r in voice})
+    assert REST_70 in {r36 for _, _, r36 in voice}
+    assert len({r36 & 0xFF for _, _, r36 in voice}) > 1        # 70 cm: the driver codes too

@@ -154,34 +154,45 @@ to 31 and 40 above.
 ### The transmit half
 
 `c/k6/mod/usbtrx.c` is `usbvfo.c` built with `usbtx.h` at level 21 (menu name USB TRX, about
-7.2 KB). On PTT, in USB only:
+7.3 KB). On PTT, in USB only:
 
 1. The pager's receiver settings back and a wide `tune`: the core keys in the bandwidth of the
    last tune (its `enter_tx` writes REG_43 from it), and narrow halves the transmitter's deviation,
    so every held-FSK offset (see "On the air" below).
-2. `tx_hz(dial - 600)`: the plain carrier sits 600 Hz under the dial, so the voice goes out 300-2700
-   Hz over it, where the receive half hears it.
+2. `tx_hz(dial - 1200)`: the plain carrier sits 1200 Hz under the dial (Tyler's choice), so the
+   voice goes out 300-2800 Hz over it, where the receive half hears it, and the phase can still
+   be pushed back to 580 Hz under the dial when the voice needs it.
 3. `tx_on`, REG_36 at its least for the modem's preamble, the FSK modem started at 1200 baud and
    its bit clock then slowed to 5 baud, so its 512 bits of ones outlast the over, then the mic.
-4. 64 mic samples at a time through `radios/uv5rmini/mod/ssblive_core.h`'s `sl_block`, with this
-   K6's table above. The Mini's live SSB core does the FFT band-pass and Hilbert transform, tracks
-   the phase write by write through the table, and puts the envelope through the driver-gain
-   ladder once every 8 writes, 1.75 ms ahead of the phase. The 64 writes become 64 pairs for the
-   player. REG_36's APC byte is the radio's own low-power word's, read after `tx_on`, and each
-   ladder code is cut to that word's fields, so no pair can fail the player's check. The core is
-   built with `SL_SQRT_WIN`: a sine window before the FFT as well as after (see below).
-5. On release, AG7EW in CW (a 700 Hz tone keyed by the envelope), the ring drained, everything closed
-   and put back, and the receiver set up again.
+4. Two mic samples a 250 µs slot through Tyler F. Carr's live SSB DSP (`c/k6/mod/ssb_live_dsp.h`,
+   from flux_radio, MIT, unchanged) on his tables for the Orange K6, whose chip (FD6818, 0x4819)
+   and low-power word (0xAAD7) are ours too, with this K6's held-FSK steps and our mic's levels
+   (`c/k6/mod/usbtx_tables.h`, made by `tools/k6_usbtx_tables.py`). A complex band-pass makes the
+   voice's analytic signal. Its phase is tracked slot by slot through the gain table, with each
+   driver code's own phase shift taken off. Its level goes through a peak-riding gain control to
+   his PA-loop planner: the APC target (REG_36's high byte, at most 88, where the 0x4819's power
+   loop is steady) is smoothed with 2 ms of lookahead and the loop's lag undone, and the driver
+   code is the one the modelled gate bias needs. REG_36 goes out 8 slots (2 ms) after the phase it
+   belongs to, since REG_70 takes about 1.86 ms longer to reach the air. His DSP runs at 16 kHz,
+   so each 8 kHz sample goes in twice. Each slot becomes two player pairs: the slot's gain in both,
+   REG_36 changing in the second, half a slot after the gain (his module writes it 0.44 of a slot
+   after). Every REG_36 word is cut to the radio's own low-power word read after `tx_on`, so no
+   pair can fail the player's check.
+5. On release, AG7EW in CW (a 700 Hz tone keyed by the envelope at the voice's loudest word,
+   APC 88), the ring drained, everything closed and put back, and the receiver set up again.
 
-Two things are still borrowed from the Mini. The ladder's levels are the Mini's: the K6's own need
-a REG_36 sweep on a level-21 base. The envelope smoothing (about 250 Hz) is the Mini's too, which
-suits a PA loop as slow as the 0x4819's (about 4 ms in Tyler's model).
+Until 2026-12-25 the voice went through the Mini's live SSB core (`radios/uv5rmini/mod/ssblive_core.h`)
+with an envelope table of this K6's own REG_36 words (APC target and driver code together, about
+25 dB, k6-ladder-b and -d). Two tones a beat apart came out the same with that table and the
+Mini's: the 0x4819's power loop low-passes REG_36 (about 4 ms in Tyler's model), so an envelope
+has to be planned through a model of that loop, which is what Tyler's DSP does. His SSB works on
+the Orange on 70 cm with its built-in mic. He has no 2 m curve for the 0x4819.
 
 A bench build (`-D UV_TX_TEST=MS`) keys by itself MS ms after the start, sends AG7EW, then sends a
 test tone (`UV_TX_TEST_HZ`, 1000 Hz) for MS ms in place of the mic, then AG7EW again. It needs no
 hands or sound, and the cable can stay in.
 
-`tests/test_k6_usbtrx.py` runs that build in the emulator. It keys 600 Hz under 144.200, every
+`tests/test_k6_usbtrx.py` runs that build in the emulator. It keys 1200 Hz under 144.200, every
 pair passes the gate at low power with no tick lost, AG7EW goes out first and last, and everything
 is put back. The pairs, turned back into a carrier with the table, put the tone at 1000 Hz over the
 dial, with the image more than 40 dB down. That model has no envelope and no radio, so the bench
@@ -218,5 +229,68 @@ runs at low power with AG7EW first and last, the Pluto recording.
    7 s through the player was cut at 7 s (6.84 s on the Pluto), and the module said `TX: CUT
    (TIMEOUT)` and put everything back.
 
-Next: the K6's own REG_36 ladder (the levels are still the Mini's), a voice test, and the 223.440
-check.
+### Tyler's planner on the air (2026-12-25)
+
+All at low power with AG7EW first and last, the Pluto recording, read from the runner's
+`iqslice` (8 kHz, int8, so about 45 dB of range).
+
+1. 70 cm, 440.850 dial, his Orange tables as they are (k6-usbtrx-plan-a): the carrier pulsed, on
+   about 2 ms then 24 dB down for 6 ms, about 128 Hz over. A single tone had sidebands at ±128 Hz
+   only 3.6 dB down, and the CW ID (one fixed REG_36 word, APC 88) had them 8 dB down.
+2. Fixed words, 400 ms each (`-D UV_TX_LADDER=4`, k6-usbtrx-steady-a): on 70 cm APC 88 and 65 pulse
+   by about 24 dB whether the player or `fd_write` writes REG_36, and the low word's own APC (0xAA)
+   is steady. On 2 m (145.749) all of them are steady.
+3. 70 cm APC sweep at driver code 0xD6 (`-D UV_TX_LADDER=2`, k6-usbtrx-pamap-a): steady up to 60
+   (about 21 dB under the low word's level) and from 110 (3.5 dB under), swinging from 70 to 100.
+   Tyler's Orange is steady to 88, his 0x4829 to about 80 and from 150 (swinging at about 210
+   Hz). So 70 cm stops at APC 60 here.
+4. 2 m PA model (`-D UV_TX_LADDER=5`, his `ssb_pa_dyn.c` sequence, k6-usbtrx-pamap-a), fitted by
+   `tools/k6_pa_fit.py` (`tools/k6_pa_models/2m.json`): the driver codes all within 3 dB of each
+   other, APC 50 to 170 covering 45 dB. 2 m sends one code and the APC alone carries the voice, as
+   on his 0x4829. The first fit took its timing from the best match to a smoothed APC, as his
+   `pa_fit.py` does, which put the loop's lag into a fixed shift and gave a loop filter of 0.41 ms,
+   about 8 times too fast. Timed from the marker's falling edge instead (PACTL off takes the
+   carrier down at once, where the climb at its start is the loop's own) and offset by the best
+   miss, it is 2.6 ms (his 0x4819: about 4 ms), 4.2 dB rms miss.
+5. 2 m single tone (k6-usbtrx-tone2m-a, -fit2m-b): 1000 Hz 31 dB over everything else (his 2 m:
+   29 dB), the other sideband 78-83 dB down, the envelope steady to 0.2 dB.
+6. 2 m near two-tone, 1000 and 1100 Hz, tones over everything else in -3 to +4 kHz:
+
+   | model | `SL_LATE` 10 | 8 | 6 | 4 | 2 | 0 |
+   |---|---|---|---|---|---|---|
+   | first fit, no clip (k6-usbtrx-sweep2m-b) | 1.1 dB | 2.7 | 4.2 | | | |
+   | refit (k6-usbtrx-fit2m-b, -fsk-a) | 5.0 | 5.8 | 6.8, 7.0 | 8.1 | 9.1 | 9.5 |
+
+   With the refit the planner drives the APC from 54 to 170 through each null, but on air the
+   envelope still dips only 4.5 dB, and its null came 14 samples (1.75 ms) after the phase flip at
+   6 slots, 18 at 8 and 24 at 10. So 2 m sends REG_36 with no delay (`SL_LATE_2M` 0); 70 cm keeps
+   his 8. At 0 slots, without his 6 dB clip on the planner's top (`SL_CLIP_2M` 0), it is 16.4 dB,
+   products 24 dB down (k6-usbtrx-late0-a, two runs at 9.6 with the clip), so 2 m has no clip. The K6's RF offset drifts 95-115 Hz from run to run (and the 8 kHz tick runs about 225
+   ppm slow), so the scoring finds the offset from the tones first; an earlier script that
+   assumed 103 Hz had LATE 8 looking best.
+7. 2 m far two-tone, 700 and 1900 Hz: about 0 dB in every run, the upper tone 7.7 dB down. The
+   emulator's commanded phase alone (no envelope, the power loop can't follow a 1200 Hz beat)
+   gives 7 dB, the upper tone 6.4 dB down. On air the extra loss is the tones wandering by about
+   ±12 Hz over tenths of a second (a single tone holds to ±0.3 Hz, the near two-tone ±4 Hz). The
+   carrier's frequency doesn't move with the APC held (`-D UV_TX_LADDER=2`, k6-usbtrx-late0-a: APC
+   0 to 170, all within 1 Hz).
+8. REG_70 itself is exact and fast (`-D UV_TX_LADDER=6`, k6-usbtrx-fsk-a): square waves between
+   two gains held 1 to 40 ticks, and one- or two-tick pulses, all come out at the mean frequency
+   the held steps give, within 2 Hz, and a step settles within a sample.
+9. Every frequency came out about 0.7 ppm high against the Pluto (310 Hz on 70 cm, about 100 Hz on
+   2 m), the held steps exactly as measured. Which of the two is off is not known.
+
+10. With REG_36 held (`-D UV_TX_FIXED_WORD`, k6-usbtrx-phase-a) the far two-tone is the same (0.1
+    dB, the same wander) and the near one 6.2 dB, a phase-only two-tone's 6.3: the wander is in the
+    phase path's own output on this pattern, not the power loop. Not found yet; the near two-tone
+    and single tones don't show it.
+
+### The voice take
+
+`-D UV_ARM=S` builds USB TRX armed (`c/common/arm.h`, cable in): STARTING for `UV_ARM_AFTER_MS`,
+then `USB VOICE / ARMED / PRESS HOLD * 3S, KEY` for up to S seconds. Any key is the go; line 5
+then says `PULL CABLE,PTT TALK` until the first over. A job runs it with `mod.run` for 20 s, a
+cable logger appending to `k6mod.log`, then `arm` until the go, and the Pluto records 120 s
+decoded by `usbwav`, whose WAV stays on hamlet. `UV_ARM_DTMF=1` makes DTMF 1 a go too, for a
+hands-free rehearsal (k6-usbtrx-voice-rehearse-a: armed, Pluto's DTMF go 5 s later, the over
+recorded). An over is cut at 63 s (the base's transmit timeout).
