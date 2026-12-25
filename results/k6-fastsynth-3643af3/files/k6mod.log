@@ -1,0 +1,5 @@
+02:15:11Z K6 CABLE run
+02:15:12Z K6 MOD run serial=1798164912 code=358 B at 0x20001094 stack=2884 B scratch=16304 B
+02:15:12Z K6 MOD say hello world from RAM at 0x20001095
+02:15:12Z K6 MOD say sum of squares 0x9f31fc58 in 0x000e ticks of 100 us
+02:15:12Z K6 MOD ret=107 (0x6b) in 1 ms stack_free=1836 B

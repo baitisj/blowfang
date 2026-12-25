@@ -1,7 +1,41 @@
 {
  "id": "k6-fastsynth-3643af3",
- "status": "running",
- "since": "2026-12-25T02:13:20Z",
+ "who": "fastsynth",
+ "started": "2026-12-25T02:13:28Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "radio.identify",
+   "started": "2026-12-25T02:13:28Z",
+   "ended": "2026-12-25T02:13:28Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "k6.install",
+   "started": "2026-12-25T02:13:28Z",
+   "ended": "2026-12-25T02:15:11Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "mod.run",
+   "started": "2026-12-25T02:15:11Z",
+   "ended": "2026-12-25T02:15:12Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-3643af350b38",
+ "head": "3643af350b38a49eb6ef82e032b3fd1e81b752ae",
+ "ended": "2026-12-25T02:15:12Z",
+ "battery": {
+  "k6": {
+   "state": "CHARGER",
+   "why": "8360 mV: on the charger or just off it",
+   "mv": 8360
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "0c55d519a2a9e635723600b614ddd2475675e813",
@@ -19,5 +53,5 @@
   ]
  },
  "runner_commit": "3643af350b38a49eb6ef82e032b3fd1e81b752ae",
- "updated": "2026-12-25T02:13:20Z"
+ "updated": "2026-12-25T02:15:19Z"
 }
