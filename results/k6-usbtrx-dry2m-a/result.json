@@ -1,12 +1,12 @@
 {
  "id": "k6-usbtrx-dry2m-a",
- "status": "queued",
- "queued": "2026-12-25T09:05:41Z",
+ "status": "running",
+ "since": "2026-12-25T09:05:49Z",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "9ef7c0f0e91209ebb4fd79868e66257e28aa8d0c",
   "path": "jobs/k6-usbtrx-dry2m-a"
  },
  "runner_commit": "3eb9d33fad0825cd73ac8d4f7fbe4417b8f53642",
- "updated": "2026-12-25T09:05:42Z"
+ "updated": "2026-12-25T09:05:49Z"
 }
