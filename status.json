@@ -4,13 +4,9 @@
  "autoupdate": true,
  "paused": null,
  "ic7100_held": null,
- "running": {
-  "id": "k6-usbvfo-listen-a",
-  "who": "usbvfo",
-  "since": "2026-12-25T07:53:43Z"
- },
+ "running": null,
  "waiting": [],
- "last_poll": "2026-12-25T07:55:48Z",
+ "last_poll": "2026-12-25T07:59:54Z",
  "error": null,
  "update": null,
  "battery": {
@@ -69,5 +65,5 @@
   "since": null
  },
  "k6_resident": null,
- "updated": "2026-12-25T07:56:34Z"
+ "updated": "2026-12-25T07:59:54Z"
 }
