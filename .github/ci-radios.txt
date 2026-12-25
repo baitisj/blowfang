@@ -142,6 +142,9 @@ c/common/mic_host.c
 # library links (with c/k6/ssbtx_k6.c), and its PC test (in tests/test_mic.py)
 c/common/ssbtx.*
 tests/test_mic.py
+# the Mini's live SSB core, which the K6's USB transceiver includes with its own tables
+# (c/k6/mod/usbtx.h)
+radios/uv5rmini/mod/ssblive_core.h
 
 [uv380]
 .github/workflows/uv380.yml

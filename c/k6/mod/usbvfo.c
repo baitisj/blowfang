@@ -1,8 +1,9 @@
 /* usbvfo: a simple, traditional VFO for upper sideband on the K6 (Jeff, 2026-12-25: "a K6 USB TRX
-   module ... a simple traditional VFO which comes up at 144.2 by default"). This file is the
-   receive half. Transmit needs a base that lets a keyed module drive the PA's level (REG_36) and
-   opens the transmit gate on 144-148, 222-225 and 430-450 MHz (Jeff's choice, 2026-12-25; 50-54
-   only after a harmonic check), so until that base is on the radio PTT here only says so.
+   module ... a simple traditional VFO which comes up at 144.2 by default"). Built as it is, the
+   receive half (level 6: any image). Built as c/k6/mod/usbtrx.c (UV_TX, level 21) it transmits
+   too: c/k6/mod/usbtx.h, polar SSB from the mic through the base's SSB player, at the radio's low
+   power, inside the transmit gate (144-148, 222-225 and 430-450 MHz: Jeff's choice, 2026-12-25;
+   50-54 only after a harmonic check).
 
    It starts on 144.200 MHz in USB, whatever the radio was on. The receiver is the chip's own
    "USB" (AF 5 at the zero IF, REG_3D 0, the AFC off, the narrowest IF filter: c/common/bk_rx.inc,
@@ -31,8 +32,9 @@
      * (not typing)  the receiver gain: AGC, then fixed 0, -7, -12, -17, -22, -27, -33, -45 dB
                      (bk_rx.inc's GAINS), then the AGC again
      MENU            (not typing) say the dial, the mode and the level on the serial port
-     PTT             line 5: "TX: NEEDS NEW BASE" (PA10 low for 50 ms; the cable's own bytes are
-                     shorter)
+     PTT             (PA10 low for 50 ms; the cable's own bytes are shorter) usbtrx: an over in
+                     USB at the dial until PTT is let go, AG7EW in CW at its end; usbvfo: line 5
+                     says "TX: NEEDS NEW BASE"
      EXIT            leave (after the key's release, so the pager doesn't see it)
    The keypad's auto-lock (SETTINGS AUTO LOCK, level 18) works here as everywhere: line 5 then
    says LOCKED: HOLD * 3S (level 19's key_locked), and holding * for 3 s unlocks it.
@@ -40,8 +42,9 @@
    Lines (K6 MOD say ...): "usbvfo 144.20000 USB" at the start and after MENU (with the level:
    "usbvfo 144.20000 USB -121"), "end".
    Writes REG_47, REG_3D, REG_73, REG_43, REG_13, REG_7E, the squelch words (REG_4D-4F, 78) and
-   GPIOB bit 2 (the speaker amp) and the keypad rows; all put back when it leaves. No TX, no
-   flash writes. Returns 0, or -3 on an image below level 6.
+   GPIOB bit 2 (the speaker amp) and the keypad rows; all put back when it leaves (usbtrx: also
+   the FSK modem's registers, REG_58-5D, 70-72, after each over). No flash writes. Returns 0, or
+   -3 on an image below level 6.
    SPDX-License-Identifier: MIT */
 #ifndef K6_MODULE_LEVEL
 #define K6_MODULE_LEVEL 6
@@ -77,6 +80,9 @@ K6_MODULE_NAME(K6_NAME);
 #define UV_PTT_MS 50u
 #define UV_SAY_MS 2500u         /* how long line 5 shows a note */
 #define UV_ED_LEN 9             /* "144.20000" */
+#ifdef UV_TX
+#include "usbtx.h"
+#endif
 
 #define GPIOA_IDR 0x48000010u
 #define PTT_PIN (1u << 10)
@@ -349,6 +355,47 @@ static void on_key(uv_t *s, int k) {
   }
 }
 
+#ifdef UV_TX
+/* while the over lasts: PTT not up for UV_PTT_MS, and no key */
+typedef struct {
+  const k6_api_t *api;
+  uint32_t t_down;
+} uv_held_t;
+
+static int uv_held(void *ctx) {
+  uv_held_t *h = (uv_held_t *)ctx;
+  uint32_t now = h->api->ms();
+  if (h->api->key_poll()) return 0;
+  if (!(rd(GPIOA_IDR) & PTT_PIN)) h->t_down = now;
+  return now - h->t_down < UV_PTT_MS;
+}
+
+/* an over at the dial (USB only), then the receiver as it was; test: a bench build's test tone
+   for that many ms instead of the mic and PTT */
+static void transmit(uv_t *s, uint32_t test) {
+  const k6_api_t *api = s->api;
+  uv_held_t h;
+  const char *why;
+  char l[40], *p;
+  if (s->md != MD_USB) {
+    note(s, "TX: USB ONLY");
+    return;
+  }
+  h.api = api;
+  h.t_down = api->ms();
+  ui_text(&s->u, 5, "TX");
+  ui_now(&s->u);
+  speaker(s, 0);
+  p = put(dial_say(put(l, "usbvfo tx "), s->hz), test ? " test" : "");
+  api->say(l);
+  why = uv_tx(api, s->hz, uv_held, &h, test);
+  api->say(why ? why : "usbvfo tx end");
+  (void)p;
+  demod(s);                             /* the receiver's set-up and the dial again */
+  note(s, why ? why : "TX DONE");
+}
+#endif
+
 /* PTT: PA10 (the cable's receive line) low for UV_PTT_MS; the cable's bytes are far shorter */
 static void ptt(uv_t *s, uint32_t now) {
   if (rd(GPIOA_IDR) & PTT_PIN) {
@@ -356,8 +403,13 @@ static void ptt(uv_t *s, uint32_t now) {
     s->ptt = 0;
   } else if (!s->ptt && now - s->t_ptt >= UV_PTT_MS) {
     s->ptt = 1;
+#ifdef UV_TX
+    transmit(s, 0);
+    s->t_ptt = s->api->ms();
+#else
     note(s, "TX: NEEDS NEW BASE");
     s->api->say("usbvfo ptt: no tx on this base");
+#endif
   }
 }
 
@@ -400,6 +452,13 @@ int k6_main(const k6_api_t *api) {
       ui_now(&s->u);
     }
     ptt(s, now);
+#if defined(UV_TX) && defined(UV_TX_TEST)
+    if (!s->ptt && now >= UV_TX_TEST && now < UV_TX_TEST + 1000u) {
+      s->ptt = 1;                       /* once: a bench build's over by itself */
+      transmit(s, UV_TX_TEST);
+      s->t_ptt = api->ms();
+    }
+#endif
     if (s->note && now - s->t_note >= UV_SAY_MS) s->note = 0, draw(s);
     if (now - s->t_meter >= UV_METER_MS) {
       s->t_meter = now;

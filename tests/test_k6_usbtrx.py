@@ -1,0 +1,116 @@
+"""The USB VFO's transmit half (c/k6/mod/usbtrx.c = usbvfo.c with usbtx.h; docs/k6-usbvfo.md) on
+an emulated Cortex-M0 at API level 21 (tests/test_k6_i2s.py's model of tx_hz, the mic and the
+SSB player): a bench build (-D UV_TX_TEST) keys by itself with its 1 kHz test tone. Checked:
+it keys 600 Hz under the dial, every pair the player plays passes the gate at the radio's low
+power, AG7EW goes out in CW first and last (keyed by the envelope), everything is put back, and the
+pairs, turned back into a carrier with our K6's measured gain table, put the tone where an
+upper-sideband receiver at the dial hears it (1000 Hz), the lower sideband's image well down.
+SPDX-License-Identifier: MIT"""
+import os
+import sys
+
+import pytest
+
+np = pytest.importorskip("numpy")
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from test_k6_i2s import ROOT, START, mic_pa_ok, need_clang, run  # noqa: E402
+from test_k6_micprobe import build  # noqa: E402
+from test_k6_txrules import INV  # noqa: E402
+from test_k6_usbvfo import AURA, gpioa  # noqa: E402
+
+SRC = os.path.join(ROOT, "c", "k6", "mod", "usbtrx.c")
+LOW = 0xAAD7
+# usbtx.h SL_HZ10: gain 0, 4 ... 96 -> Hz x 10 over the plain carrier (our K6, k6-fskhold-b)
+HZ10 = [6280, 7064, 7847, 8638, 9429, 10196, 10963, 11747, 12530, 14092, 15654, 17227, 18800,
+        20363, 21925, 23499, 25072, 28196, 31319, 34456, 37593, 40729, 43865, 47002, 50139]
+TX_REGS = (0x58, 0x59, 0x5A, 0x5B, 0x5C, 0x5D, 0x70, 0x71, 0x72)
+
+
+def gain_hz(g):
+    a = HZ10[g // 4]
+    b = HZ10[min(g // 4 + 1, 24)]
+    return (a + (b - a) * (g % 4) / 4) / 10
+
+
+def go(test_ms=1500, run_ms=6000):
+    code = build(SRC, [("UV_TX_TEST", test_ms), ("UV_RUN_MS", run_ms)])
+    tx = {}
+    r = {**START, **AURA, 0x36: LOW, **{reg: 0x1000 + reg for reg in TX_REGS}}
+    ret, said, regs, writes = run(r, code=code, level=21, lcd={}, keypad=[], tx=tx, spare=12704, scratch_at=0x10000,
+                                  count=600_000_000, mmio=[gpioa()], paint=True,
+                                  core={"mv": 7900, "mic_fn": lambda k: 0})
+    return ret, said, regs, writes, tx
+
+
+@pytest.fixture(scope="module")
+def trx():
+    need_clang()
+    return go()
+
+
+def test_builds_inside_the_arena():
+    need_clang()
+    code, _ = build(SRC)
+    assert len(code) < 11776
+
+
+def test_keys_600_hz_under_the_dial_and_ends_clean(trx):
+    ret, said, regs, writes, tx = trx
+    assert ret == 0, said
+    assert "usbvfo tx 144.20000 test" in said and "usbvfo tx end" in said, said
+    assert said[-1] == "end"
+    assert tx["hz"] == [144_200_000 - 600]
+    assert [n for n, _, _ in tx["log"]][-1] == "tx_off"
+    for reg in TX_REGS:
+        assert regs[reg] == 0x1000 + reg, hex(reg)
+    for reg in (0x47, 0x13, 0x73, 0x7E, 0x43, 0x3D, 0x4D, 0x4E, 0x4F, 0x78):
+        assert regs[reg] == AURA[reg], hex(reg)
+
+
+def test_every_pair_passes_the_gate(trx):
+    ret, said, regs, writes, tx = trx
+    pairs = tx["ssb"]
+    assert len(pairs) > 8000 * 5                      # 1.5 s of tone and two IDs of 2.2-2.5 s
+    assert all(r70 & 0xFF80 == 0x0080 and r70 & 0x7F <= 96 for _, r70, _ in pairs)
+    assert all(mic_pa_ok(r36, LOW) and r36 >> 8 == 0xAA for _, _, r36 in pairs)
+    t = [u for u, _, _ in pairs]
+    assert all(b - a == 125 for a, b in zip(t, t[1:]))   # no tick lost: the ring never ran dry
+
+
+def cw_text(pairs):
+    """the envelope's units (320 samples, one gain) as Morse text"""
+    env = [r36 for _, _, r36 in pairs]
+    n = len(env) // 320
+    units = [env[i * 320] for i in range(n)]
+    assert all(env[i * 320:(i + 1) * 320] == [units[i]] * 320 for i in range(n))
+    assert len({r70 for _, r70, _ in pairs}) == 1
+    bits = "".join("1" if u == 0xAAD6 else "0" for u in units)
+    letters = [w.replace("111", "-").replace("1", ".") for w in bits.strip("0").split("000")]
+    return "".join(INV[w.replace("0", "")] for w in letters)
+
+
+def test_ag7ew_in_cw_first_and_last(trx):
+    ret, said, regs, writes, tx = trx
+    # first: 2 units off, 52 of AG7EW, 2 off; last: 8 off, 52, 2 off; 320 samples a unit
+    assert cw_text(tx["ssb"][:56 * 320]) == "AG7EW"
+    assert cw_text(tx["ssb"][-(62 * 320):]) == "AG7EW"
+
+
+def test_the_tone_comes_out_upper_sideband(trx):
+    ret, said, regs, writes, tx = trx
+    pairs = tx["ssb"][56 * 320:-(62 * 320)]
+    pairs = pairs[len(pairs) // 3:]                   # past the start, before the CW
+    f = np.array([gain_hz(r70 & 0x7F) - 600 for _, r70, _ in pairs])     # Hz over the dial
+    x = np.exp(2j * np.pi * np.cumsum(f) / 8000)      # one tone: the envelope holds
+    n = 1 << int(np.log2(len(x)))
+    spec = np.abs(np.fft.fft(x[:n] * np.hanning(n))) ** 2
+    hz = np.fft.fftfreq(n, 1 / 8000)
+
+    def band(lo, hi):
+        return spec[(hz >= lo) & (hz < hi)].sum()
+
+    usb = band(300, 2700)
+    assert band(970, 1030) > 0.95 * usb
+    assert 10 * np.log10(band(970, 1030) / band(-1030, -970)) > 40
+    assert len({r36 for _, _, r36 in pairs}) == 1   # a steady tone: a steady envelope

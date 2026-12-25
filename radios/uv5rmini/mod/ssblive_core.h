@@ -84,6 +84,9 @@ static const int16_t SL_SIN[33] = {
     32729,
     32767,
 };
+#ifndef SL_TABLES_GIVEN
+/* The radio's two tables: an includer for another radio (the K6's c/k6/mod/usbvfo.c) defines
+   SL_TABLES_GIVEN and its own SL_HZ10 and SL_LADDER, in the same form, before the include. */
 /* tools/data/fskhold_cal.json: gain 0, 4, 8 ... 96 -> Hz x 10 over the plain carrier */
 static const uint16_t SL_HZ10[25] = {
     6891,
@@ -140,6 +143,7 @@ static const struct {
     {0xC4, 1030},
     {0xC3, 0},
 };
+#endif
 
 typedef struct {
   int32_t z[2 * SL_N];          /* the block (and the FFT's buffer: aligned for the hardware) */

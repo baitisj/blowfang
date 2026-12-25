@@ -115,6 +115,69 @@ nothing on an empty ring or a busy bus, a bad envelope stopping it), `tests/test
 ring and its check on a PC), `tests/test_k6_mic_base.py` (the API from a level-21 module: one pair
 every 125 us, refused unkeyed, with the mic closed and outside the gate).
 
-Still to come: the module's transmit half (mic, Hilbert transform, polar pairs, AG7EW CW ID),
-then a keyed probe of the FD6818's held-FSK frequency against REG_70's gain on 145.750 at low
-power, the Pluto listening.
+### The frequency table
+
+`c/k6/mod/fskhold.c` keys one low-power over on the pager's frequency and steps REG_70's tone-2
+gain while the FSK modem holds one bit. Run k6-fskhold-b (2026-12-25, 440.850, the Pluto's carrier
+trace) on our K6:
+
+| gain | Hz over the plain carrier |
+| --- | --- |
+| 0 | 628 |
+| 8 | 785 |
+| 16 | 943 |
+| 24 | 1096 |
+| 32 | 1253 |
+| 40 | 1565 |
+| 48 | 1880 |
+| 56 | 2193 |
+| 64 | 2507 |
+| 72 | 3132 |
+| 80 | 3759 |
+| 88 | 4387 |
+| 96 | 5014 |
+
+Each hold was steady to about 3 Hz peak to peak. The slope doubles every 32 gains (19.5, 39.2 and
+78.3 Hz a step), the same shape as the Mini's BK4829 at 0.904 of its size. Above 96 the carrier left
+the decoder's ±6 kHz window. The modem's output inverted at gain 64 put the carrier 2,511 Hz under
+the plain one, the mirror of the 2,507 Hz over it.
+
+### The transmit half
+
+`c/k6/mod/usbtrx.c` is `usbvfo.c` built with `usbtx.h` at level 21 (menu name USB TRX, about
+7.2 KB). On PTT, in USB only:
+
+1. `tx_hz(dial - 600)`: the plain carrier sits 600 Hz under the dial, so the voice goes out 300-2700
+   Hz over it, where the receive half hears it.
+2. `tx_on`, the mic opened, REG_36 at its least for the modem's preamble, the FSK modem started at
+   1200 baud and its bit clock then slowed to 5 baud, so its 512 bits of ones outlast the over.
+3. 64 mic samples at a time through `radios/uv5rmini/mod/ssblive_core.h`'s `sl_block`, with this
+   K6's table above. The Mini's live SSB core does the FFT band-pass and Hilbert transform, tracks
+   the phase write by write through the table, and puts the envelope through the driver-gain
+   ladder once every 8 writes, 1.75 ms ahead of the phase. The 64 writes become 64 pairs for the
+   player. REG_36's APC byte is the radio's own low-power word's, read after `tx_on`, and each
+   ladder code is cut to that word's fields, so no pair can fail the player's check.
+4. On release, AG7EW in CW (a 700 Hz tone keyed by the envelope), the ring drained, everything closed
+   and put back, and the receiver set up again.
+
+Two things are still borrowed from the Mini. The ladder's levels are the Mini's: the K6's own need
+a REG_36 sweep on a level-21 base. The envelope smoothing (about 250 Hz) is the Mini's too, which
+suits a PA loop as slow as the 0x4819's (about 4 ms in Tyler's model).
+
+A bench build (`-D UV_TX_TEST=MS`) keys by itself MS ms after the start, sends AG7EW, then sends a
+test tone (`UV_TX_TEST_HZ`, 1000 Hz) for MS ms in place of the mic, then AG7EW again. It needs no
+hands or sound, and the cable can stay in.
+
+`tests/test_k6_usbtrx.py` runs that build in the emulator. It keys 600 Hz under 144.200, every
+pair passes the gate at low power with no tick lost, AG7EW goes out first and last, and everything
+is put back. The pairs, turned back into a carrier with the table, put the tone at 1000 Hz over the
+dial, with the image more than 40 dB down. That model has no envelope and no radio, so the bench
+decides the real figure.
+
+### On the air (next)
+
+This needs the level-21 base on the radio, flashed from this branch's CI bundle with the identify
+and battery gates. The first transmit run goes on 145.750 at low power: the dial on 145.749, a 400
+Hz test tone, AG7EW first and last, with the Pluto recording. The carrier trace shows where the tone
+sits and whether the slowed modem holds, and an IQ slice shows the image and anything left at the
+plain carrier.
