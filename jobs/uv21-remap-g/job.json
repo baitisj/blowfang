@@ -1,0 +1,17 @@
+{
+ "id": "uv21-remap-g",
+ "who": "micpb1",
+ "freq_mhz": "bench",
+ "minutes": 3,
+ "steps": [
+  {
+   "do": "serial.identify",
+   "args": [
+    "--save",
+    "--assign",
+    "uv5rmini=pci-0000:00:14.0-usb-0:1:1.0-port0",
+    "--reassign"
+   ]
+  }
+ ]
+}
