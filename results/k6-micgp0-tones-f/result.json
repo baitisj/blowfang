@@ -1,12 +1,12 @@
 {
  "id": "k6-micgp0-tones-f",
- "status": "queued",
- "queued": "2026-12-25T02:16:24Z",
+ "status": "running",
+ "since": "2026-12-25T02:16:31Z",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "d18a4916066faf91f97b5c87776363d6cef07694",
   "path": "jobs/k6-micgp0-tones-f"
  },
  "runner_commit": "3643af350b38a49eb6ef82e032b3fd1e81b752ae",
- "updated": "2026-12-25T02:16:24Z"
+ "updated": "2026-12-25T02:16:31Z"
 }
