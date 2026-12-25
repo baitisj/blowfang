@@ -1,0 +1,23 @@
+[
+ {
+  "name": "arm.json",
+  "bytes": 439,
+  "sha256": "e1cd22957c73b0c50d187e77c84a0011d0c00431f5d2b434ed29a62dadb5de68",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-usbvfo-listen-a/arm.json"
+ },
+ {
+  "name": "k6mod.log",
+  "bytes": 515,
+  "sha256": "a10e5ced557e49b386808149a4226a90390cdba1225fbab95e928d56d4b82f59",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-usbvfo-listen-a/k6mod.log"
+ },
+ {
+  "name": "mod.run.out",
+  "bytes": 1942,
+  "sha256": "ea3e954965e934cd0beec6d8ed4e1b39c71dbb078090fb253219b5214a1b26f8",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-usbvfo-listen-a/mod.run.out"
+ }
+]

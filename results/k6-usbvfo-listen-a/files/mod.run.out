@@ -1,0 +1,35 @@
+  K6: K6 MOD say H 144.000 1776056 -75 a2825
+  K6: K6 MOD say T 144.000 n1 t1776 -75 d0 s
+  K6: K6 MOD say T 443.525 n5 t6 -88 d6
+  K6: K6 MOD say T 442.025 n1 t3 -83 d0
+  K6: K6 MOD say T 145.230 n1 t2 -71 d0
+  K6: K6 MOD say T 146.500 n8 t0 -79 d1
+  K6: K6 MOD say T 440.925 n1 t0 -101 d0
+  K6: K6 MOD say T 146.940 n1 t0 -84 d0
+  K6: K6 MOD say Z sw=836 bins=719360 ms=1778056 bps=404 hot=6
+  K6: K6 CAND band=ALL n=5 sweeps=836 bins=719360 ms=1778057
+  K6: K6 CAND 0 ? 145230000 off=-600000 tone=0 call= score=2 overs=1 on=2 hi=-71 lo=-71 ids=0 skirts=0 fl=0
+  K6: K6 CAND 1 s 144000000 off=0 tone=0 call= score=-100 overs=1 on=1776 hi=-75 lo=-75 ids=0 skirts=0 fl=16
+  K6: K6 CAND 2 r 442025000 off=5000000 tone=0 call=VE7RVA score=4 overs=1 on=2 hi=-83 lo=-83 ids=0 skirts=0 fl=96
+  K6: K6 CAND 3 r 443525000 off=5000000 tone=1365 call= score=3 overs=5 on=6 hi=-85 lo=-91 ids=0 skirts=0 fl=96
+  K6: K6 CAND 4 s 146500000 off=0 tone=0 call= score=0 overs=5 on=0 hi=-79 lo=-79 ids=0 skirts=0 fl=104
+  K6: K6 EX leave
+  K6: K6 CABLE on
+  running (2516 B image, serial 1798185236); reading its lines for 600 s
+  K6: K6 CABLE run
+  K6: K6 MOD run serial=1798185236 code=2492 B at 0x20001094 stack=2868 B scratch=14172 B
+  K6: K6 MOD say ARM ready name=KEYGO go=any dtmf=1 cue=0 wait_s=2400
+  K6: K6 MOD say keygo armed
+  K6: K6 MOD say ARM go via=dtmf s=154
+  K6: K6 MOD say keygo go
+  K6: K6 MOD ret=1 (0x1) in 155809 ms stack_free=412 B
+  K6: K6 MOD say F1 -94 q-135: -94 -93 -94 -94 -94 -94 -95 -93
+  K6: K6 MOD say Z sw=0 bins=0 ms=698 bps=0 hot=0
+  K6: K6 CAND band=ALL n=0 sweeps=0 bins=0 ms=0
+  K6: K6 EX leave
+  K6: K6 CABLE on
+  running (3904 B image, serial 1798185393); reading its lines for 200 s
+  K6: K6 CABLE run
+  K6: K6 MOD run serial=1798185393 code=3880 B at 0x20001094 stack=2868 B scratch=12784 B
+  K6: K6 MOD say usbvfo 145.75000 USB
+  no K6 MOD ret= line in 200 s: the module still runs (EXIT on the radio stops most)

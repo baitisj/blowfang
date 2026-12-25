@@ -8,3 +8,16 @@
 2026-12-25T07:56:34Z step 3 (mod.run) rc=0
 2026-12-25T07:56:34Z seen /usbvfo 145.75000 USB/ in /home/baitisj/blowfang-work/runs/queue/k6-usbvfo-listen-a/k6mod.log
 2026-12-25T07:56:34Z step 4 (wait) rc=0
+2026-12-25T07:56:36Z step 5 (wait) rc=0
+2026-12-25T07:56:36Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-29ef8d42c4a6/tools/pluto_bench.py --as usbvfo send /home/baitisj/blowfang-work/runs/inbox/k6-usbvfo-listen-a/voices.wav --ssb usb --hz 145750000 --gain -10
+/home/baitisj/blowfang-work/worktrees/inbox-29ef8d42c4a6/tools/pluto_bench.py:561: WavFileWarning: Chunk (non-data) not understood, skipping it.
+  fs, x = wavfile.read(a.wav)
+send: USB on 145750000 Hz (the suppressed carrier), voice 300-2800 Hz, peak at full amplitude
+outside 70 cm under Jeff's OK, the standing channel 145750000 Hz: standing 2 m experimental/digital simplex channel (ARRL and WWARA 145.50-145.80 MHz miscellaneous and experimental segment), Jeff 2026-12-09
+send voices.wav usb: 88.4 s on 145750000 Hz (LO 145750000.0), gain -10.0 dB, rate 2400000, RF on
+start 07:56:41Z
+end 07:58:10Z: 88.4 s of signal in 88.3 s (kept up)
+2026-12-25T07:58:10Z step 6 (pluto) rc=0
+2026-12-25T07:58:10Z seen /ret=/ in /home/baitisj/blowfang-work/runs/queue/k6-usbvfo-listen-a/k6mod.log
+2026-12-25T07:58:10Z step 7 (wait) rc=0
+2026-12-25T07:59:53Z job k6-usbvfo-listen-a done

@@ -1,0 +1,10 @@
+07:53:56Z K6 CABLE run
+07:53:56Z K6 MOD run serial=1798185236 code=2492 B at 0x20001094 stack=2868 B scratch=14172 B
+07:53:57Z K6 MOD say ARM ready name=KEYGO go=any dtmf=1 cue=0 wait_s=2400
+07:53:57Z K6 MOD say keygo armed
+07:56:31Z K6 MOD say ARM go via=dtmf s=154
+07:56:31Z K6 MOD say keygo go
+07:56:31Z K6 MOD ret=1 (0x1) in 155809 ms stack_free=412 B
+07:56:33Z K6 CABLE run
+07:56:33Z K6 MOD run serial=1798185393 code=3880 B at 0x20001094 stack=2868 B scratch=12784 B
+07:56:33Z K6 MOD say usbvfo 145.75000 USB

@@ -11,12 +11,10 @@
  "update": null,
  "battery": {
   "k6": {
-   "utc": "2026-12-25T07:53:54Z",
-   "state": "CHARGER",
-   "why": "8560 mV: on the charger or just off it",
-   "mv": 8560,
-   "bars": 4,
-   "seen": "2026-12-25T07:53:54Z"
+   "utc": "2026-12-25T08:00:18Z",
+   "state": "UNKNOWN",
+   "why": "no line from the radio",
+   "seen": "2026-12-25T08:00:18Z"
   },
   "uv21": {
    "utc": "2026-12-25T07:53:07Z",
@@ -65,5 +63,5 @@
   "since": null
  },
  "k6_resident": null,
- "updated": "2026-12-25T07:59:54Z"
+ "updated": "2026-12-25T08:00:19Z"
 }
