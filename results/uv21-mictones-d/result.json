@@ -1,7 +1,87 @@
 {
  "id": "uv21-mictones-d",
- "status": "running",
- "since": "2026-12-25T20:16:14Z",
+ "who": "mictones",
+ "started": "2026-12-25T20:16:22Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mod.run",
+   "started": "2026-12-25T20:16:22Z",
+   "ended": "2026-12-25T20:16:54Z",
+   "rc": 1
+  },
+  {
+   "n": 2,
+   "do": "logger",
+   "started": "2026-12-25T20:16:54Z",
+   "ended": "2026-12-25T20:16:56Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "arm",
+   "started": "2026-12-25T20:16:56Z",
+   "ended": "2026-12-25T20:16:56Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "wait",
+   "started": "2026-12-25T20:16:56Z",
+   "ended": "2026-12-25T20:19:53Z",
+   "rc": 0
+  },
+  {
+   "n": 5,
+   "do": "wait",
+   "started": "2026-12-25T20:19:53Z",
+   "ended": "2026-12-25T20:19:53Z",
+   "rc": 0
+  },
+  {
+   "n": 6,
+   "do": "wait",
+   "started": "2026-12-25T20:19:53Z",
+   "ended": "2026-12-25T20:19:53Z",
+   "rc": 0
+  },
+  {
+   "n": 7,
+   "do": "wait",
+   "started": "2026-12-25T20:19:53Z",
+   "ended": "2026-12-25T20:19:53Z",
+   "rc": 0
+  },
+  {
+   "n": 8,
+   "do": "wait",
+   "started": "2026-12-25T20:19:53Z",
+   "ended": "2026-12-25T20:19:55Z",
+   "rc": 0
+  },
+  {
+   "n": 9,
+   "do": "wait",
+   "started": "2026-12-25T20:19:55Z",
+   "ended": "2026-12-25T20:20:00Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-17c5a528c75c",
+ "head": "17c5a528c75c661b5f3757920dd027c62bf947d8",
+ "sources": "/home/baitisj/blowfang-work/worktrees/src-0273d3df90ac",
+ "sources_head": "0273d3df90acc4a2cdf6d09cfd2ff6d244a91624",
+ "ended": "2026-12-25T20:20:00Z",
+ "battery": {
+  "uv21": {
+   "state": "OK",
+   "why": "ADC 2810, 3 bars, about 8.42 V (the firmware's default calibration, not measured; the state goes by the bars)",
+   "adc": 2810,
+   "bars": 3,
+   "est_mv": 8418
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "c980ee1da158fa006c6ec96f3a15d2850b84b61d",
@@ -19,5 +99,5 @@
   "wait_s": "11700"
  },
  "runner_commit": "17c5a528c75c661b5f3757920dd027c62bf947d8",
- "updated": "2026-12-25T20:17:01Z"
+ "updated": "2026-12-25T20:20:06Z"
 }

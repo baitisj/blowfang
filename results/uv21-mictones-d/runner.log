@@ -19,3 +19,16 @@ Failed: no 'um end' in 30.0 s
 2026-12-25T20:16:56Z step 2 (logger) rc=0
 2026-12-25T20:16:56Z ARMED 2026-12-25T20:16:56Z: UV21 MIC TONES waits for its go (key ANY)
 2026-12-25T20:16:56Z step 3 (arm) rc=0
+2026-12-25T20:19:53Z seen /mt done/ in /home/baitisj/blowfang-work/runs/queue/uv21-mictones-d/uv21.log
+2026-12-25T20:19:53Z step 4 (wait) rc=0
+2026-12-25T20:19:53Z seen /mt done/ in /home/baitisj/blowfang-work/runs/queue/uv21-mictones-d/uv21.log
+2026-12-25T20:19:53Z step 5 (wait) rc=0
+2026-12-25T20:19:53Z seen /mt done/ in /home/baitisj/blowfang-work/runs/queue/uv21-mictones-d/uv21.log
+2026-12-25T20:19:53Z step 6 (wait) rc=0
+2026-12-25T20:19:53Z seen /mt done/ in /home/baitisj/blowfang-work/runs/queue/uv21-mictones-d/uv21.log
+2026-12-25T20:19:53Z step 7 (wait) rc=0
+2026-12-25T20:19:55Z seen /um end/ in /home/baitisj/blowfang-work/runs/queue/uv21-mictones-d/uv21.log
+2026-12-25T20:19:55Z step 8 (wait) rc=0
+2026-12-25T20:20:00Z step 9 (wait) rc=0
+2026-12-25T20:20:00Z stopping the job's background logger still running at its end
+2026-12-25T20:20:00Z job uv21-mictones-d done
