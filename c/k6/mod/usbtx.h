@@ -50,6 +50,10 @@
 #ifndef UV_TX_TEST_HZ2
 #define UV_TX_TEST_HZ2 0u
 #endif
+#ifndef UV_MIC_GAIN
+#define UV_MIC_GAIN 31           /* REG_7D's mic sensitivity [4:0] while keyed, 0-31 (31: about +15 dB
+                                    over 0, docs/k6-mic-probe.md "micgain"); -1 leaves the base's */
+#endif
 #ifndef UV_TX_TEST_RAMP
 #define UV_TX_TEST_RAMP 0        /* 1: the test tone steps down 6 dB every 2 s, 0 to -48 dB, and again
                                     (output against input level: a loud voice that came out weaker) */
@@ -133,7 +137,7 @@ typedef struct {
   sl_t sl;
   int16_t mic[UV_MIC_RING];
   int16_t blk[UV_BLK];
-  uint16_t keep[9];
+  uint16_t keep[10];
   uint16_t apc, low;           /* REG_36's APC byte (<< 8) and the low word's low byte */
   uint32_t ph[2];              /* the test signal's two phases (2^32 a turn) */
   uint8_t gain, env;
@@ -222,7 +226,7 @@ static void uv_fsk_hold(const k6_api_t *api) {
   api->fd_write(0x72, (uint16_t)((UV_TX_BAUD * 258111ul + 12500ul) / 25000ul));
 }
 
-static const uint8_t UV_TX_REGS[9] = {0x58, 0x59, 0x5A, 0x5B, 0x5C, 0x5D, 0x70, 0x71, 0x72};
+static const uint8_t UV_TX_REGS[10] = {0x58, 0x59, 0x5A, 0x5B, 0x5C, 0x5D, 0x70, 0x71, 0x72, 0x7D};
 
 /* the gain whose place is nearest hz over the dial (sl_adv: 65536 / 8000 a Hz, 33554 / 4096 here) */
 static uint8_t uv_gain_at(uint32_t hz) {
@@ -483,7 +487,7 @@ static const char *uv_tx(const k6_api_t *api, uint32_t dial, int (*held)(void *)
   int r;
   if (bytes < sizeof *t + 4u * UV_TX_RING) return "TX: NO ROOM";
   if (api->tx_hz(dial - UV_TX_DIAL_HZ)) return "TX: NOT THIS BAND";
-  for (i = 0; i < 9u; i++) t->keep[i] = api->fd_read(UV_TX_REGS[i]);
+  for (i = 0; i < 10u; i++) t->keep[i] = api->fd_read(UV_TX_REGS[i]);
   if (api->tx_on(UV_TX_MAX_MS + 3000u)) return "TX REFUSED";
   t_end = api->ms() + UV_TX_MAX_MS;
   api->tx_pa(1);
@@ -514,6 +518,13 @@ static const char *uv_tx(const k6_api_t *api, uint32_t dial, int (*held)(void *)
 #ifdef UV_TX_HOLD
   uv_hold_g32(api, t);                  /* g32 before the mic opens, 300 ms */
 #endif
+  {
+    char l[32];
+    *ui_dec(ui_put(l, "usbvfo 7d gain="), t->keep[9] & 0x1Fu, 1) = 0;   /* the base's, before ours */
+    api->say(l);
+  }
+  if (UV_MIC_GAIN >= 0)
+    api->fd_write(0x7D, (uint16_t)((t->keep[9] & ~0x001Fu) | ((uint32_t)UV_MIC_GAIN & 0x1Fu)));
   if (api->mic(KM_MIC_OPEN, t->mic, UV_MIC_RING) != KM_MIC_GP0) {
     why = "TX: NO MIC";
   } else {
@@ -597,7 +608,7 @@ static const char *uv_tx(const k6_api_t *api, uint32_t dial, int (*held)(void *)
   api->fd_write(0x58, 0);
   api->fd_write(0x70, 0);
   api->tx_off();
-  for (i = 0; i < 9u; i++) api->fd_write(UV_TX_REGS[i], t->keep[i]);
+  for (i = 0; i < 10u; i++) api->fd_write(UV_TX_REGS[i], t->keep[i]);
   return why;
 }
 
