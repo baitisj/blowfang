@@ -1,0 +1,23 @@
+{
+ "id": "k6-usbvfo-lib23-b",
+ "status": "queued",
+ "queued": "2026-12-25T07:20:50Z",
+ "inbox": {
+  "branch": "claude/bench-jobs",
+  "commit": "ca2d9edb24b68449037df29126eee213905d851e",
+  "path": "jobs/k6-usbvfo-lib23-b",
+  "ci": [
+   {
+    "artifact": 17832561951,
+    "name": "blowfang-k6-3c550cf",
+    "digest": "sha256:743efbaf572bd956137c84d3a48a74cf476a27ffc4b7d90c89aa30d8d1020a72",
+    "run": 51744599133,
+    "workflow": ".github/workflows/k6-firmware.yml",
+    "branch": "claude/project-thread-3f3e8b",
+    "commit": "3c550cf9f09e0be233423e6c6d494f719d79b535"
+   }
+  ]
+ },
+ "runner_commit": "f76d23c8ae8bcdee9d14df587500bf1c5357eef8",
+ "updated": "2026-12-25T07:20:50Z"
+}
