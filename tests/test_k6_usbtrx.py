@@ -272,6 +272,23 @@ def test_the_steadiness_probe_holds_each_word_then_writes_them_itself():
     assert [0xAAD6, 0x58D7, 0x41D6] == [v for v in own if v in (0xAAD6, 0x58D7, 0x41D6)][-3:]
 
 
+def test_the_frequency_probe_plays_its_squares_and_pulses():
+    need_clang()
+    ret, said, regs, writes, tx = go(run_ms=16000, extra=[("UV_TX_LADDER", 6)])
+    assert ret == 0, (ret, said)
+    g = [r70 & 0x7F for _, r70, r36 in tx["ssb"] if r36 == 0x58D7]
+    assert all(r70 & 0xFF80 == 0x0080 for _, r70, _ in tx["ssb"])
+    hold = 2400
+    assert g[:3 * hold] == [32] * hold + [0] * hold + [96] * hold
+    sq = g[3 * hold:4 * hold]
+    assert sq[:4] == [0, 96, 0, 96] and sum(sq) == 96 * hold // 2           # h = 1
+    sq = g[5 * hold:6 * hold]
+    assert sq[:9] == [0, 0, 0, 96, 96, 96, 0, 0, 0]                           # h = 3, a whole number of
+    pu = g[13 * hold:14 * hold]                                                # periods not needed
+    assert pu[:16] == [96] + [32] * 7 + [96] + [32] * 7
+    assert g[-hold:] == [32] * hold
+
+
 def pa_sequence(apcs, n=8000):
     """the probe's REG_36 steps (usbtx.h UV_TX_LADDER=5, Tyler's ssb_pa_dyn.c): (APC, code index) a step"""
     m, x, ha, hc, av, cc, out = 0xFFFFFFFF, 2463534242, 0, 0, 0, 0, []

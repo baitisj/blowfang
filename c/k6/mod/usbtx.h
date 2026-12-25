@@ -289,6 +289,50 @@ static int uv_hold(const k6_api_t *api, uv_tx_t *t, void *ctx) {
 #endif
 static int uv_ladder(const k6_api_t *api, uv_tx_t *t) {
   uint32_t c, i;
+#if UV_TX_LADDER == 6
+  /* -D UV_TX_LADDER=6: does the carrier's frequency follow REG_70 as fast as the player writes it?
+     REG_36 held at 0x58D7 throughout (a steady word on 2 m), the gain through the player: holds at
+     32, 0 and 96, then square waves between two gains held h ticks each, then pulse trains (one or
+     two ticks of one gain in a run of another), 300 ms each, then 32 again. A path as fast as the
+     player gives each square's mean frequency at the mean of its two (the holds give them); a
+     slower or sampled one shows as a mean pulled away, worse for the shorter h. (k6-usbtrx-fsk-a:
+     the far two-tone's phase flips came out short on air.) */
+  static const uint8_t SQ[][3] = {
+    {0u, 96u, 1u},
+    {0u, 96u, 2u},
+    {0u, 96u, 3u},
+    {0u, 96u, 4u},
+    {0u, 96u, 8u},
+    {0u, 96u, 16u},
+    {0u, 96u, 40u},
+    {24u, 72u, 1u},
+    {24u, 72u, 2u},
+    {24u, 72u, 4u},
+  };
+  static const uint8_t PU[][4] = {     /* {base, pulse, ticks of the pulse, ticks in the run} */
+    {32u, 96u, 1u, 8u},
+    {32u, 96u, 2u, 16u},
+    {64u, 0u, 1u, 8u},
+    {64u, 0u, 2u, 16u},
+  };
+  uint32_t k, n;
+  uint16_t w = uv_word(t, 0x58D7u);
+  if (uv_push(api, t, 0x80u | 32u, w, UV_HOLD_N)) return -1;
+  if (uv_push(api, t, 0x80u, w, UV_HOLD_N)) return -1;
+  if (uv_push(api, t, 0x80u | 96u, w, UV_HOLD_N)) return -1;
+  for (k = 0; k < sizeof SQ / sizeof SQ[0]; k++)
+    for (n = 0; n < UV_HOLD_N; n += 2u * SQ[k][2])
+      if (uv_push(api, t, 0x80u | SQ[k][0], w, SQ[k][2]) || uv_push(api, t, 0x80u | SQ[k][1], w, SQ[k][2]))
+        return -1;
+  for (k = 0; k < sizeof PU / sizeof PU[0]; k++)
+    for (n = 0; n < UV_HOLD_N; n += PU[k][3])
+      if (uv_push(api, t, 0x80u | PU[k][1], w, PU[k][2]) ||
+          uv_push(api, t, 0x80u | PU[k][0], w, PU[k][3] - PU[k][2]))
+        return -1;
+  if (uv_push(api, t, 0x80u | 32u, w, UV_HOLD_N)) return -1;
+  while (t->ring.tail != t->ring.head && !t->ring.bad) api->delay_us(1000);
+  return t->ring.bad ? -1 : 0;
+#endif
 #if UV_TX_LADDER == 5
   /* -D UV_TX_LADDER=5: the PA loop's model, after Tyler's c/k6/mod/ssb_pa_dyn.c (flux_radio, MIT):
      gain 32 held while REG_36 steps through pseudo-random APC targets (UV_PA_APCS, 16 of them,
