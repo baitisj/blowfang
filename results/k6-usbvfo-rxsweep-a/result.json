@@ -1,12 +1,12 @@
 {
  "id": "k6-usbvfo-rxsweep-a",
- "status": "queued",
- "queued": "2026-12-25T07:04:52Z",
+ "status": "running",
+ "since": "2026-12-25T07:05:00Z",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "7d3f485fe9489a460152cee6cb4a8d867d9557f1",
   "path": "jobs/k6-usbvfo-rxsweep-a"
  },
  "runner_commit": "f76d23c8ae8bcdee9d14df587500bf1c5357eef8",
- "updated": "2026-12-25T07:04:52Z"
+ "updated": "2026-12-25T07:05:00Z"
 }
