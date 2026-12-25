@@ -97,7 +97,7 @@ static const uint32_t lg[33] = {0, 2909, 5732, 8473, 11136, 13727, 16248, 18704,
 
 typedef struct {
   char ln[64];
-  int16_t buf[CHUNK];
+  int16_t buf[N_BLK];                     /* a whole block, read in one call (see feed) */
   int32_t s1[NB], s2[NB];
   int32_t c2[NB], sn[NB];
   int32_t hc, hs;                         /* the Hann window's cos / sin for the block's next sample, Q30 */                 /* 2 cos w, sin w in Q28 at this key-up's rate */
@@ -330,7 +330,11 @@ static void coefs(mem_t *m, uint32_t cps16) {
   }
 }
 
-/* n samples into the bins (and the key-up's AC sum around rest) */
+/* n samples into the bins (and the key-up's AC sum around rest): a whole block in ONE read. Time
+   runs on between two reads while the samples' count stands still, so a block read in pieces jumps
+   in phase at each seam (the radio's
+   second take, 2026-12-25, read 400 at a time: 450 Hz vanished into sidebands 17 Hz either side,
+   the seams' rate, while 300, 700 and 1000 Hz, whole cycles across a seam, came through) */
 static int feed(const um_api_t *api, mem_t *m, int ku, int n) {
   int got = api->mic(UM_MIC_READ, m->buf, n);
   if (got != n) m->shortr[ku]++;
@@ -409,7 +413,7 @@ static int key_up(const um_api_t *api, mem_t *m, int ku, uint16_t r18, uint16_t 
     for (int k = 0; k < blk; k++) {
       if (api->ms() - t_key + blk_ms + (last ? ID_MS : 0u) > KEYED_MAX_MS) break;
       int ok = 1;
-      for (int c = 0; c < N_BLK / CHUNK && ok; c++) ok = feed(api, m, ku, CHUNK);
+      ok = feed(api, m, ku, N_BLK);
       if (!ok) {                                /* keyed down early: this block is not whole */
         for (int b = 0; b < NB; b++) m->s1[b] = m->s2[b] = 0;
         m->hc = ONE;
