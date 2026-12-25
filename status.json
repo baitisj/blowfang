@@ -4,14 +4,12 @@
  "autoupdate": true,
  "paused": null,
  "ic7100_held": null,
- "running": null,
- "waiting": [
-  {
-   "id": "k6-fskhold-b",
-   "who": "usbvfo",
-   "not_before": null
-  }
- ],
+ "running": {
+  "id": "k6-fskhold-b",
+  "who": "usbvfo",
+  "since": "2026-12-25T04:20:54Z"
+ },
+ "waiting": [],
  "last_poll": "2026-12-25T04:20:46Z",
  "error": null,
  "update": null,
@@ -68,5 +66,5 @@
   "since": null
  },
  "k6_resident": null,
- "updated": "2026-12-25T04:20:46Z"
+ "updated": "2026-12-25T04:20:54Z"
 }
