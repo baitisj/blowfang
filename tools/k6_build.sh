@@ -190,6 +190,10 @@ $CC $CFLAGS -Oz -c "$ROOT/c/k6/spk.c" -o "$OUT/spk.o"
 # interrupt at 8 kHz)
 $CC $CFLAGS -Oz -c "$ROOT/c/common/mic.c" -o "$OUT/mic.o"
 $CC $CFLAGS -Oz -c "$ROOT/c/k6/mic_k6.c" -o "$OUT/mic_k6.o"
+# level 21's polar SSB player (c/common/ssbtx.h, docs/k6-usbvfo.md): the ring and its check, and
+# the K6's fast bus writes from TIM15's mic interrupt (c/k6/ssbtx_k6.c, its vector k6_tim15_isr)
+$CC $CFLAGS -Oz -c "$ROOT/c/common/ssbtx.c" -o "$OUT/ssbtx.o"
+$CC $CFLAGS -Oz -c "$ROOT/c/k6/ssbtx_k6.c" -o "$OUT/ssbtx_k6.o"
 # the station editor (the release plan): only in the edit code page, never in the library
 $CC $CFLAGS -Oz -c "$ROOT/c/k6/sted.c" -o "$OUT/sted.o"
 # Listen for ID's side detectors (DMR syncs on the GP0 IF, the CTCSS read): -Os, the DMR
@@ -210,6 +214,8 @@ LIBOBJS="$LIBOBJS $OUT/wdog.o"
 LIBOBJS="$LIBOBJS $OUT/spk.o"
 LIBOBJS="$LIBOBJS $OUT/mic.o"
 LIBOBJS="$LIBOBJS $OUT/mic_k6.o"
+LIBOBJS="$LIBOBJS $OUT/ssbtx.o"
+LIBOBJS="$LIBOBJS $OUT/ssbtx_k6.o"
 if [ -n "$LR" ]; then     # not hot (field unpacking and shape sums once per 40 ms): -Oz
   $CC $CFLAGS -Oz -Dcalloc=sp_calloc -Dfree=sp_free -c "$ROOT/c/fixed/sotto_fx_lr.c" -o "$OUT/sotto_fx_lr.o"
   LIBOBJS="$LIBOBJS $OUT/sotto_fx_lr.o"

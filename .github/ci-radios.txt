@@ -138,6 +138,9 @@ c/common/wdog_host.c
 # image's library links (with c/k6/mic_k6.c), and its PC test
 c/common/mic.*
 c/common/mic_host.c
+# level 21's polar SSB player (docs/k6-usbvfo.md): the ring and its check, which the image's
+# library links (with c/k6/ssbtx_k6.c), and its PC test (in tests/test_mic.py)
+c/common/ssbtx.*
 tests/test_mic.py
 
 [uv380]
@@ -187,6 +190,8 @@ c/common/
 # the base's mic input: only the K6's base links it so far (docs/mic.md)
 !c/common/mic.*
 !c/common/mic_host.c
+# the polar SSB player: only the K6's base links it so far (docs/k6-usbvfo.md)
+!c/common/ssbtx.*
 sotto
 c/*
 modem/__init__.py
@@ -272,6 +277,8 @@ c/common/
 # the base's mic input: only the K6's base links it so far (docs/mic.md)
 !c/common/mic.*
 !c/common/mic_host.c
+# the polar SSB player: only the K6's base links it so far (docs/k6-usbvfo.md)
+!c/common/ssbtx.*
 sotto
 c/*
 modem/__init__.py
@@ -321,6 +328,8 @@ c/common/
 # the base's mic input: only the K6's base links it so far (docs/mic.md)
 !c/common/mic.*
 !c/common/mic_host.c
+# the polar SSB player: only the K6's base links it (its header comes with c/k6/k6_mod.h)
+!c/common/ssbtx.c
 tools/ssb_polar_sweep.py
 tests/test_rt950*
 tests/test_ssb_polar.py
@@ -513,6 +522,7 @@ tools/k6_scan.py
 # (the K6's own header: scan.c names it, for the K6's build only; the Mini's defines SCAN_API_GIVEN)
 c/k6/k6_mod.h
 c/k6/rcc_bits.h
+c/common/ssbtx.h
 # the data link with a K6 (mod/link.h): the packet both ends share lives beside the K6's module,
 # and the UV-21's receiver for this chip family is included as it is
 c/k6/mod/minilink.h

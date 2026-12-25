@@ -347,3 +347,81 @@ def test_level_21_without_tx_hz_keys_on_the_pager_frequency():
     ret, regs, tx = txhz_go(0, rx_hz=440_850_000)
     assert tx["hz"] == [440_850_000]
     assert ret == 11, ret
+
+
+# ---- level 21: the SSB player from a module (the image's model in tests/test_k6_i2s.py) ----
+
+SSB_SRC = r'''
+#define K6_MODULE_LEVEL 21
+#include "k6_mod.h"
+#ifndef HZ
+#define HZ 145750000u
+#endif
+#ifndef PA
+#define PA 1
+#endif
+int k6_main(const k6_api_t *api) {
+  uint32_t bytes, i, got = 0;
+  uint8_t *sc = api->scratch(&bytes);
+  int16_t *mic = (int16_t *)sc, buf[64];
+  ssbtx_ring_t *r = (ssbtx_ring_t *)(sc + 1024);
+  int rc;
+  if (api->tx_hz(HZ)) return -100;
+  if (api->ssb(KM_SSB_OPEN, r, 64) != -1) return -101;    /* not keyed */
+  if (api->tx_on(3000)) return -102;
+  api->tx_pa(PA);
+  if (api->ssb(KM_SSB_OPEN, r, 64) != -1) return -103;    /* the mic not open */
+  if (api->mic(KM_MIC_OPEN, mic, 256) != KM_MIC_GP0) return -104;
+  rc = api->ssb(KM_SSB_OPEN, r, 64);
+  if (rc) {
+    api->tx_off();
+    return -200 + rc;                                       /* outside the gate: -201 */
+  }
+  if (api->ssb(KM_SSB_OPEN, r, 64) != -2) return -105;
+  if (api->ssb(KM_SSB_OPEN, r, 48) != -2) return -106;
+  for (i = 0; i < 40; i++) r->w[r->head++ & r->mask] = SSBTX_PAIR(0x80u | i, 0x00D7u + (i << 8));
+  while (got < 64) {                                        /* 8 ms of mic: 64 ticks */
+    got += (uint32_t)api->mic(KM_MIC_READ, buf, 64);
+    api->delay_us(1000);
+  }
+  api->ssb(KM_SSB_CLOSE, r, 0);
+  api->tx_off();
+  return (int)(r->tail + 1000 * r->dry + 100000 * r->bad);
+}
+'''
+
+
+def ssb_go(hz=145_750_000, pa=1):
+    import tempfile
+    with tempfile.TemporaryDirectory() as d:
+        p = os.path.join(d, "ssb.c")
+        with open(p, "w") as f:
+            f.write(f"#define HZ {hz}u\n#define PA {pa}\n" + SSB_SRC)
+        code = build(p)
+    core, tx = {"mic_fn": lambda k: 0}, {}
+    regs = {0x30: 0xBFF1, 0x33: 0x9100, 0x34: 0x0007}
+    ret, said, regs, writes = run_k6(regs, src=SSB_SRC, code=code, level=21, tx=tx, core=core,
+                                     spare=4096)
+    return ret, regs, tx, writes
+
+
+@need_clang
+def test_level_21_ssb_player_plays_the_ring_keyed_with_the_mic_open():
+    ret, regs, tx, writes = ssb_go()
+    tail, dry, bad = ret % 1000, ret // 1000 % 100, ret // 100000
+    assert (tail, bad) == (40, 0), ret
+    assert dry > 0                         # the ring ran out before the 64 ticks did
+    assert [(a, b) for _, a, b in tx["ssb"]] == [(0x80 | i, 0x00D7 + (i << 8)) for i in range(40)]
+    assert regs[0x36] == 0x27D7 and regs[0x70] == 0xA7
+    assert not any(r in (0x36, 0x70) for r, _ in writes)   # the player's writes, not the module's
+    t = [u for u, _, _ in tx["ssb"]]
+    assert all(b - a == 125 for a, b in zip(t, t[1:]))      # one pair a sample, 8 kHz
+
+
+@need_clang
+def test_level_21_ssb_player_refused_outside_the_gate():
+    # 50.200: keyed (the harmonic check's carrier), the mic open with the PA off (the old rule),
+    # but the player needs the gate
+    ret, regs, tx, writes = ssb_go(50_200_000, pa=0)
+    assert ret == -201, ret
+    assert "ssb" not in tx

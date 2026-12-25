@@ -93,5 +93,28 @@ API level 21 (this PR, not yet on the radio) lifts all three, with the gate writ
 higher APC or PA gain, REG_37 and unkeyed REG_36 refused, and 50.200 keying with the envelope
 still shut.
 
-Still to come: the module's transmit half. Two register writes a sample at 8 kHz don't fit
-through the API's bit-banged bus (about 100 us a write), so it needs a faster path first.
+### The SSB player
+
+Two register writes a sample at 8 kHz don't fit through the API: `c/k6/mod/busprobe.c` (receive
+only, run k6-busprobe-a, 2026-12-25) timed the image's `fd_write` at 102 us and `fd_read` at 99 us
+on our K6. Its own bit-bang on the same pins (PB3 SCN, PB5 SCK, PB6 SDA) took 5.5 us a write with
+no waits and 7.0 us with one spin, and all 256 words read back right at every wait.
+
+So level 21 adds `ssb()`, a player in the base (`c/common/ssbtx.c`, `c/k6/ssbtx_k6.c`). The module
+computes pairs of REG_70 (the FSK tone-2 gain: the frequency offset) and REG_36 (the envelope)
+into a ring in its scratch; TIM15's 8 kHz mic interrupt writes one pair after each mic sample with
+the fast bus (about 14 us a pair, 11 % of the CPU), so the voice in and the RF out keep step.
+Every pair is checked on its way out: REG_70 must be tone 2 alone, and REG_36 must pass
+`mic_pa_ok`. The first pair that fails stops the player, and nothing of it is written. The FD6818
+driver (`fd6818.rs`) raises `fd6818_bus_busy` for each of its own transfers, and a tick that finds
+it set waits for the next, so neither cuts the other's transfer in two. The player needs `tx_on`
+inside the gate and the mic open; a mic close, `tx_off` and the module's return stop it.
+
+Tests: `tests/test_k6_ssbtx.py` (the player's own bus decoded in the emulator: pairs in order,
+nothing on an empty ring or a busy bus, a bad envelope stopping it), `tests/test_mic.py` (the
+ring and its check on a PC), `tests/test_k6_mic_base.py` (the API from a level-21 module: one pair
+every 125 us, refused unkeyed, with the mic closed and outside the gate).
+
+Still to come: the module's transmit half (mic, Hilbert transform, polar pairs, AG7EW CW ID),
+then a keyed probe of the FD6818's held-FSK frequency against REG_70's gain on 145.750 at low
+power, the Pluto listening.

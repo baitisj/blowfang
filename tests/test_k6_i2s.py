@@ -40,7 +40,8 @@ NAMES = ["say", "ticks", "fd_read", "fd_write", "delay_us", "tune", "rx_hz", "ms
          "spk",
          "key_locked",
          "mic",
-         "tx_hz"]
+         "tx_hz",
+         "ssb"]
 FL_LO, FL_HI, FL_READ_HI = 0x0F0000, 0x100000, 0x200000   # level 5's flash (c/k6/k6_mod.h)
 OB_LO, OB_HI = 0x190000, 0x1A0000                         # level 15's outbox (fl_prog, fl_erase too)
 REFUSED = (0x30, 0x33, 0x36, 0x37)
@@ -235,12 +236,43 @@ def run(regs, moder=0, i2s_en=(0x31, 1), gp0_gate=True, src=SRC, model=None, spa
         core.setdefault("mic_log", []).append(("close", st["us"], core["mic_lost"]))
         return core["mic_lost"]
 
+    def ssb_drain(uc):
+        """level 21's SSB player (c/common/ssbtx.h): one tick per 125 us since the open, each the
+        ring's next pair checked and written to REG_70 / REG_36 (tx["ssb"] logs (us, r70, r36)),
+        an empty ring counted dry, the first bad word stopping it (bad = 1)"""
+        if core is None or not core.get("ssb_on"):
+            return
+        ring = core["ssb_ring"]
+        head, tail, mask, dry, late, bad = struct.unpack("<6I", bytes(uc.mem_read(ring, 24)))
+        due = (st["us"] - core["ssb_t0"]) // 125
+        while core["ssb_ticks"] < due and core.get("ssb_on"):
+            core["ssb_ticks"] += 1
+            if tail == head:
+                dry += 1
+                continue
+            w = struct.unpack("<I", bytes(uc.mem_read(ring + 24 + 4 * (tail & mask), 4)))[0]
+            r70, r36 = w >> 16, w & 0xFFFF
+            if r70 & 0xFF00 or not mic_pa_ok(r36, (tx or {}).get("pa_low", 0xAAD7)):
+                bad, core["ssb_on"] = 1, False
+                break
+            tail += 1
+            regs[0x70], regs[0x36] = r70, r36
+            tx.setdefault("ssb", []).append((core["ssb_t0"] + 125 * core["ssb_ticks"], r70, r36))
+        uc.mem_write(ring + 4, struct.pack("<I", tail))
+        uc.mem_write(ring + 12, struct.pack("<3I", dry, late, bad))
+
+    def ssb_close(uc):
+        if core is not None and core.get("ssb_on"):
+            ssb_drain(uc)
+            core["ssb_on"] = False
+
     def on_stub(uc, addr, size, _):
         name = NAMES[(addr - stubs) // 16]
         if calls is not None:
             calls.append((name, st["us"]))
         r0, r1, r2 = uc.reg_read(A.UC_ARM_REG_R0), uc.reg_read(A.UC_ARM_REG_R1), uc.reg_read(A.UC_ARM_REG_R2)
         ret = 0
+        ssb_drain(uc)
         if name == "say":
             st["said"].append(bytes(uc.mem_read(r0, 64)).split(b"\0")[0].decode())
             assert len(st["said"][-1]) <= 60, st["said"][-1]
@@ -348,6 +380,7 @@ def run(regs, moder=0, i2s_en=(0x31, 1), gp0_gate=True, src=SRC, model=None, spa
                     regs[0x33] = (regs.get(0x33, 0) & ~0x2000) | 0x0020
                 elif name == "tx_off":
                     if core is not None and core.get("mic_open"):
+                        ssb_close(uc)              # level 21: and the SSB player before it
                         mic_close()                # level 20: tx_off closes the mic input
                     regs[0x30], st["pa"] = 0xBFF1, False
                     regs[0x33] = regs.get(0x33, 0) & ~0x0020
@@ -529,6 +562,7 @@ def run(regs, moder=0, i2s_en=(0x31, 1), gp0_gate=True, src=SRC, model=None, spa
                     core["mic_taken"] += ret
                     st["us"] += 2 + ret // 8
             elif r0 == 2:
+                ssb_close(uc)                      # level 21: the player rides the mic's interrupt
                 ret = mic_close()
             else:
                 ret = -1
@@ -539,6 +573,26 @@ def run(regs, moder=0, i2s_en=(0x31, 1), gp0_gate=True, src=SRC, model=None, spa
                 ret = -2
             elif any(a <= r0 <= b for a, b in MOD_TX_RANGES):
                 st["tx_hz"], ret = r0, 0
+            else:
+                ret = -1
+        elif name == "ssb":
+            # level 21: the polar SSB player. op 0 opens on the ring at r1 (r2 slots): keyed inside
+            # the gate with the mic open, else -1; -2 open already; -3 the ring. op 1 closes.
+            assert level >= 21 and core is not None, f"ssb called (level {level})"
+            if r0 == 0:
+                if not (st.get("keyed") and core.get("mic_open") and mic_air_ok(st.get("key_hz", rx_hz))
+                        and r1):
+                    ret = -1
+                elif core.get("ssb_on"):
+                    ret = -2
+                elif r2 < 16 or r2 & (r2 - 1):
+                    ret = -3
+                else:
+                    uc.mem_write(r1, struct.pack("<6I", 0, 0, r2 - 1, 0, 0, 0))
+                    core.update(ssb_on=True, ssb_ring=r1, ssb_t0=st["us"], ssb_ticks=0)
+                    ret = 0
+            elif r0 == 1:
+                ssb_close(uc)
             else:
                 ret = -1
         elif name == "key_locked":

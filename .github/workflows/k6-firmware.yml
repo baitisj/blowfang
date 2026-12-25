@@ -219,6 +219,7 @@ jobs:
             tests/test_k6_update.py \
             tests/test_k6_usbvfo.py \
             tests/test_k6_busprobe.py \
+            tests/test_k6_ssbtx.py \
             tests/test_k6_vlr.py \
             tests/test_k6_wdog.py \
             tests/test_k6_web_install.py \

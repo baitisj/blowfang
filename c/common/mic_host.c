@@ -2,6 +2,11 @@
  *
  *   mic_host gate HZ...                 one line per HZ: "HZ 0|1" (mic_air_ok)
  *   mic_host pa LOW VALUE...            one line per VALUE (hex): "VALUE 0|1" (mic_pa_ok)
+ *   mic_host ssb LOW SLOTS PAIR...      c/common/ssbtx.h: the ring started with SLOTS slots (low
+ *                                       power word LOW, hex), each PAIR (hex, REG_70 << 16 |
+ *                                       REG_36) queued, then one "next R WORD" line per
+ *                                       ssbtx_next until two in a row write nothing, then
+ *                                       "dry D late L bad B"
  *   mic_host feed RING STEP T0 H0 [T H]...   mic_start, then mic_feed per pair; prints
  *                                       "feed SLOTS" per pair, then "lost L fills F" and the
  *                                       ring's samples as "read N S1 S2 ..." (mic_read)
@@ -15,6 +20,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "mic.h"
+#include "ssbtx.h"
 
 static void dump(mic_t *m) {
   int16_t out[65536];
@@ -42,6 +48,27 @@ int main(int argc, char **argv) {
       uint16_t v = (uint16_t)strtoul(argv[i], 0, 16);
       printf("%04x %d\n", (unsigned)v, mic_pa_ok(v, low));
     }
+    return 0;
+  }
+  if (argc >= 4 && !strcmp(argv[1], "ssb")) {
+    static uint32_t mem[8 + 4096];
+    ssbtx_ring_t *r = (ssbtx_ring_t *)mem;
+    ssbtx_t s;
+    uint32_t w = 0, i;
+    int k, idle = 0;
+    printf("start %d\n", ssbtx_start(&s, r, (uint32_t)strtoul(argv[3], 0, 10),
+                                     (uint16_t)strtoul(argv[2], 0, 16)));
+    if (!s.on)
+      return 0;
+    for (i = 4; i < (uint32_t)argc && r->head - r->tail <= r->mask; i++)
+      r->w[r->head++ & r->mask] = (uint32_t)strtoul(argv[i], 0, 16);
+    while (idle < 2) {
+      w = 0;
+      k = ssbtx_next(&s, &w);
+      printf("next %d %08x\n", k, (unsigned)w);
+      idle = k == 1 ? 0 : idle + 1;
+    }
+    printf("dry %u late %u bad %u\n", (unsigned)r->dry, (unsigned)r->late, (unsigned)r->bad);
     return 0;
   }
   if (argc >= 6 && !strcmp(argv[1], "feed")) {

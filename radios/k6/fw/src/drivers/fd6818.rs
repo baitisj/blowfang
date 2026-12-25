@@ -5,6 +5,17 @@ use kd32f328_pac::gpiof;
 
 const BIT_DELAY_US: u32 = 1;
 
+/// Nonzero for the length of each register transfer below: the polar SSB player
+/// (c/k6/ssbtx_k6.c) writes this bus from TIM15's interrupt and skips a tick that finds it set,
+/// so neither cuts the other's transfer in two.
+#[export_name = "fd6818_bus_busy"]
+static mut FD6818_BUS_BUSY: u8 = 0;
+
+#[inline(always)]
+fn bus_busy(on: bool) {
+    unsafe { core::ptr::write_volatile(core::ptr::addr_of_mut!(FD6818_BUS_BUSY), on as u8) };
+}
+
 const REG_FREQ_LO: u8 = 0x38;
 const REG_FREQ_HI: u8 = 0x39;
 const REG_STATE: u8 = 0x30; // REG_03H in datasheet
@@ -1263,6 +1274,7 @@ impl<'a> Fd6818<'a> {
 
     /// write 16bit reg
     fn write_reg(&mut self, syst: &mut SYST, addr: u8, value: u16) {
+        bus_busy(true);
         board::set_fd6818_scn(self.gpiob, false);
         delay::us(syst, BIT_DELAY_US);
         self.write_bits(syst, addr & 0x7F);
@@ -1271,10 +1283,12 @@ impl<'a> Fd6818<'a> {
         board::set_fd6818_scn(self.gpiob, true);
         delay::us(syst, BIT_DELAY_US);
         board::set_fd6818_sck(self.gpiob, false);
+        bus_busy(false);
     }
 
     /// read 16bit reg
     fn read_reg(&mut self, syst: &mut SYST, addr: u8) -> u16 {
+        bus_busy(true);
         board::set_fd6818_scn(self.gpiob, false);
         delay::us(syst, BIT_DELAY_US);
         self.write_bits(syst, addr | 0x80);
@@ -1290,6 +1304,7 @@ impl<'a> Fd6818<'a> {
         delay::us(syst, BIT_DELAY_US);
         board::set_fd6818_sda(self.gpiob, false);
         board::set_fd6818_sck(self.gpiob, false);
+        bus_busy(false);
 
         data
     }

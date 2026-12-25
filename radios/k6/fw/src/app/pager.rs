@@ -373,6 +373,8 @@ mod ffi {
         pub mic: unsafe extern "C" fn(i32, *mut i16, i32) -> i32,
         // level 21: where the next tx_on keys (the USB transceiver, docs/k6-usbvfo.md)
         pub tx_hz: unsafe extern "C" fn(u32) -> i32,
+        // level 21: the polar SSB player (c/common/ssbtx.h)
+        pub ssb: unsafe extern "C" fn(i32, *mut u32, u32) -> i32,
     }
     /// c/k6/k6_lib.h kl_flash_t and kl_info_t
     #[repr(C)]
@@ -463,6 +465,7 @@ static MOD_API: ffi::K6Api = ffi::K6Api {
     key_locked: mod_key_locked,
     mic: mod_mic,
     tx_hz: mod_tx_hz,
+    ssb: mod_ssb,
 };
 
 // ---- level 11: a sotto receiver's message played (Jeff 2026-11-19, "proceed with playback") ----
@@ -4182,9 +4185,11 @@ extern "C" {
     fn mic_air_ok(hz: u32) -> i32;
     fn mic_pa_ok(value: u16, low: u16) -> i32;
     fn mic_k6_open(ring: *mut i16, n: u32) -> i32;
-    fn mic_k6_isr();
     fn mic_k6_read(out: *mut i16, n: u32) -> u32;
     fn mic_k6_close() -> u32;
+    fn ssbtx_k6_open(ring: *mut u32, slots: u32, low: u16) -> i32;
+    fn ssbtx_k6_close();
+    fn k6_tim15_isr();
 }
 
 const MIC_OPEN: i32 = 0;
@@ -4247,7 +4252,8 @@ unsafe extern "C" fn mod_mic(op: i32, buf: *mut i16, n: i32) -> i32 {
             if app.radio.fd6818.reg_read(syst, MOD_PA) & MOD_PACTL != 0 && !mic_air() {
                 return -4;
             }
-            if !crate::hal::txdog::irq_vector(crate::hal::txdog::V_TIM15, mic_k6_isr) {
+            // TIM15's interrupt: the mic's sample, then the SSB player's pair (c/k6/ssbtx_k6.c)
+            if !crate::hal::txdog::irq_vector(crate::hal::txdog::V_TIM15, k6_tim15_isr) {
                 return -1;
             }
             let r = unsafe { mic_k6_open(buf, n as u32) };
@@ -4283,6 +4289,47 @@ unsafe extern "C" fn mod_mic(op: i32, _buf: *mut i16, _n: i32) -> i32 {
     }
 }
 
+const SSB_OPEN: i32 = 0;
+const SSB_CLOSE: i32 = 1;
+
+/// Level 21 (the USB transceiver, Jeff 2026-12-25): the polar SSB player. op 0 starts it on the
+/// module's ring (c/common/ssbtx.h ssbtx_ring_t, slots pairs of REG_70 and REG_36, a power of
+/// two, 16 or more): TIM15's mic interrupt writes one pair a sample with c/k6/ssbtx_k6.c's own
+/// fast bus, each pair checked there (REG_70 tone 2 only, REG_36 within mic_pa_ok against this
+/// radio's low power word). Needs tx_on inside the transmit gate and the mic open: 0, -1 not so,
+/// -2 open already, -3 the ring. op 1 stops it; so do mic_close (tx_off, the module's return).
+#[cfg(not(feature = "lean"))]
+unsafe extern "C" fn mod_ssb(op: i32, ring: *mut u32, slots: u32) -> i32 {
+    api_in();
+    mod_tx_guard();
+    let c = unsafe { &*addr_of!(MOD_CTX) };
+    match op {
+        SSB_OPEN => {
+            if !c.tx || !c.mic || c.app.is_null() || ring.is_null() || !mic_air() {
+                return -1;
+            }
+            let (app, _) = unsafe { mod_ctx() };
+            let low = app.radio.fd6818.pa_low_word();
+            unsafe { ssbtx_k6_open(ring, slots, low) }
+        }
+        SSB_CLOSE => {
+            unsafe { ssbtx_k6_close() };
+            0
+        }
+        _ => -1,
+    }
+}
+
+#[cfg(feature = "lean")]
+unsafe extern "C" fn mod_ssb(op: i32, _ring: *mut u32, _slots: u32) -> i32 {
+    api_in();
+    if op == SSB_CLOSE {
+        0
+    } else {
+        -1
+    }
+}
+
 /// The mic input closed, if open: the interrupt masked, the parts put back, REG_30's mic bit,
 /// REG_33's GP0 enable and REG_34's GP0 select as they were. The samples lost to a full ring.
 #[cfg(not(feature = "lean"))]
@@ -4292,6 +4339,7 @@ fn mic_close() -> u32 {
         return 0;
     }
     crate::hal::txdog::irq(crate::hal::txdog::IRQ_TIM15, false);
+    unsafe { ssbtx_k6_close() };
     let lost = unsafe { mic_k6_close() };
     c.mic = false;
     if !c.app.is_null() {

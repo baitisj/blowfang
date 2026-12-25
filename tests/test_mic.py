@@ -36,6 +36,7 @@ def host(tmp_path_factory):
         "-I" + COMMON,
         os.path.join(COMMON, "mic_host.c"),
         os.path.join(COMMON, "mic.c"),
+        os.path.join(COMMON, "ssbtx.c"),
         "-o",
         exe,
         "-lm",
@@ -120,6 +121,36 @@ def test_the_pa_level_never_above_low_power(host):
     assert {int(a, 16): int(b) for a, b in (ln.split() for ln in lines)} == cases
     # a low word without bit 6 keeps it clear
     assert host("pa", "aa97", "aad7", "aa97") == ["aad7 0", "aa97 1"]
+
+
+def test_the_ssb_player_plays_checked_pairs_and_stops_on_a_bad_one(host):
+    # c/common/ssbtx.h: pairs (REG_70 << 16 | REG_36) out in order, then the ring dry
+    assert host("ssb", "aad7", "16", "008040d7", "00a0aad7", "00ff0057") == [
+        "start 0",
+        "next 1 008040d7",
+        "next 1 00a0aad7",
+        "next 1 00ff0057",
+        "next 0 00000000",
+        "next 0 00000000",
+        "dry 2 late 0 bad 0",
+    ]
+    # an envelope over low power stops it, and nothing after it plays
+    assert host("ssb", "aad7", "16", "008040d7", "0080abd7", "008040d7") == [
+        "start 0",
+        "next 1 008040d7",
+        "next -1 00000000",
+        "next 0 00000000",
+        "dry 0 late 0 bad 1",
+    ]
+    # REG_70 with tone 1's byte set: refused the same way
+    assert host("ssb", "aad7", "16", "808040d7")[1:] == [
+        "next -1 00000000",
+        "next 0 00000000",
+        "dry 0 late 0 bad 1",
+    ]
+    # a ring that isn't a power of two, or too small
+    assert host("ssb", "aad7", "24") == ["start -3"]
+    assert host("ssb", "aad7", "8") == ["start -3"]
 
 
 def test_a_sample_is_the_mean_density_at_full_scale(host):
