@@ -1,12 +1,12 @@
 {
  "id": "k6-fskmic-a",
- "status": "queued",
- "queued": "2026-12-25T05:36:42Z",
+ "status": "running",
+ "since": "2026-12-25T05:36:49Z",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "fdf25437ec0605b8264d4926fa79a4b9ecb5de95",
   "path": "jobs/k6-fskmic-a"
  },
  "runner_commit": "73dd8f1d385d976539afc559bb2dd71ffff4bfe7",
- "updated": "2026-12-25T05:36:42Z"
+ "updated": "2026-12-25T05:36:49Z"
 }
