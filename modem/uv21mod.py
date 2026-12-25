@@ -117,9 +117,11 @@ class Failed(Exception):
     pass
 
 
-def upload(port, img, log=print, run_timeout=120.0, line_timeout=2.0, tries=3):
+def upload(port, img, log=print, run_timeout=120.0, line_timeout=2.0, tries=8):
     """Sends the image and runs it; returns (the module's lines, its return value). port: an open
-    pyserial port at 115200 (the radio in SURF)."""
+    pyserial port at 115200 (the radio in SURF). Each line is sent up to `tries` times: a line the
+    radio got wrong changes nothing there (it answers "um bad ..."), and on 2026-12-25 the UV-21's
+    cable garbled a third of the lines for a while (bad hex), more than 3 tries could ride out."""
     rest = [b""]          # what came after the answer (a module's first lines follow "um run")
 
     def answer(want, timeout):
