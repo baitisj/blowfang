@@ -178,3 +178,17 @@ def test_the_base_cutting_the_over_stops_the_player_and_the_module_carries_on():
     assert all(us <= cut[0] for us, _, _ in tx["ssb"])
     for reg in TX_REGS:
         assert regs[reg] == 0x1000 + reg, hex(reg)
+
+
+def test_the_ladder_probe_steps_every_allowed_envelope_code():
+    need_clang()
+    ret, said, regs, writes, tx = go(run_ms=16000, extra=[("UV_TX_LADDER", 1)])
+    assert ret == 0, (ret, said)
+    runs = []
+    for _, r70, r36 in tx["ssb"]:
+        if not runs or runs[-1][0] != (r70, r36):
+            runs.append([(r70, r36), 0])
+        runs[-1][1] += 1
+    held = [k for k, n in runs if n >= 2400 and k[0] == 0x80 | 32]
+    assert [r36 & 0xFF for _, r36 in held] == [0x40] + list(range(0xC0, 0xD8)) + [0x40], held
+    assert all(mic_pa_ok(r36, LOW) for _, r36 in held)

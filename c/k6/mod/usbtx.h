@@ -279,6 +279,26 @@ static int uv_hold(const k6_api_t *api, uv_tx_t *t, void *ctx) {
 }
 #endif
 
+#ifdef UV_TX_LADDER
+/* a bench probe build (-D UV_TX_LADDER, with UV_TX_TEST): in place of the test tone, the carrier
+   held at gain 32 while REG_36's low byte steps through every code the low power word allows,
+   0xC0 to 0xD7 (bit 6 and PACTL on, driver gain 0-2, PA gain 0-7), UV_HOLD_N samples (300 ms)
+   each, between two with PACTL off (0x40), for the Pluto to measure the K6's own envelope ladder
+   (the levels in SL_LADDER are still the Mini's) */
+#ifndef UV_HOLD_N
+#define UV_HOLD_N 2400u
+#endif
+static int uv_ladder(const k6_api_t *api, uv_tx_t *t) {
+  uint32_t c, i;
+  for (c = 0xBFu; c <= 0xD8u; c++) {
+    uint8_t code = (c == 0xBFu || c == 0xD8u) ? 0x40u : uv_cut((uint8_t)c, (uint8_t)t->low);
+    for (i = 0; i < UV_HOLD_N; i++)
+      if (uv_push(api, t, 0x80u | 32u, t->apc | code, 1)) return -1;
+  }
+  return 0;
+}
+#endif
+
 /* the over: keyed at the dial (USB), until the operator lets go; 0, or why not. A bench test
    (test) sends AG7EW first as well as last. */
 static const char *uv_tx(const k6_api_t *api, uint32_t dial, int (*held)(void *), void *ctx, uint32_t test) {
@@ -321,6 +341,10 @@ static const char *uv_tx(const k6_api_t *api, uint32_t dial, int (*held)(void *)
       if (test) t_end = api->ms() + test;  /* the test tone's time, after the ID */
 #ifdef UV_TX_HOLD
       if (!why && uv_hold(api, t, ctx)) why = UV_STOPPED(t);
+      t_end = api->ms();
+#endif
+#ifdef UV_TX_LADDER
+      if (!why && uv_ladder(api, t)) why = UV_STOPPED(t);
       t_end = api->ms();
 #endif
       /* the voice */
