@@ -83,6 +83,20 @@ K6_MODULE_NAME(K6_NAME);
 #ifdef UV_TX
 #include "usbtx.h"
 #endif
+#ifdef UV_ARM
+/* -D UV_ARM=S, a bench build for a voice test (docs/armed-tests.md, cable in): armed on the
+   screen for up to S seconds, then any key is the go ("ARM go" on the cable: the job's Pluto
+   starts recording), and line 5 says PULL CABLE, PTT TALK until the first over (the mic is dead
+   with the cable in). The level-18 keypad locks itself under a module and a locked keypad reads
+   as no key, so the screen says how to unlock it, and the auto-lock is off for the run.
+   UV_ARM_AFTER_MS: STARTING on the screen that long first, so the job's cable logger is on before
+   the ready line (mod.run reads a K6 module's lines for 600 s at most). */
+#define ARM_KEY_TEXT "HOLD * 3S, KEY"
+#ifndef UV_ARM_AFTER_MS
+#define UV_ARM_AFTER_MS 0u
+#endif
+#include "arm_k6.h"
+#endif
 
 #define GPIOA_IDR 0x48000010u
 #define PTT_PIN (1u << 10)
@@ -138,6 +152,7 @@ typedef struct {
 #ifdef UV_LOG_MS
   uint32_t t_log;
 #endif
+  int lock;                    /* UV_ARM: the keypad's auto-lock as found, put back at the end */
 #if defined(UV_TX) && defined(UV_TX_TEST)
   uint8_t tested;              /* the bench build's over went (once, even if it was cut short) */
 #endif
@@ -467,6 +482,34 @@ int k6_main(const k6_api_t *api) {
   s->r7e = api->fd_read(0x7E);
   s->r3d = api->fd_read(0x3D);
   s->r43 = api->fd_read(0x43);
+#ifdef UV_ARM
+  {
+    arm_t arm;
+    arm_cfg_t ac;
+    ac.name = "USB VOICE";
+    ac.wait_s = UV_ARM;
+    ac.hz = 0;
+    ac.dtmf = -1;                       /* (a false DTMF "1" once started a listening check) */
+    ac.clear_dbm = 0;
+    ac.cue = 0;
+    ac.cable_out = 0;
+    if (api->level >= 18) {
+      s->lock = api->setting(KM_SET_LOCK, -1, 0);
+      if (s->lock > 0) api->setting(KM_SET_LOCK, 0, 0);
+    }
+    arm_init(&arm, api);
+    for (now = api->ms(); api->ms() - now < UV_ARM_AFTER_MS;) {
+      arm_screen(&arm, ac.name, "STARTING", "PLEASE WAIT", "");
+      api->delay_us(500000u);
+    }
+    i = arm_go(&arm, &ac) == ARM_NO;
+    arm_hw_light(&arm, -1);
+    if (i) {
+      if (s->lock > 0) api->setting(KM_SET_LOCK, s->lock, 0);
+      return -7;
+    }
+  }
+#endif
   s->odr = (uint16_t)(rd(GPIOB + ODR) & SPK);
   s->st = STEP_HOME;
   s->md = MD_USB;
@@ -479,6 +522,10 @@ int k6_main(const k6_api_t *api) {
   s->t_ptt = api->ms();
   s->dbm = KM_RSSI_DBM(api->fd_read(0x67));
   say(s, 0);
+#ifdef UV_ARM
+  ui_text(&s->u, 5, "PULL CABLE,PTT TALK");
+  s->note = 2;                          /* until the first over */
+#endif
   draw(s);
   ui_now(&s->u);
   while (!km_power_switch_off()) {
@@ -499,7 +546,7 @@ int k6_main(const k6_api_t *api) {
       s->t_ptt = api->ms();
     }
 #endif
-    if (s->note && now - s->t_note >= UV_SAY_MS) s->note = 0, draw(s);
+    if (s->note == 1 && now - s->t_note >= UV_SAY_MS) s->note = 0, draw(s);
     if (now - s->t_meter >= UV_METER_MS) {
       s->t_meter = now;
       s->dbm = KM_RSSI_DBM(api->fd_read(0x67));
@@ -526,6 +573,9 @@ int k6_main(const k6_api_t *api) {
   wr(GPIOB + (s->odr ? BSRR : BRR), SPK);
   if (s->big) api->lcd_big(1, 0);
   ui_release(&s->u);
+#ifdef UV_ARM
+  if (s->lock > 0) api->setting(KM_SET_LOCK, s->lock, 0);
+#endif
   api->say("end");
   return 0;
 }

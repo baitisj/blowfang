@@ -28,7 +28,8 @@ DIAL = 1200                     # usbtx.h UV_TX_DIAL_HZ: the carrier this far un
 # quiet at SL_REST_APC 60, the CW at the voice's peaks (SL_HEAD 230 / 256 of 170)
 APC_MAX = 0xAA
 # 2 m's rest APC comes from our PA model (tools/k6_pa_models/2m.json, through the table tool)
-REST = int(re.search(r"define SL_REST_APC \(s->vhf \? (\d+) :", open(os.path.join(ROOT, "c/k6/mod/usbtx_tables.h")).read()).group(1)) << 8 | 0xD7
+with open(os.path.join(ROOT, "c/k6/mod/usbtx_tables.h")) as _f:
+    REST = int(re.search(r"define SL_REST_APC \(s->vhf \? (\d+) :", _f.read()).group(1)) << 8 | 0xD7
 CW_ON = (170 * 230 >> 8) << 8 | 0xD7
 # 70 cm: Tyler's Orange tables, the APC no higher than 60 (our K6's loop swings at 70-100)
 APC_MAX_70 = 60
@@ -270,6 +271,22 @@ def test_the_steadiness_probe_holds_each_word_then_writes_them_itself():
     on = [us for n, _, us in tx["log"] if n == "tx_on"][0]
     own = [v for r, v, us in tx["w"] if r == 0x36 and us > on]
     assert [0xAAD6, 0x58D7, 0x41D6] == [v for v in own if v in (0xAAD6, 0x58D7, 0x41D6)][-3:]
+
+
+def test_the_armed_voice_build_waits_for_a_key_then_runs():
+    need_clang()
+    code = build(SRC, [("UV_ARM", 600), ("UV_ARM_AFTER_MS", 1000), ("UV_TX_TEST", 6000), ("UV_RUN_MS", 13000)])
+    r = {**START, **AURA, 0x36: LOW, **{reg: 0x1000 + reg for reg in TX_REGS}}
+    tx = {}
+    ret, said, regs, writes = run(r, code=code, level=21, lcd={}, keypad=[], tx=tx, spare=12704, scratch_at=0x10000,
+                                  count=600_000_000, mmio=[gpioa()], paint=True, keys=[(4_000_000, 4_200_000)],
+                                  settings={}, core={"mv": 7900, "mic_fn": lambda k: 0})
+    assert ret == 0, (ret, said)
+    ready = [i for i, line in enumerate(said) if line.startswith("ARM ready name=USB_VOICE")]
+    go = [i for i, line in enumerate(said) if line.startswith("ARM go via=key")]
+    keyed = [i for i, line in enumerate(said) if line.startswith("usbvfo tx ")]
+    assert ready and go and keyed and ready[0] < go[0] < keyed[0], said[:12]
+    assert "dtmf=-1" in said[ready[0]]
 
 
 def test_the_frequency_probe_plays_its_squares_and_pulses():
