@@ -670,7 +670,7 @@ The fixed take (k6-micgp0-nowait-f, cable in, a quiet room): TIM3 high for 0.506
 GP0 half's rest +0.013 of full scale, room noise rms 0.0014. The route works on our K6.
 
 **The tone take (2026-12-24 evening, job k6-micgp0-tones-f, K6 on main 3643af3).** The operator
-played `tools`' five-tone chord (200, 300, 450, 700, 1000 Hz) from a phone at the mic, cable out.
+played a five-tone chord (200, 300, 450, 700, 1000 Hz) from a phone at the mic, cable out.
 Each tone's level under its own route's 1000 Hz, GP0 minus PA11: 200 Hz -0.7 dB, 300 Hz -1.7 dB,
 450 Hz -2.3 dB, 700 Hz -1.3 dB. So the two routes have nearly the same low end; GP0 carries no
 extra high-pass worth fixing. (An earlier take the same evening, k6-micgp0-tones-e on the image
