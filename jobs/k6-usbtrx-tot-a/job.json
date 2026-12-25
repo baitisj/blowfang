@@ -1,0 +1,115 @@
+{
+ "id": "k6-usbtrx-tot-a",
+ "who": "usbvfo",
+ "freq_mhz": 440.85,
+ "minutes": 30,
+ "sources_commit": "c55aa2261e2c734b0ebfa2d045331fa6f7193f7e",
+ "steps": [
+  {
+   "do": "radio.identify",
+   "radio": "k6"
+  },
+  {
+   "do": "k6.install",
+   "bundle": "job:blowfang-k6-c55aa22.zip",
+   "fetch": true,
+   "ci_artifact": 17830401358,
+   "commit": "c55aa2261e2c734b0ebfa2d045331fa6f7193f7e",
+   "args": [
+    "--no-backup",
+    "--verify"
+   ]
+  },
+  {
+   "do": "mod.run",
+   "radio": "k6",
+   "args": [
+    "hello"
+   ],
+   "seconds": 60
+  },
+  {
+   "do": "mod.run",
+   "radio": "k6",
+   "args": [
+    "totk6",
+    "TK_DELAY_MS=6000"
+   ],
+   "seconds": 60,
+   "background": true
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "rx",
+    "run:tot.cf32",
+    "--hz",
+    "440845000",
+    "--seconds",
+    "25",
+    "--gain",
+    "10"
+   ],
+   "timeout": 580
+  },
+  {
+   "do": "wait",
+   "file": "k6mod.log",
+   "pattern": "tk tot=",
+   "seconds": 60,
+   "continue_on_error": true
+  },
+  {
+   "do": "decode",
+   "args": [
+    "carrier",
+    "run:tot.cf32",
+    "run:tot_carrier.json"
+   ],
+   "timeout": 600
+  },
+  {
+   "do": "mod.run",
+   "radio": "k6",
+   "args": [
+    "usbtrx",
+    "UV_HOME_HZ=440850600",
+    "UV_TX_TEST=6000",
+    "UV_TX_MAX_MS=4000",
+    "UV_RUN_MS=25000"
+   ],
+   "seconds": 60,
+   "background": true
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "rx",
+    "run:cut.cf32",
+    "--hz",
+    "440845000",
+    "--seconds",
+    "25",
+    "--gain",
+    "10"
+   ],
+   "timeout": 580
+  },
+  {
+   "do": "wait",
+   "file": "k6mod.log",
+   "pattern": "TX: CUT|usbvfo tx end|TX REFUSED",
+   "seconds": 60,
+   "continue_on_error": true
+  },
+  {
+   "do": "decode",
+   "args": [
+    "carrier",
+    "run:cut.cf32",
+    "run:cut_carrier.json"
+   ],
+   "timeout": 600
+  }
+ ]
+}
