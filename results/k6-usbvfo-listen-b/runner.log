@@ -1,0 +1,5 @@
+2026-12-25T08:01:32Z job k6-usbvfo-listen-b by usbvfo, checkout /home/baitisj/blowfang-work/worktrees/inbox-29ef8d42c4a6 at 29ef8d42c4a6563fbbea363974283a57d08ff1c9, module sources /home/baitisj/blowfang-work/worktrees/src-44635ca336bf at 44635ca336bf5da50e83d4d4eb4d6dea465a16b6
+2026-12-25T08:01:32Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-29ef8d42c4a6/tools/k6_install.py --port /dev/ttyUSB2 --key-file /home/baitisj/.config/sotto/k6-mod.key run /home/baitisj/blowfang-work/worktrees/src-44635ca336bf/c/k6/mod/usbvfo.c -D UV_HOME_HZ=145750000 -D UV_RUN_MS=150000 --log /home/baitisj/blowfang-work/runs/queue/k6-usbvfo-listen-b/k6mod.log --seconds 200
+2026-12-25T08:01:34Z step 1 (mod.run) rc=0
+2026-12-25T08:03:04Z step 2 (wait) rc=1 (no /usbvfo 145.75000 USB/ in /home/baitisj/blowfang-work/runs/queue/k6-usbvfo-listen-b/k6mod.log)
+2026-12-25T08:03:04Z job k6-usbvfo-listen-b failed: step 2 (wait): no /usbvfo 145.75000 USB/ in /home/baitisj/blowfang-work/runs/queue/k6-usbvfo-listen-b/k6mod.log

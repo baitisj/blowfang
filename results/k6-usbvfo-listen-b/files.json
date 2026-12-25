@@ -1,0 +1,9 @@
+[
+ {
+  "name": "mod.run.out",
+  "bytes": 88,
+  "sha256": "bfc815f9d5988da55a00aff03bcffd8f7020d87f56fb035aeb6c1a5eff22526e",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-usbvfo-listen-b/mod.run.out"
+ }
+]
