@@ -1,12 +1,12 @@
 {
  "id": "k6-usbtrx-voice-jeff-b",
- "status": "queued",
- "queued": "2026-12-25T19:52:56Z",
+ "status": "running",
+ "since": "2026-12-25T19:54:04Z",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "f4e62d30ef952f0fc390d165d677e034b7c8dba9",
   "path": "jobs/k6-usbtrx-voice-jeff-b"
  },
  "runner_commit": "0b0a9a5cdd52be7759bf0aa579547fb25990bb33",
- "updated": "2026-12-25T19:52:56Z"
+ "updated": "2026-12-25T19:54:04Z"
 }
