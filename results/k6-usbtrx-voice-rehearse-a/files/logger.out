@@ -1,0 +1,11 @@
+listening (Ctrl-C to stop) ...
+K6 MOD say ARM ready name=USB_VOICE go=any dtmf=1 cue=0 wait_s=900
+K6 MOD say ARM go via=dtmf s=5
+K6 MOD say usbvfo 145.75000 USB
+K6 MOD say usbvfo tx 145.75000 test
+K6 MOD tx hz=145748800
+K6 MOD tx on hz=145748800 max=63000 ms
+K6 MOD tx timeout
+K6 MOD tx off
+K6 MOD say usbvfo tx dry=0 late=0
+K6 MOD say TX: CUT (TIMEOUT)

@@ -1,7 +1,91 @@
 {
  "id": "k6-usbtrx-voice-rehearse-a",
- "status": "running",
- "since": "2026-12-25T10:04:35Z",
+ "who": "usbvfo",
+ "started": "2026-12-25T10:04:38Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mod.run",
+   "started": "2026-12-25T10:04:38Z",
+   "ended": "2026-12-25T10:04:40Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "wait",
+   "started": "2026-12-25T10:04:40Z",
+   "ended": "2026-12-25T10:05:08Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "logger",
+   "started": "2026-12-25T10:05:08Z",
+   "ended": "2026-12-25T10:05:10Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "arm",
+   "started": "2026-12-25T10:05:10Z",
+   "ended": "2026-12-25T10:05:21Z",
+   "rc": 0
+  },
+  {
+   "n": 5,
+   "do": "pluto",
+   "started": "2026-12-25T10:05:21Z",
+   "ended": "2026-12-25T10:05:33Z",
+   "rc": 0
+  },
+  {
+   "n": 6,
+   "do": "arm",
+   "started": "2026-12-25T10:05:33Z",
+   "ended": "2026-12-25T10:05:33Z",
+   "rc": 0
+  },
+  {
+   "n": 7,
+   "do": "pluto",
+   "started": "2026-12-25T10:05:33Z",
+   "ended": "2026-12-25T10:07:24Z",
+   "rc": 0
+  },
+  {
+   "n": 8,
+   "do": "decode",
+   "started": "2026-12-25T10:07:24Z",
+   "ended": "2026-12-25T10:07:27Z",
+   "rc": 0
+  },
+  {
+   "n": 9,
+   "do": "decode",
+   "started": "2026-12-25T10:07:27Z",
+   "ended": "2026-12-25T10:07:31Z",
+   "rc": 0
+  },
+  {
+   "n": 10,
+   "do": "logger.stop",
+   "started": "2026-12-25T10:07:31Z",
+   "ended": "2026-12-25T10:07:32Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-3eb9d33fad08",
+ "head": "3eb9d33fad0825cd73ac8d4f7fbe4417b8f53642",
+ "sources": "/home/baitisj/blowfang-work/worktrees/src-6f4ee42ca709",
+ "sources_head": "6f4ee42ca70946f23fefa3755d5be696f1316313",
+ "ended": "2026-12-25T10:07:32Z",
+ "battery": {
+  "k6": {
+   "state": "UNKNOWN",
+   "why": "no line from the radio"
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "564f553d92d6604ca345759e2597c33fbdbb453d",
@@ -29,5 +113,5 @@
   "go_to_next_s": 7
  },
  "runner_commit": "3eb9d33fad0825cd73ac8d4f7fbe4417b8f53642",
- "updated": "2026-12-25T10:05:36Z"
+ "updated": "2026-12-25T10:07:58Z"
 }

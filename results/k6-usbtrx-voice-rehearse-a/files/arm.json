@@ -1,0 +1,21 @@
+{
+ "phase": "go",
+ "file": "k6mod.log",
+ "armed_utc": "2026-12-25T10:05:21Z",
+ "line": "ARM ready name=USB_VOICE go=any dtmf=1 cue=0 wait_s=900",
+ "name": "USB VOICE",
+ "go_key": "any",
+ "dtmf": "1",
+ "cue": "0",
+ "wait_s": "900",
+ "go_utc": "2026-12-25T10:05:26Z",
+ "seen_utc": "2026-12-25T10:05:33Z",
+ "via": "dtmf",
+ "waited_s": "5",
+ "next": {
+  "step": 7,
+  "do": "pluto rx",
+  "utc": "2026-12-25T10:05:33Z"
+ },
+ "go_to_next_s": 7
+}
