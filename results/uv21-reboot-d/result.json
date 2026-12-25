@@ -1,0 +1,12 @@
+{
+ "id": "uv21-reboot-d",
+ "status": "queued",
+ "queued": "2026-12-25T06:31:31Z",
+ "inbox": {
+  "branch": "claude/bench-jobs",
+  "commit": "57413e1988e7c82bfa4b409ce01cfde381d31f35",
+  "path": "jobs/uv21-reboot-d"
+ },
+ "runner_commit": "f76d23c8ae8bcdee9d14df587500bf1c5357eef8",
+ "updated": "2026-12-25T06:31:31Z"
+}
