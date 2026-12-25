@@ -1,0 +1,49 @@
+{
+ "id": "k6-fskrw-a",
+ "who": "usbvfo",
+ "freq_mhz": 440.85,
+ "minutes": 12,
+ "sources_commit": "daab1892e2bbcd79719e4614a3fc68a459fab4ec",
+ "steps": [
+  {
+   "do": "mod.run",
+   "radio": "k6",
+   "args": [
+    "fskrw",
+    "FH_DELAY_MS=6000"
+   ],
+   "seconds": 60,
+   "background": true
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "rx",
+    "run:rw.cf32",
+    "--hz",
+    "440845000",
+    "--seconds",
+    "25",
+    "--gain",
+    "10"
+   ],
+   "timeout": 580
+  },
+  {
+   "do": "wait",
+   "file": "k6mod.log",
+   "pattern": "fh end",
+   "seconds": 60,
+   "continue_on_error": true
+  },
+  {
+   "do": "decode",
+   "args": [
+    "carrier",
+    "run:rw.cf32",
+    "run:rw_carrier.json"
+   ],
+   "timeout": 600
+  }
+ ]
+}
