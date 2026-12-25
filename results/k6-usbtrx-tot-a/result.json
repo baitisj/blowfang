@@ -1,7 +1,7 @@
 {
  "id": "k6-usbtrx-tot-a",
- "status": "queued",
- "queued": "2026-12-25T06:32:52Z",
+ "status": "running",
+ "since": "2026-12-25T06:32:54Z",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "278021ef82cf94d76a8737a62e6c29589c4075de",
@@ -19,5 +19,5 @@
   ]
  },
  "runner_commit": "f76d23c8ae8bcdee9d14df587500bf1c5357eef8",
- "updated": "2026-12-25T06:32:52Z"
+ "updated": "2026-12-25T06:32:54Z"
 }
