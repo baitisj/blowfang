@@ -1,0 +1,12 @@
+{
+ "id": "k6-ssbhold-b",
+ "status": "queued",
+ "queued": "2026-12-25T05:39:56Z",
+ "inbox": {
+  "branch": "claude/bench-jobs",
+  "commit": "061ea9d58154809e35107a1be1595d5b159d1433",
+  "path": "jobs/k6-ssbhold-b"
+ },
+ "runner_commit": "73dd8f1d385d976539afc559bb2dd71ffff4bfe7",
+ "updated": "2026-12-25T05:39:56Z"
+}
