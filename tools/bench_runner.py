@@ -834,6 +834,18 @@ DECODERS = {
             "{1}",
         ),
     },
+    # a WAV -> OUT.flac, lossless, through ffmpeg or flac: the one audio the inbox sends back, for a
+    # take of our own transmissions to be heard off hamlet (Jeff 2026-12-25)
+    "flac": {
+        "repo": "blowfang",
+        "args": ("in", "out"),
+        "build": (),
+        "argv": (
+            "tools/bench_flac.py",
+            "{0}",
+            "{1}",
+        ),
+    },
 }
 
 UV380_READBACK = {"power": "pwr", "zero": "zero", "trim": "trim", "gain": "gain", "emph": "emph",

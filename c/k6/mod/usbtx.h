@@ -50,6 +50,14 @@
 #ifndef UV_TX_TEST_HZ2
 #define UV_TX_TEST_HZ2 0u
 #endif
+#ifndef UV_MIC_GAIN
+#define UV_MIC_GAIN 31           /* REG_7D's mic sensitivity [4:0] while keyed, 0-31 (31: about +15 dB
+                                    over 0, docs/k6-mic-probe.md "micgain"); -1 leaves the base's */
+#endif
+#ifndef UV_TX_TEST_RAMP
+#define UV_TX_TEST_RAMP 0        /* 1: the test tone steps down 6 dB every 2 s, 0 to -48 dB, and again
+                                    (output against input level: a loud voice that came out weaker) */
+#endif
 #ifndef UV_TX_TEST_MIC
 #define UV_TX_TEST_MIC 0         /* 1: the bench build's over takes the mic, not the test tone */
 #endif
@@ -81,6 +89,36 @@ int __aeabi_idiv(int n, int d) {
 
 /* Tyler F. Carr's live SSB (c/k6/mod/ssb_live_dsp.h, from flux_radio) on his 0x4819 tables with
    our K6's held-FSK steps (c/k6/mod/usbtx_tables.h, tools/k6_usbtx_tables.py) */
+/* the gate (SL_QUIET, Q8 dB), the gain control's floor (SL_PEAK_MIN, dB) and the mic sensitivity
+   (REG_7D [4:0], -1: the base's) of one over. Right after the sl_t in uv_tx_t, so that -D UV_LADDER
+   can point the DSP's macros at them: then each over takes the next rung of UV_RUNGS (Jeff
+   2026-12-25: "a hands-on ladder test with changes in amplifier settings with each subsequent over") */
+typedef struct {
+  int32_t quiet, peak_min, mic_gain;
+  int32_t hush;                /* Q8 dB: the input's level under which, after UV_HUSH_HANG, the PA
+                                  goes to its least (REG_36 UV_HUSH_WORD) until the voice is back;
+                                  0: never (the 2 m envelope's floor is only 23 dB down, and the
+                                  mic's hiss went out there between words: ramp2m-a, 12-25) */
+} uv_knobs_t;
+#ifndef UV_HUSH
+#define UV_HUSH 0
+#endif
+#define UV_HUSH_HANG 1200u       /* slots: 300 ms of quiet first */
+#define UV_HUSH_WORD 0x0040u     /* APC 0, the driver at its least: the ladder probe's off word */
+#ifdef UV_LADDER
+#define SL_QUIET (((const uv_knobs_t *)(const void *)(s + 1))->quiet)
+#define SL_PEAK_MIN (((const uv_knobs_t *)(const void *)(s + 1))->peak_min)
+#define UV_RUNG_N 5u
+/* the mic measured 12-25 (take f, the base's REG_7D): its hiss at about 107-111 on the DSP's
+   level scale, speech mostly 120-135, peaks to 159. Rung 0 is the build as it was */
+static const int32_t UV_RUNGS[UV_RUNG_N][4] = {
+    {34340, 141, -1, 0},
+    {34340, 141, 31, 0},
+    {31744, 138, 31, 30720},
+    {30208, 134, 31, 29696},
+    {28672, 130, 31, 30208},
+};
+#endif
 #include "usbtx_tables.h"
 #include "ssb_live_dsp.h"
 
@@ -127,15 +165,19 @@ static const uint32_t UV_CW_UNITS[2] = {0x5771771Du, 0x0001DD11u};
 
 typedef struct {
   sl_t sl;
+  uv_knobs_t k;                /* right after sl: UV_LADDER's macros find it at &sl + 1 */
   int16_t mic[UV_MIC_RING];
   int16_t blk[UV_BLK];
-  uint16_t keep[9];
+  uint16_t keep[10];
   uint16_t apc, low;           /* REG_36's APC byte (<< 8) and the low word's low byte */
   uint32_t ph[2];              /* the test signal's two phases (2^32 a turn) */
   uint8_t gain, env;
   uint16_t word;               /* REG_36 now */
   uint16_t cw, rest;           /* REG_36 for the CW's tone (the voice's loudest) and for quiet */
   uint16_t lv[64];             /* the mic's 4 ms blocks by mean |x|, 1.5 dB bins (0: under 1) */
+  uint16_t hush_n;             /* slots the input has been under k.hush (to UV_HUSH_HANG) */
+  uint16_t rb;                 /* UV_TX_TEST_RAMP: blocks at this step, and the step (6 dB each) */
+  uint8_t rk;
   ssbtx_ring_t ring;           /* last: its UV_TX_RING words follow */
 } uv_tx_t;
 
@@ -184,6 +226,12 @@ static int uv_slot(const k6_api_t *api, uv_tx_t *t, int16_t a, int16_t b) {
   in[0] = in[1] = a;
   in[2] = in[3] = b;
   sl_step(&t->sl, in, &t->gain, &next);
+  if (t->k.hush) {
+    if (t->sl.near >= t->k.hush) t->hush_n = 0;
+    else if (t->hush_n < UV_HUSH_HANG) t->hush_n++;
+    if (t->hush_n >= UV_HUSH_HANG) next = UV_HUSH_WORD;   /* back at once when the voice rises: the
+                                                              ring puts it 32 ms ahead of the voice */
+  }
 #ifdef UV_TX_FIXED_WORD
   next = UV_TX_FIXED_WORD;              /* a bench build: the phase alone, REG_36 held */
 #endif
@@ -216,7 +264,7 @@ static void uv_fsk_hold(const k6_api_t *api) {
   api->fd_write(0x72, (uint16_t)((UV_TX_BAUD * 258111ul + 12500ul) / 25000ul));
 }
 
-static const uint8_t UV_TX_REGS[9] = {0x58, 0x59, 0x5A, 0x5B, 0x5C, 0x5D, 0x70, 0x71, 0x72};
+static const uint8_t UV_TX_REGS[10] = {0x58, 0x59, 0x5A, 0x5B, 0x5C, 0x5D, 0x70, 0x71, 0x72, 0x7D};
 
 /* the gain whose place is nearest hz over the dial (sl_adv: 65536 / 8000 a Hz, 33554 / 4096 here) */
 static uint8_t uv_gain_at(uint32_t hz) {
@@ -447,7 +495,7 @@ static int uv_ladder(const k6_api_t *api, uv_tx_t *t) {
 static void uv_mic_say(const k6_api_t *api) {
   uint32_t bytes = 0, n = 0, c = 0, i, k;
   const uv_tx_t *t = (const uv_tx_t *)api->scratch(&bytes);
-  uint32_t want[4];
+  uint32_t want[5];
   char l[64], *p;
   if (!t || bytes < sizeof *t) return;
   for (i = 0; i < 64u; i++) n += t->lv[i];
@@ -455,28 +503,30 @@ static void uv_mic_say(const k6_api_t *api) {
   want[0] = ui_udiv(n, 10u) + 1u;      /* (no divides in a module: ui_udiv) */
   want[1] = (n >> 1) + 1u;
   want[2] = n - ui_udiv(n, 10u);
-  want[3] = n;
+  want[3] = n - ui_udiv(n, 100u);
+  want[4] = n;
   p = ui_dec(ui_put(l, "usbvfo mic n="), n, 1);
-  for (k = 0, i = 0; i < 64u && k < 4u; i++) {
+  for (k = 0, i = 0; i < 64u && k < 5u; i++) {
     c += t->lv[i];
-    while (k < 4u && c >= want[k]) {
+    while (k < 5u && c >= want[k]) {
       /* bin i: log2(mean |x|) = (i - 1) / 4, so (60 - (i - 1)) * 1.505 dB under 32768 */
       uint32_t db = i ? (uint32_t)(((60u - (i - 1u)) * 385u) >> 8) : 96u;
-      p = ui_dec(ui_put(p, k == 0u ? " p10=-" : k == 1u ? " p50=-" : k == 2u ? " p90=-" : " top=-"), db, 1);
+      p = ui_dec(ui_put(p, k == 0u ? " p10=-" : k == 1u ? " p50=-" : k == 2u ? " p90=-" : k == 3u ? " p99=-" : " top=-"), db, 1);
       k++;
     }
   }
   api->say(l);
 }
 
-static const char *uv_tx(const k6_api_t *api, uint32_t dial, int (*held)(void *), void *ctx, uint32_t test) {
+static const char *uv_tx(const k6_api_t *api, uint32_t dial, int (*held)(void *), void *ctx, uint32_t test,
+                         uint32_t rung) {
   uint32_t bytes, got = 0, i, t_end;
   uv_tx_t *t = (uv_tx_t *)api->scratch(&bytes);
   const char *why = 0;
   int r;
   if (bytes < sizeof *t + 4u * UV_TX_RING) return "TX: NO ROOM";
   if (api->tx_hz(dial - UV_TX_DIAL_HZ)) return "TX: NOT THIS BAND";
-  for (i = 0; i < 9u; i++) t->keep[i] = api->fd_read(UV_TX_REGS[i]);
+  for (i = 0; i < 10u; i++) t->keep[i] = api->fd_read(UV_TX_REGS[i]);
   if (api->tx_on(UV_TX_MAX_MS + 3000u)) return "TX REFUSED";
   t_end = api->ms() + UV_TX_MAX_MS;
   api->tx_pa(1);
@@ -487,6 +537,19 @@ static const char *uv_tx(const k6_api_t *api, uint32_t dial, int (*held)(void *)
   }
   {
     sl_t *s = &t->sl;                   /* the tables' band macros read s->vhf and s->cap */
+#ifdef UV_LADDER
+    t->k.quiet = UV_RUNGS[rung][0];
+    t->k.peak_min = UV_RUNGS[rung][1];
+    t->k.mic_gain = UV_RUNGS[rung][2];
+    t->k.hush = UV_RUNGS[rung][3];
+#else
+    (void)rung;
+    t->k.quiet = SL_QUIET;
+    t->k.peak_min = SL_PEAK_MIN;
+    t->k.mic_gain = UV_MIC_GAIN;
+    t->k.hush = UV_HUSH;
+#endif
+    t->hush_n = 0;
     s->vhf = dial < 300000000u;         /* 2 m: our own PA model (usbtx_tables.h) */
     s->cap = t->apc >> 8;
     sl_init(s);
@@ -495,6 +558,8 @@ static const char *uv_tx(const k6_api_t *api, uint32_t dial, int (*held)(void *)
   }
   t->gain = uv_gain_at(0);
   for (i = 0; i < 64u; i++) t->lv[i] = 0;
+  t->rb = 0;
+  t->rk = 0;
   t->env = uv_cut(0x40u, (uint8_t)t->low);
   t->word = t->rest;                    /* the voice's quiet word */
   t->ph[0] = t->ph[1] = 0;
@@ -505,6 +570,13 @@ static const char *uv_tx(const k6_api_t *api, uint32_t dial, int (*held)(void *)
 #ifdef UV_TX_HOLD
   uv_hold_g32(api, t);                  /* g32 before the mic opens, 300 ms */
 #endif
+  {
+    char l[32];
+    *ui_dec(ui_put(l, "usbvfo 7d gain="), t->keep[9] & 0x1Fu, 1) = 0;   /* the base's, before ours */
+    api->say(l);
+  }
+  if (t->k.mic_gain >= 0)
+    api->fd_write(0x7D, (uint16_t)((t->keep[9] & ~0x001Fu) | ((uint32_t)t->k.mic_gain & 0x1Fu)));
   if (api->mic(KM_MIC_OPEN, t->mic, UV_MIC_RING) != KM_MIC_GP0) {
     why = "TX: NO MIC";
   } else {
@@ -534,21 +606,30 @@ static const char *uv_tx(const k6_api_t *api, uint32_t dial, int (*held)(void *)
         }
         got = 0;
         {
-          /* the mic's level: mean |x| of the block, as log2 with two fraction bits */
+          /* the mic's level: mean |x - the block's mean| (the stream rests at +150..+315, which
+             the band-pass drops), as log2 with two fraction bits */
           uint32_t m = 0, b = 0;
-          for (i = 0; i < UV_BLK; i++) m += (uint32_t)(t->blk[i] < 0 ? -t->blk[i] : t->blk[i]);
-          m >>= 5;                      /* UV_BLK 32 */
+          int32_t dc = 0, d;
+          for (i = 0; i < UV_BLK; i++) dc += t->blk[i];
+          dc >>= 5;                     /* UV_BLK 32 */
+          for (i = 0; i < UV_BLK; i++) d = t->blk[i] - dc, m += (uint32_t)(d < 0 ? -d : d);
+          m >>= 5;
           if (m) {
             while (m >> (b + 1)) b++;
             b = 4u * b + 1u + ((b >= 2u ? m >> (b - 2u) : m << (2u - b)) & 3u);
           }
           if (t->lv[b < 63u ? b : 63u] < 0xFFFFu) t->lv[b < 63u ? b : 63u]++;
         }
+        if (UV_TX_TEST_RAMP && ++t->rb >= 500u) {   /* 2 s of 4 ms blocks */
+          t->rb = 0;
+          t->rk = t->rk >= 8u ? 0u : (uint8_t)(t->rk + 1u);
+        }
         if (test && !UV_TX_TEST_MIC) {
           for (i = 0; i < UV_BLK; i++) {
             int32_t v = uv_sin(t->ph[0]);
             if (UV_TX_TEST_HZ2) v += uv_sin(t->ph[1]);
             else v *= 2;
+            if (UV_TX_TEST_RAMP) v >>= t->rk;
             t->blk[i] = (int16_t)(v > 32767 ? 32767 : v);
             t->ph[0] += UV_PH(UV_TX_TEST_HZ);
             t->ph[1] += UV_PH(UV_TX_TEST_HZ2);
@@ -579,7 +660,7 @@ static const char *uv_tx(const k6_api_t *api, uint32_t dial, int (*held)(void *)
   api->fd_write(0x58, 0);
   api->fd_write(0x70, 0);
   api->tx_off();
-  for (i = 0; i < 9u; i++) api->fd_write(UV_TX_REGS[i], t->keep[i]);
+  for (i = 0; i < 10u; i++) api->fd_write(UV_TX_REGS[i], t->keep[i]);
   return why;
 }
 

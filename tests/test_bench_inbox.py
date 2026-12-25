@@ -276,10 +276,32 @@ def test_repeats_bring_their_own_outputs_back_and_cancel(env, monkeypatch):
 def test_only_small_text_comes_back():
     assert bi.return_why("a/levels.json", 100, bi.RETURN_JOB_MAX) is None
     assert bi.return_why("k6.LOG", 100, bi.RETURN_JOB_MAX) is None
-    for name in ("y.wav", "c.flac", "p.cf32", "r.riq", "fw.itb", "region.bin", "noext"):
+    for name in ("y.wav", "p.cf32", "r.riq", "fw.itb", "region.bin", "noext"):
         assert "not text" in bi.return_why(name, 100, bi.RETURN_JOB_MAX)
     assert "KB" in bi.return_why("big.log", bi.RETURN_FILE_MAX + 1, bi.RETURN_JOB_MAX)
     assert "job's" in bi.return_why("x.log", 100, 99)
+
+
+def test_flac_comes_back_on_its_own_budget():
+    # the flac decoder's output: heard off hamlet (Jeff 2026-12-25), its own budget, not text's
+    assert bi.return_why("take.flac", 9 << 20, 0) is None
+    assert "MB" in bi.return_why("take.flac", bi.RETURN_AUDIO_FILE_MAX + 1, bi.RETURN_JOB_MAX)
+    assert "FLAC" in bi.return_why("take.flac", 100, bi.RETURN_JOB_MAX, 99)
+    assert bi.is_audio_return("A.FLAC") and not bi.is_audio_return("a.wav")
+
+
+def test_a_decode_may_read_an_earlier_jobs_run_folder():
+    j = J("b", {"do": "decode", "args": ["flac", "done:a/take.wav", "run:take.flac"]})
+    assert not [x for x in bi.remote_rules(j, "b") if "done:" in x]
+    m = bi.materialize(j, "/w/runs/inbox/b", "/w/runs/queue/b", "/w/worktrees/inbox-x", None, {"commit": "c"})
+    assert m["steps"][0]["args"] == ["flac", "/w/runs/queue/a/take.wav", "/w/runs/queue/b/take.flac"]
+    for bad in (
+        J("c", {"do": "pluto", "args": ["send", "done:a/x.wav", "--gain", "-60"]}),
+        J("c", {"do": "decode", "args": ["flac", "run:x.wav", "done:a/x.flac"]}),
+        J("c", {"do": "decode", "args": ["flac", "done:take.wav", "run:x.flac"]}),
+        J("c", {"do": "decode", "args": ["flac", "done:../a/take.wav", "run:x.flac"]}),
+    ):
+        assert [x for x in bi.remote_rules(bad, "c") if "done:" in x], bad
 
 
 def test_cancel_by_first_id_stops_the_series(env, monkeypatch):
