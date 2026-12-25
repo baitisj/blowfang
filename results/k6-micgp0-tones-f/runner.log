@@ -3,3 +3,11 @@
 2026-12-25T02:16:44Z step 1 (mod.run) rc=0
 2026-12-25T02:16:44Z ARMED 2026-12-25T02:16:44Z: START TON waits for its go (key any)
 2026-12-25T02:16:44Z step 2 (arm) rc=0
+2026-12-25T02:19:08Z seen /micgp0 done/ in /home/baitisj/blowfang-work/runs/queue/k6-micgp0-tones-f/k6mod.log
+2026-12-25T02:19:08Z step 3 (wait) rc=0
+2026-12-25T02:19:08Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/bin/k6_bench.py serial-hold micgp0 -- timeout -s INT --kill-after=10 3600 /usr/bin/python3 -m modem.k6_harness listen --k6 /dev/ttyUSB2 --log /home/baitisj/blowfang-work/runs/queue/k6-micgp0-tones-f/k6.log
+2026-12-25T02:19:10Z step 4 (logger) rc=0
+2026-12-25T02:35:55Z step 5 (wait) rc=1 (cancelled)
+2026-12-25T02:35:55Z step 6 (wait) rc=1 (refused: cancelled)
+2026-12-25T02:35:55Z stopping the job's background logger still running at its end
+2026-12-25T02:35:55Z job k6-micgp0-tones-f cancelled: step 6 (wait): refused: cancelled
