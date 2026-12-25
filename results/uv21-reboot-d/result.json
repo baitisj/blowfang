@@ -1,12 +1,65 @@
 {
  "id": "uv21-reboot-d",
- "status": "running",
- "since": "2026-12-25T06:31:38Z",
+ "who": "micpb1",
+ "started": "2026-12-25T06:31:41Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mod.run",
+   "started": "2026-12-25T06:31:41Z",
+   "ended": "2026-12-25T06:31:42Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "wait",
+   "started": "2026-12-25T06:31:42Z",
+   "ended": "2026-12-25T06:32:02Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "serial.identify",
+   "started": "2026-12-25T06:32:02Z",
+   "ended": "2026-12-25T06:32:27Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "mod.run",
+   "started": "2026-12-25T06:32:27Z",
+   "ended": "2026-12-25T06:32:27Z",
+   "rc": 1
+  },
+  {
+   "n": 5,
+   "do": "mod.run",
+   "started": "2026-12-25T06:32:27Z",
+   "ended": "2026-12-25T06:32:28Z",
+   "rc": 1
+  }
+ ],
+ "status": "failed",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-f76d23c8ae8b",
+ "head": "f76d23c8ae8bcdee9d14df587500bf1c5357eef8",
+ "sources": "/home/baitisj/blowfang-work/worktrees/src-5fc54ae2d498",
+ "sources_head": "5fc54ae2d49860447076152c4911d9d5a2c91e06",
+ "reason": "step 5 (mod.run): exit 1",
+ "ended": "2026-12-25T06:32:28Z",
+ "battery": {
+  "uv21": {
+   "state": "OK",
+   "why": "ADC 2705, 3 bars, about 8.10 V (the firmware's default calibration, not measured; the state goes by the bars)",
+   "adc": 2705,
+   "bars": 3,
+   "est_mv": 8103
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "57413e1988e7c82bfa4b409ce01cfde381d31f35",
   "path": "jobs/uv21-reboot-d"
  },
  "runner_commit": "f76d23c8ae8bcdee9d14df587500bf1c5357eef8",
- "updated": "2026-12-25T06:31:38Z"
+ "updated": "2026-12-25T06:32:52Z"
 }

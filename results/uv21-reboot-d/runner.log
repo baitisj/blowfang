@@ -1,0 +1,52 @@
+2026-12-25T06:31:41Z job uv21-reboot-d by micpb1, checkout /home/baitisj/blowfang-work/worktrees/inbox-f76d23c8ae8b at f76d23c8ae8bcdee9d14df587500bf1c5357eef8, module sources /home/baitisj/blowfang-work/worktrees/src-5fc54ae2d498 at 5fc54ae2d49860447076152c4911d9d5a2c91e06
+2026-12-25T06:31:41Z $ /usr/bin/python3 -m modem.uv21mod run /dev/ttyUSB5 /home/baitisj/blowfang-work/worktrees/src-5fc54ae2d498/radios/uv21/mod/wdtboot.c --key-file /home/baitisj/.config/sotto/k6-mod.key --log /home/baitisj/blowfang-work/runs/queue/uv21-reboot-d/uv21mod.log --run-timeout 20
+wdtboot: the radio resets in about 1.6 s
+um stk=08f4
+um end 00000000
+2026-12-25T06:31:42Z step 1 (mod.run) rc=0
+2026-12-25T06:32:02Z step 2 (wait) rc=0
+2026-12-25T06:32:02Z listening read-only for 25 s on /dev/ttyUSB0, /dev/ttyUSB1, /dev/ttyUSB2, /dev/ttyUSB5
+2026-12-25T06:32:27Z port /dev/ttyACM0 ids 0456:b673 Analog Devices Inc. / PlutoSDR (ADALM-PLUTO) by-id usb-Analog_Devices_Inc._PlutoSDR__ADALM-PLUTO__<serial>-if03 by-path pci-0000:00:14.0-usb-0:3:1.3: heard not listened to: the Pluto's console
+2026-12-25T06:32:27Z port /dev/ttyUSB0 ids 1a86:7523  / USB Serial by-id - by-path pci-0000:00:14.0-usb-0:2.2:1.0-port0 (SHARES its by-id name with another adapter: same ids, same or no serial) = the UV-5R Mini cable (cables.json): heard silent
+2026-12-25T06:32:27Z port /dev/ttyUSB1 ids 1a86:7523  / USB Serial by-id usb-1a86_USB_Serial-if00-port0 by-path pci-0000:00:14.0-usb-0:2.4:1.0-port0 (SHARES its by-id name with another adapter: same ids, same or no serial): heard silent
+2026-12-25T06:32:27Z port /dev/ttyUSB2 ids 067b:2303 Prolific Technology Inc. / USB-Serial Controller by-id - by-path pci-0000:00:14.0-usb-0:2.3:1.0-port0 (SHARES its by-id name with another adapter: same ids, same or no serial) = the K6 cable (cables.json): heard k6 (1287 bytes) -> the K6 cable, heard
+2026-12-25T06:32:27Z port /dev/ttyUSB3 ids 10c4:ea60 Silicon Labs / CP2102 USB to UART Bridge Controller by-id usb-Silicon_Labs_CP2102_USB_to_UART_Bridge_Controller_<serial>-if00-port0 by-path pci-0000:00:14.0-usb-0:4.1:1.0-port0: heard not listened to: the IC-7100 (its CP2102 pair)
+2026-12-25T06:32:27Z port /dev/ttyUSB4 ids 10c4:ea60 Silicon Labs / CP2102 USB to UART Bridge Controller by-id usb-Silicon_Labs_CP2102_USB_to_UART_Bridge_Controller_<serial>-if00-port0 by-path pci-0000:00:14.0-usb-0:4.3:1.0-port0: heard not listened to: the IC-7100 (its CP2102 pair)
+2026-12-25T06:32:27Z port /dev/ttyUSB5 ids 067b:2303 Prolific Technology Inc. / USB-Serial Controller by-id usb-Prolific_Technology_Inc._USB-Serial_Controller-if00-port0 by-path pci-0000:00:14.0-usb-0:1:1.0-port0 (SHARES its by-id name with another adapter: same ids, same or no serial) = the UV-21 cable (cables.json): heard uv21 (267 bytes) -> the UV-21 cable, heard
+2026-12-25T06:32:27Z step 3 (serial.identify) rc=0
+2026-12-25T06:32:27Z $ /usr/bin/python3 -m modem.uv21mod run /dev/ttyUSB5 /home/baitisj/blowfang-work/worktrees/src-5fc54ae2d498/radios/uv21/mod/hello.c --key-file /home/baitisj/.config/sotto/k6-mod.key --log /home/baitisj/blowfang-work/runs/queue/uv21-reboot-d/uv21mod.log --run-timeout 30
+retry: um w 0090 02f00f -> um bad hex at=0090
+retry: um w 0090 02f00f -> um bad hex at=0090
+retry: um w 0090 02f00f -> um bad hex at=0090
+Traceback (most recent call last):
+  File "<frozen runpy>", line 203, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/home/baitisj/blowfang-work/worktrees/inbox-f76d23c8ae8b/modem/uv21mod.py", line 297, in <module>
+    sys.exit(main())
+             ~~~~^^
+  File "/home/baitisj/blowfang-work/worktrees/inbox-f76d23c8ae8b/modem/uv21mod.py", line 291, in main
+    out, ret = upload(port, img, log=say, run_timeout=a.run_timeout)
+               ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/baitisj/blowfang-work/worktrees/inbox-f76d23c8ae8b/modem/uv21mod.py", line 146, in upload
+    raise Failed(f"no 'um ok' for {ln[:24]}")
+Failed: no 'um ok' for um w 0090 02f00f02825c04
+2026-12-25T06:32:27Z step 4 (mod.run) rc=1
+2026-12-25T06:32:27Z $ /usr/bin/python3 -m modem.uv21mod run /dev/ttyUSB5 /home/baitisj/blowfang-work/worktrees/src-5fc54ae2d498/radios/uv21/mod/micpb1.c --key-file /home/baitisj/.config/sotto/k6-mod.key --log /home/baitisj/blowfang-work/runs/queue/uv21-reboot-d/uv21mod.log --run-timeout 120
+retry: um w 0000 55324d -> um bad hex at=0000
+retry: um w 0030 9047e1 -> um bad hex at=0030
+retry: um w 0030 9047e1 -> um bad hex at=0030
+retry: um w 0030 9047e1 -> um bad hex at=0030
+Traceback (most recent call last):
+  File "<frozen runpy>", line 203, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/home/baitisj/blowfang-work/worktrees/inbox-f76d23c8ae8b/modem/uv21mod.py", line 297, in <module>
+    sys.exit(main())
+             ~~~~^^
+  File "/home/baitisj/blowfang-work/worktrees/inbox-f76d23c8ae8b/modem/uv21mod.py", line 291, in main
+    out, ret = upload(port, img, log=say, run_timeout=a.run_timeout)
+               ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/baitisj/blowfang-work/worktrees/inbox-f76d23c8ae8b/modem/uv21mod.py", line 146, in upload
+    raise Failed(f"no 'um ok' for {ln[:24]}")
+Failed: no 'um ok' for um w 0030 9047e168804633
+2026-12-25T06:32:28Z step 5 (mod.run) rc=1
+2026-12-25T06:32:28Z job uv21-reboot-d failed: step 5 (mod.run): exit 1

@@ -1,0 +1,16 @@
+[
+ {
+  "name": "uv21mod.log",
+  "bytes": 391,
+  "sha256": "539eb5e257b895b1becb26a2f9e6a481e8fd6201978e89478860ba7a62c8a6fd",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/uv21-reboot-d/uv21mod.log"
+ },
+ {
+  "name": "identify.json",
+  "bytes": 2918,
+  "sha256": "5541cad93e4b6755078e115c53b8ee26396b789c27ca624b3251f5ed5d51fb2e",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/uv21-reboot-d/identify.json"
+ }
+]

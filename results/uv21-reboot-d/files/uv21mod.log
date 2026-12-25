@@ -1,0 +1,10 @@
+wdtboot: the radio resets in about 1.6 s
+um stk=08f4
+um end 00000000
+retry: um w 0090 02f00f -> um bad hex at=0090
+retry: um w 0090 02f00f -> um bad hex at=0090
+retry: um w 0090 02f00f -> um bad hex at=0090
+retry: um w 0000 55324d -> um bad hex at=0000
+retry: um w 0030 9047e1 -> um bad hex at=0030
+retry: um w 0030 9047e1 -> um bad hex at=0030
+retry: um w 0030 9047e1 -> um bad hex at=0030

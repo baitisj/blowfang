@@ -1,0 +1,23 @@
+{
+ "id": "k6-usbtrx-tot-a",
+ "status": "queued",
+ "queued": "2026-12-25T06:32:52Z",
+ "inbox": {
+  "branch": "claude/bench-jobs",
+  "commit": "278021ef82cf94d76a8737a62e6c29589c4075de",
+  "path": "jobs/k6-usbtrx-tot-a",
+  "ci": [
+   {
+    "artifact": 17830401358,
+    "name": "blowfang-k6-c55aa22",
+    "digest": "sha256:297d0ebb46b7252b0916287bbaa4684f042cf8809b85816fb35c956cc10e20f9",
+    "run": 51738746049,
+    "workflow": ".github/workflows/k6-firmware.yml",
+    "branch": "claude/project-thread-3f3e8b",
+    "commit": "c55aa2261e2c734b0ebfa2d045331fa6f7193f7e"
+   }
+  ]
+ },
+ "runner_commit": "f76d23c8ae8bcdee9d14df587500bf1c5357eef8",
+ "updated": "2026-12-25T06:32:52Z"
+}
