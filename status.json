@@ -4,11 +4,7 @@
  "autoupdate": true,
  "paused": null,
  "ic7100_held": null,
- "running": {
-  "id": "uv21-micpb1-b",
-  "who": "micpb1",
-  "since": "2026-12-25T06:16:12Z"
- },
+ "running": null,
  "waiting": [],
  "last_poll": "2026-12-25T06:16:04Z",
  "error": null,
@@ -23,13 +19,13 @@
    "seen": "2026-12-25T06:11:55Z"
   },
   "uv21": {
-   "utc": "2026-12-25T06:12:21Z",
+   "utc": "2026-12-25T06:16:44Z",
    "state": "OK",
-   "why": "ADC 2714, 3 bars, about 8.13 V (the firmware's default calibration, not measured; the state goes by the bars)",
-   "adc": 2714,
+   "why": "ADC 2711, 3 bars, about 8.12 V (the firmware's default calibration, not measured; the state goes by the bars)",
+   "adc": 2711,
    "bars": 3,
-   "est_mv": 8130,
-   "seen": "2026-12-25T06:12:21Z"
+   "est_mv": 8121,
+   "seen": "2026-12-25T06:16:44Z"
   },
   "rt950": {
    "utc": "2026-12-25T05:54:02Z",
@@ -69,5 +65,5 @@
   "since": null
  },
  "k6_resident": null,
- "updated": "2026-12-25T06:16:12Z"
+ "updated": "2026-12-25T06:16:44Z"
 }

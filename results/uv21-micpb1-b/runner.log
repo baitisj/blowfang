@@ -1,0 +1,23 @@
+2026-12-25T06:16:22Z job uv21-micpb1-b by micpb1, checkout /home/baitisj/blowfang-work/worktrees/inbox-f76d23c8ae8b at f76d23c8ae8bcdee9d14df587500bf1c5357eef8, module sources /home/baitisj/blowfang-work/worktrees/src-75bcd427b104 at 75bcd427b104e6809b25b7c1119fe55a33c5dfeb
+2026-12-25T06:16:22Z $ /usr/bin/python3 -m modem.uv21mod run /dev/ttyUSB5 /home/baitisj/blowfang-work/worktrees/src-75bcd427b104/radios/uv21/mod/hello.c --key-file /home/baitisj/.config/sotto/k6-mod.key --log /home/baitisj/blowfang-work/runs/queue/uv21-micpb1-b/uv21mod.log --run-timeout 30
+retry: um w 0000 55324d -> um bad hex at=0000
+retry: um w 0000 55324d -> um bad hex at=0000
+retry: um w 0030 0e29f9 -> um bad hex at=0030
+retry: um w 0060 012bf5 -> um bad hex at=0060
+retry: um w 0090 02f00f -> None
+retry: um w 0090 02f00f -> um bad hex at=0090
+retry: um w 0090 02f00f -> um bad line at=0000
+Traceback (most recent call last):
+  File "<frozen runpy>", line 203, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/home/baitisj/blowfang-work/worktrees/inbox-f76d23c8ae8b/modem/uv21mod.py", line 297, in <module>
+    sys.exit(main())
+             ~~~~^^
+  File "/home/baitisj/blowfang-work/worktrees/inbox-f76d23c8ae8b/modem/uv21mod.py", line 291, in main
+    out, ret = upload(port, img, log=say, run_timeout=a.run_timeout)
+               ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/baitisj/blowfang-work/worktrees/inbox-f76d23c8ae8b/modem/uv21mod.py", line 146, in upload
+    raise Failed(f"no 'um ok' for {ln[:24]}")
+Failed: no 'um ok' for um w 0090 02f00f02825c04
+2026-12-25T06:16:25Z step 1 (mod.run) rc=1
+2026-12-25T06:16:25Z job uv21-micpb1-b failed: step 1 (mod.run): exit 1
