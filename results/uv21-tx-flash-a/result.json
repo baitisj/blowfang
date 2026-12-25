@@ -1,7 +1,7 @@
 {
  "id": "uv21-tx-flash-a",
- "status": "queued",
- "queued": "2026-12-25T09:07:25Z",
+ "status": "running",
+ "since": "2026-12-25T09:07:28Z",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "f5c60c21d61d6339ee103eb293bb14ae1eaff80b",
@@ -19,5 +19,5 @@
   ]
  },
  "runner_commit": "3eb9d33fad0825cd73ac8d4f7fbe4417b8f53642",
- "updated": "2026-12-25T09:07:25Z"
+ "updated": "2026-12-25T09:07:28Z"
 }
