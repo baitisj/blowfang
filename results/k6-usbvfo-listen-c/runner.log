@@ -1,0 +1,22 @@
+2026-12-25T08:05:25Z job k6-usbvfo-listen-c by usbvfo, checkout /home/baitisj/blowfang-work/worktrees/inbox-29ef8d42c4a6 at 29ef8d42c4a6563fbbea363974283a57d08ff1c9
+2026-12-25T08:06:10Z step 1 (wait) rc=0
+2026-12-25T08:06:10Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-29ef8d42c4a6/tools/pluto_bench.py --as usbvfo send /home/baitisj/blowfang-work/runs/inbox/k6-usbvfo-listen-c/voices.wav --ssb usb --hz 145750000 --gain -10
+/home/baitisj/blowfang-work/worktrees/inbox-29ef8d42c4a6/tools/pluto_bench.py:561: WavFileWarning: Chunk (non-data) not understood, skipping it.
+  fs, x = wavfile.read(a.wav)
+send: USB on 145750000 Hz (the suppressed carrier), voice 300-2800 Hz, peak at full amplitude
+outside 70 cm under Jeff's OK, the standing channel 145750000 Hz: standing 2 m experimental/digital simplex channel (ARRL and WWARA 145.50-145.80 MHz miscellaneous and experimental segment), Jeff 2026-12-09
+send voices.wav usb: 88.4 s on 145750000 Hz (LO 145750000.0), gain -10.0 dB, rate 2400000, RF on
+start 08:06:16Z
+end 08:07:44Z: 88.4 s of signal in 88.3 s (kept up)
+2026-12-25T08:07:44Z step 2 (pluto) rc=0
+2026-12-25T08:07:59Z step 3 (wait) rc=0
+2026-12-25T08:07:59Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-29ef8d42c4a6/tools/pluto_bench.py --as usbvfo send /home/baitisj/blowfang-work/runs/inbox/k6-usbvfo-listen-c/voices.wav --ssb usb --hz 145750000 --gain -10
+/home/baitisj/blowfang-work/worktrees/inbox-29ef8d42c4a6/tools/pluto_bench.py:561: WavFileWarning: Chunk (non-data) not understood, skipping it.
+  fs, x = wavfile.read(a.wav)
+send: USB on 145750000 Hz (the suppressed carrier), voice 300-2800 Hz, peak at full amplitude
+outside 70 cm under Jeff's OK, the standing channel 145750000 Hz: standing 2 m experimental/digital simplex channel (ARRL and WWARA 145.50-145.80 MHz miscellaneous and experimental segment), Jeff 2026-12-09
+send voices.wav usb: 88.4 s on 145750000 Hz (LO 145750000.0), gain -10.0 dB, rate 2400000, RF on
+start 08:08:05Z
+end 08:09:34Z: 88.4 s of signal in 88.3 s (kept up)
+2026-12-25T08:09:34Z step 4 (pluto) rc=0
+2026-12-25T08:09:34Z job k6-usbvfo-listen-c done
