@@ -46,11 +46,20 @@ REFUSED = (0x30, 0x33, 0x36, 0x37)
 
 
 def mic_air_ok(hz):
-    """c/common/mic.h's transmit gate: the mic converter on with the PA on (API level 20) only
-    keyed in 70 cm or on the 145.750 / 223.440 test channels, 10 kHz in from each edge"""
+    """c/common/mic.h's transmit gate: the mic converter on with the PA on (API level 20) only keyed
+    in 2 m, 1.25 m or 70 cm (144-148, 222-225, 430-450 MHz; Jeff 2026-12-25), 10 kHz in from each
+    edge (level 20 images: 70 cm and the 145.750 / 223.440 test channels only)"""
     e = 10_000
-    return (430_000_000 + e <= hz <= 450_000_000 - e or 145_737_500 + e <= hz <= 145_762_500 - e
-            or 223_420_000 + e <= hz <= 223_460_000 - e)
+    return (430_000_000 + e <= hz <= 450_000_000 - e or 144_000_000 + e <= hz <= 148_000_000 - e
+            or 222_000_000 + e <= hz <= 225_000_000 - e)
+
+
+def mic_pa_ok(v, low):
+    """c/common/mic.h mic_pa_ok: REG_36 at most the low power word, field by field (API level 21)"""
+    return (not v & 0x40 & ~low and v & 0xFF00 <= low & 0xFF00 and v & 0x38 <= low & 0x38
+            and v & 7 <= low & 7)
+
+
 PERIOD = 400            # samples between modelled DFS edges
 
 
@@ -255,6 +264,9 @@ def run(regs, moder=0, i2s_en=(0x31, 1), gp0_gate=True, src=SRC, model=None, spa
                            and not (level >= 20 and st.get("keyed") and mic_air_ok(rx_hz)))):
                 regs[r0] = r1                      # level 14: the audio block enables, no mic with the PA on
                                                    # (level 20: unless the transmit gate takes it)
+            elif (r0 == 0x36 and level >= 21 and st.get("keyed") and mic_air_ok(rx_hz)
+                  and mic_pa_ok(r1, (tx or {}).get("pa_low", 0xAAD7))):
+                regs[r0] = r1                      # level 21: the envelope, at most low power
             elif r0 in REFUSED:
                 ret = -1
             else:

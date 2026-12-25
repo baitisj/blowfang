@@ -1,6 +1,7 @@
 /* mic_host: c/common/mic.c on a PC (tests/test_mic.py).
  *
  *   mic_host gate HZ...                 one line per HZ: "HZ 0|1" (mic_air_ok)
+ *   mic_host pa LOW VALUE...            one line per VALUE (hex): "VALUE 0|1" (mic_pa_ok)
  *   mic_host feed RING STEP T0 H0 [T H]...   mic_start, then mic_feed per pair; prints
  *                                       "feed SLOTS" per pair, then "lost L fills F" and the
  *                                       ring's samples as "read N S1 S2 ..." (mic_read)
@@ -32,6 +33,14 @@ int main(int argc, char **argv) {
     for (int i = 2; i < argc; i++) {
       uint32_t hz = (uint32_t)strtoul(argv[i], 0, 10);
       printf("%u %d\n", (unsigned)hz, mic_air_ok(hz));
+    }
+    return 0;
+  }
+  if (argc >= 3 && !strcmp(argv[1], "pa")) {
+    uint16_t low = (uint16_t)strtoul(argv[2], 0, 16);
+    for (int i = 3; i < argc; i++) {
+      uint16_t v = (uint16_t)strtoul(argv[i], 0, 16);
+      printf("%04x %d\n", (unsigned)v, mic_pa_ok(v, low));
     }
     return 0;
   }

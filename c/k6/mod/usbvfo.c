@@ -65,6 +65,8 @@ K6_MODULE_NAME(K6_NAME);
 #ifndef UV_RUN_MS
 #define UV_RUN_MS 0u            /* 0: until EXIT; a bench build ends by itself */
 #endif
+/* UV_LOG_MS (a bench build): every UV_LOG_MS a line "lv T D A": ms, the level in dBm and the
+   AF amplitude (REG_6F[5:0], dB), so a run can show the audio a carrier makes */
 #define UV_MIN_HZ 18000000u
 #define UV_MAX_HZ 630000000u
 #define UV_HUSH_US 3000u        /* the speaker off across a retune: a retune with the amp on buzzes */
@@ -125,6 +127,9 @@ typedef struct {
   uint16_t r47, r13, r73, r7e, r3d, r43, odr, af;
   uint16_t sq[4];
   char ed[UV_ED_LEN + 1];       /* the typed frequency */
+#ifdef UV_LOG_MS
+  uint32_t t_log;
+#endif
 } uv_t;
 
 static uint32_t rd(uint32_t a) { return *(volatile uint32_t *)a; }
@@ -398,6 +403,18 @@ int k6_main(const k6_api_t *api) {
       s->dbm = KM_RSSI_DBM(api->fd_read(0x67));
       draw(s);
     }
+#ifdef UV_LOG_MS
+    if (now - s->t_log >= UV_LOG_MS) {
+      char l[32], *p = ui_put(l, "lv ");
+      s->t_log = now;
+      p = ui_dec(p, now, 1);
+      *p++ = ' ';
+      p = ui_sdec(p, KM_RSSI_DBM(api->fd_read(0x67)));
+      *p++ = ' ';
+      ui_dec(p, api->fd_read(0x6F) & 0x3Fu, 1);
+      api->say(l);
+    }
+#endif
     ui_flush(&s->u, UV_FLUSH_MS);
     api->delay_us(5000);
   }

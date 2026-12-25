@@ -8,7 +8,15 @@ static int within(uint32_t hz, uint32_t lo, uint32_t hi) {
 
 int mic_air_ok(uint32_t hz) {
   return within(hz, MIC_AIR_70CM_LO, MIC_AIR_70CM_HI) || within(hz, MIC_AIR_2M_LO, MIC_AIR_2M_HI) ||
-         within(hz, MIC_AIR_125_HZ - 2 * MIC_AIR_EDGE, MIC_AIR_125_HZ + 2 * MIC_AIR_EDGE);
+#ifdef MIC_AIR_6M
+         within(hz, MIC_AIR_6M_LO, MIC_AIR_6M_HI) ||
+#endif
+         within(hz, MIC_AIR_125_LO, MIC_AIR_125_HI);
+}
+
+int mic_pa_ok(uint16_t value, uint16_t low) {
+  return !(value & MIC_PA_RSVD & ~low) && (value & MIC_PA_APC) <= (low & MIC_PA_APC) &&
+         (value & MIC_PA_DRV) <= (low & MIC_PA_DRV) && (value & MIC_PA_GAIN) <= (low & MIC_PA_GAIN);
 }
 
 int mic_start(mic_t *m, int16_t *ring, uint32_t n, uint32_t step, uint16_t t, uint16_t h) {

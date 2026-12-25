@@ -56,7 +56,7 @@ extern "C" {
 #define KM_HDR 16
 #define KM_TAG 8
 #define KM_ABI 1
-#define KM_LEVEL 20
+#define KM_LEVEL 21
 
 typedef struct k6_api {
   /* The shared BK48xx/FD6818 prefix (c/common/radio_api.h), the K6's ABI-1 layout as it was:
@@ -327,6 +327,17 @@ typedef struct k6_api {
      transmission still IDs as AG7EW (the module's part). A module that must also run on older
      images reads api->level at run time and calls it only when it is 20 or more. */
   int (*mic)(int op, int16_t *buf, int n);
+  /* level 21 (2026-12-25, Jeff's USB transceiver: "Also 6 m, after a harmonic check";
+     docs/k6-usbvfo.md): no new calls. The transmit gate (mic_air_ok) is the US amateur 2 m,
+     1.25 m and 70 cm bands, 144-148, 222-225 and 430-450 MHz, 10 kHz in from each edge (it was 70
+     cm and the two test channels). Inside it, keyed by tx_on, fd_write takes REG_36, the PA's
+     level, for a polar SSB envelope: each field (APC target [15:8], driver gain [5:3], PA gain
+     [2:0], bit 6) at most the radio's calibrated low power word there (c/common/mic.h mic_pa_ok),
+     PACTL [7] on or off. So the PA goes from off to the radio's low power, never above it.
+     REG_36 stays refused unkeyed and outside the gate, REG_37 always. tx_on's band lock adds
+     222-225 MHz and 50.190-50.210 MHz (the one carrier that checks the K6's 6 m harmonics; 6 m
+     joins the gate only once that check passes, mic.h MIC_AIR_6M). A module that writes REG_36
+     declares K6_MODULE_LEVEL 21. */
 } k6_api_t;
 
 /* A packed image (KM_F_LZ4): the header's code length (bytes 4-5) counts the packed body, which

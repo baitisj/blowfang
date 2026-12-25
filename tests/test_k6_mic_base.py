@@ -267,7 +267,8 @@ def test_level_20_mic_in_70cm_with_the_pa_on():
 
 @need_clang
 def test_level_20_mic_outside_the_gate_only_with_the_pa_off():
-    ret, core, regs, tx = api_go(rx_hz=146_520_000, pa=1)
+    # 50.200 MHz: inside the module band lock (the 6 m harmonic check's window), outside the gate
+    ret, core, regs, tx = api_go(rx_hz=50_200_000, pa=1)
     assert ret == -4 * 1000000 + 0 * 100000, ret                 # refused, and so was the mic bit
-    ret, core, regs, tx = api_go(rx_hz=146_520_000, pa=0)
+    ret, core, regs, tx = api_go(rx_hz=50_200_000, pa=0)
     assert ret == 1 * 1000000 + 1 * 100000 + 1, ret              # the old rule: PA off, fine

@@ -476,6 +476,12 @@ impl<'a> Fd6818<'a> {
         self.pa_target = target;
     }
 
+    /// REG_36 at the low power level with the calibrated APC target: the most a module's
+    /// envelope may set (level 21, c/common/mic.h mic_pa_ok)
+    pub fn pa_low_word(&self) -> u16 {
+        ((self.pa_target as u16) << 8) | PA_GAIN_LOW
+    }
+
     fn set_gpio_bit(&mut self, syst: &mut SYST, gpiox: u16, high: bool) {
         let mut val = self.read_reg(syst, REG_GPIO);
         val &= !(gpiox << 8); // clear enable-bar: enable this GPIO's output

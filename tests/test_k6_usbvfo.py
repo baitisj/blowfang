@@ -167,3 +167,20 @@ def test_stack_fits():
     need_clang()
     ret, said, regs, writes, lcd, tunes = go(taps(list("432*1") + ["#", "N", "W", "*", "M", "X"]))
     assert lcd["st"]["stack"] < 700, lcd["st"]["stack"]
+
+
+def test_bench_build_logs_levels(tmp_path):
+    need_clang()
+    from modem import k6mod
+    src = tmp_path / "usbvfo.c"
+    src.write_text("#define UV_LOG_MS 500\n#define UV_RUN_MS 3000\n#define UV_HOME_HZ 145749000u\n"
+                   + open(SRC).read().replace('"k6ui.h"', '"' + os.path.join(ROOT, "c", "k6", "mod", "k6ui.h") + '"')
+                   .replace('"../k6_mod.h"', '"' + os.path.join(ROOT, "c", "k6", "k6_mod.h") + '"')
+                   .replace('"../../common/bk_rx.inc"', '"' + os.path.join(ROOT, "c", "common", "bk_rx.inc") + '"'))
+    code, entry = k6mod.build(str(src))
+    lcd = {}
+    ret, said, regs, writes = run({**START, **AURA, 0x6F: 0x0025}, code=(code, entry), level=18, lcd=lcd,
+                                  keypad=[], keys=[], count=300_000_000, mmio=[gpioa()], core={})
+    assert ret == 0 and said[0] == "usbvfo 145.74900 USB"
+    lv = [s.split() for s in said if s.startswith("lv ")]
+    assert 5 <= len(lv) <= 7 and all(v[2] == "-120" and v[3] == "37" for v in lv), lv

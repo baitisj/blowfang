@@ -416,7 +416,7 @@ const KM_READY: i32 = 3;
 /// through MOD_CTX, set only while a module runs.
 static MOD_API: ffi::K6Api = ffi::K6Api {
     abi: 1,
-    level: 20,
+    level: 21,
     say: mod_say,
     ticks: mod_ticks,
     fd_read: mod_fd_read,
@@ -924,7 +924,14 @@ static mut MOD_CTX: ModCtx = ModCtx {
 /// lock) on a frequency c/common/mic.h's mic_air_ok takes (430-450 MHz, or the standing
 /// 145.750 / 223.440 test channels), the MICIN bit may be on with the PA on too. Anywhere else
 /// the old rule holds. REG_36 and REG_37 stay refused.
-const MOD_NO_WRITE: [u8; 4] = [0x30, 0x33, 0x36, 0x37];
+///
+/// Level 21 (Jeff 2026-12-25, the USB transceiver: "Also 6 m, after a harmonic check"): the gate
+/// is the US amateur 2 m, 1.25 m and 70 cm bands (mic_air_ok, 144-148 / 222-225 / 430-450 MHz),
+/// and inside it a keyed module may write REG_36, the PA's level, for a polar SSB envelope:
+/// each field at most the radio's calibrated low power word there (c/common/mic.h mic_pa_ok),
+/// PACTL on or off. So the PA goes from off to the radio's low power, never above it. REG_37
+/// stays refused, and REG_36 everywhere else and unkeyed.
+const MOD_NO_WRITE: [u8; 3] = [0x30, 0x33, 0x37];
 const MOD_GPIO: u8 = 0x33;
 const MOD_GP0_BITS: u16 = 0x0101;
 const MOD_STATE: u8 = 0x30;
@@ -932,6 +939,28 @@ const MOD_AUDIO_BITS: u16 = 0x0206;
 const MOD_MIC_BIT: u16 = 0x0004;
 const MOD_PA: u8 = 0x36;
 const MOD_PACTL: u16 = 0x0080;
+
+/// The lowest frequency the PA calibration has an entry for (storage.rs pa_calibration_addr)
+#[cfg(not(feature = "lean"))]
+const MOD_PA_CAL_MIN_HZ: u32 = 130_000_000;
+
+/// The module transmitter's band lock: 2 m, 1.25 m, 70 cm (from 420, as the radio's FCC lock;
+/// the transmit gate starts at 430 for Line A) and 50.190-50.210 MHz, the window of the one
+/// low-power carrier that checks the K6's 6 m harmonics (Jeff 2026-12-25). 6 m opens wider, and
+/// to the mic and the envelope, only once that check passes (mic.h MIC_AIR_6M).
+#[cfg(not(feature = "lean"))]
+fn mod_tx_ranges() -> crate::device::radio::FreqRanges {
+    use crate::device::radio::{FreqRange, FreqRanges};
+    const fn r(low_hz: u32, high_hz: u32) -> FreqRange {
+        FreqRange { low_hz, high_hz }
+    }
+    FreqRanges::from_slice(&[
+        r(144_000_000, 148_000_000),
+        r(222_000_000, 225_000_000),
+        r(420_000_000, 450_000_000),
+        r(50_190_000, 50_210_000),
+    ])
+}
 
 /// The app and SysTick while a module runs (km_run is called with both borrowed, and nothing
 /// else touches them until it returns).
@@ -961,6 +990,10 @@ unsafe extern "C" fn mod_fd_write(reg: u8, value: u16) -> i32 {
             && app.radio.fd6818.reg_read(syst, MOD_PA) & MOD_PACTL != 0
             && !mic_air()
         {
+            return -1;
+        }
+    } else if reg == MOD_PA {
+        if !mic_air() || !mod_pa_ok(value, app.radio.fd6818.pa_low_word()) {
             return -1;
         }
     } else if MOD_NO_WRITE.contains(&reg) {
@@ -1184,12 +1217,18 @@ unsafe extern "C" fn mod_tx_on(max_ms: u32) -> i32 {
     app.radio.set_power(crate::drivers::fd6818::Power::Low);
     app.radio.set_subaudio_tx(SubAudio::None);
     app.radio.set_modulation(Modulation::Fm);
-    app.radio.apply_pa_calibration(&mut app.storage, hz, crate::drivers::fd6818::Power::Low);
+    // below 130 MHz (the 6 m check) the calibration has no entry: the lowest VHF one, 130 MHz's
+    app.radio.apply_pa_calibration(
+        &mut app.storage,
+        hz.max(MOD_PA_CAL_MIN_HZ),
+        crate::drivers::fd6818::Power::Low,
+    );
     // The module transmitter's own band lock, chosen by Jeff (licensee AG7EW) on 2026-11-06:
     // the US amateur 2 m and 70 cm bands (FCC HAM, 144-148 and 420-450 MHz), whatever the
-    // radio's FLOCK says, since the pager image has no menu to change it. Only for this
-    // key-up: the radio's own lock is put back straight after.
-    app.radio.set_tx_allowed(BandLock::Fcc.tx_ranges());
+    // radio's FLOCK says, since the pager image has no menu to change it; 1.25 m (222-225) and
+    // the 6 m harmonic check's window added for the USB transceiver on 2026-12-25 (mod_tx_ranges).
+    // Only for this key-up: the radio's own lock is put back straight after.
+    app.radio.set_tx_allowed(mod_tx_ranges());
     let ok = app.radio.enter_tx(syst);
     app.radio.set_tx_allowed(BandLock::from_u8(app.settings.band_lock).tx_ranges());
     if !ok {
@@ -4106,6 +4145,7 @@ fn spk_close() {
 #[cfg(not(feature = "lean"))]
 extern "C" {
     fn mic_air_ok(hz: u32) -> i32;
+    fn mic_pa_ok(value: u16, low: u16) -> i32;
     fn mic_k6_open(ring: *mut i16, n: u32) -> i32;
     fn mic_k6_isr();
     fn mic_k6_read(out: *mut i16, n: u32) -> u32;
@@ -4135,6 +4175,17 @@ fn mic_air() -> bool {
 
 #[cfg(feature = "lean")]
 fn mic_air() -> bool {
+    false
+}
+
+/// Level 21: REG_36 value no higher than low, the radio's low power word (c/common/mic.h)
+#[cfg(not(feature = "lean"))]
+fn mod_pa_ok(value: u16, low: u16) -> bool {
+    unsafe { mic_pa_ok(value, low) != 0 }
+}
+
+#[cfg(feature = "lean")]
+fn mod_pa_ok(_value: u16, _low: u16) -> bool {
     false
 }
 
