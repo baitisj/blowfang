@@ -2,3 +2,9 @@
 2026-12-25T07:53:54Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-29ef8d42c4a6/tools/k6_install.py --port /dev/ttyUSB2 --key-file /home/baitisj/.config/sotto/k6-mod.key run /home/baitisj/blowfang-work/worktrees/src-44635ca336bf/c/k6/mod/keygo.c --log /home/baitisj/blowfang-work/runs/queue/k6-usbvfo-listen-a/k6mod.log --seconds 600
 2026-12-25T07:53:56Z step 1 (mod.run) rc=0
 2026-12-25T07:53:57Z ARMED 2026-12-25T07:53:57Z: KEYGO waits for its go (key any, DTMF 1)
+2026-12-25T07:56:32Z GO 2026-12-25T07:56:31Z by dtmf after 154 s armed
+2026-12-25T07:56:32Z step 2 (arm) rc=0
+2026-12-25T07:56:32Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-29ef8d42c4a6/tools/k6_install.py --port /dev/ttyUSB2 --key-file /home/baitisj/.config/sotto/k6-mod.key run /home/baitisj/blowfang-work/worktrees/src-44635ca336bf/c/k6/mod/usbvfo.c -D UV_HOME_HZ=145750000 -D UV_RUN_MS=150000 --log /home/baitisj/blowfang-work/runs/queue/k6-usbvfo-listen-a/k6mod.log --seconds 200
+2026-12-25T07:56:34Z step 3 (mod.run) rc=0
+2026-12-25T07:56:34Z seen /usbvfo 145.75000 USB/ in /home/baitisj/blowfang-work/runs/queue/k6-usbvfo-listen-a/k6mod.log
+2026-12-25T07:56:34Z step 4 (wait) rc=0

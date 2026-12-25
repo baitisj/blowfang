@@ -8,7 +8,7 @@
   "path": "jobs/k6-usbvfo-listen-a"
  },
  "arm": {
-  "phase": "armed",
+  "phase": "go",
   "file": "k6mod.log",
   "armed_utc": "2026-12-25T07:53:57Z",
   "line": "ARM ready name=KEYGO go=any dtmf=1 cue=0 wait_s=2400",
@@ -16,8 +16,18 @@
   "go_key": "any",
   "dtmf": "1",
   "cue": "0",
-  "wait_s": "2400"
+  "wait_s": "2400",
+  "go_utc": "2026-12-25T07:56:31Z",
+  "seen_utc": "2026-12-25T07:56:32Z",
+  "via": "dtmf",
+  "waited_s": "154",
+  "next": {
+   "step": 3,
+   "do": "mod.run usbvfo",
+   "utc": "2026-12-25T07:56:32Z"
+  },
+  "go_to_next_s": 1
  },
  "runner_commit": "29ef8d42c4a6563fbbea363974283a57d08ff1c9",
- "updated": "2026-12-25T07:54:00Z"
+ "updated": "2026-12-25T07:56:34Z"
 }
