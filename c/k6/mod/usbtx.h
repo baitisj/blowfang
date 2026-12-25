@@ -447,7 +447,7 @@ static int uv_ladder(const k6_api_t *api, uv_tx_t *t) {
 static void uv_mic_say(const k6_api_t *api) {
   uint32_t bytes = 0, n = 0, c = 0, i, k;
   const uv_tx_t *t = (const uv_tx_t *)api->scratch(&bytes);
-  uint32_t want[4];
+  uint32_t want[5];
   char l[64], *p;
   if (!t || bytes < sizeof *t) return;
   for (i = 0; i < 64u; i++) n += t->lv[i];
@@ -455,14 +455,15 @@ static void uv_mic_say(const k6_api_t *api) {
   want[0] = ui_udiv(n, 10u) + 1u;      /* (no divides in a module: ui_udiv) */
   want[1] = (n >> 1) + 1u;
   want[2] = n - ui_udiv(n, 10u);
-  want[3] = n;
+  want[3] = n - ui_udiv(n, 100u);
+  want[4] = n;
   p = ui_dec(ui_put(l, "usbvfo mic n="), n, 1);
-  for (k = 0, i = 0; i < 64u && k < 4u; i++) {
+  for (k = 0, i = 0; i < 64u && k < 5u; i++) {
     c += t->lv[i];
-    while (k < 4u && c >= want[k]) {
+    while (k < 5u && c >= want[k]) {
       /* bin i: log2(mean |x|) = (i - 1) / 4, so (60 - (i - 1)) * 1.505 dB under 32768 */
       uint32_t db = i ? (uint32_t)(((60u - (i - 1u)) * 385u) >> 8) : 96u;
-      p = ui_dec(ui_put(p, k == 0u ? " p10=-" : k == 1u ? " p50=-" : k == 2u ? " p90=-" : " top=-"), db, 1);
+      p = ui_dec(ui_put(p, k == 0u ? " p10=-" : k == 1u ? " p50=-" : k == 2u ? " p90=-" : k == 3u ? " p99=-" : " top=-"), db, 1);
       k++;
     }
   }
@@ -534,10 +535,14 @@ static const char *uv_tx(const k6_api_t *api, uint32_t dial, int (*held)(void *)
         }
         got = 0;
         {
-          /* the mic's level: mean |x| of the block, as log2 with two fraction bits */
+          /* the mic's level: mean |x - the block's mean| (the stream rests at +150..+315, which
+             the band-pass drops), as log2 with two fraction bits */
           uint32_t m = 0, b = 0;
-          for (i = 0; i < UV_BLK; i++) m += (uint32_t)(t->blk[i] < 0 ? -t->blk[i] : t->blk[i]);
-          m >>= 5;                      /* UV_BLK 32 */
+          int32_t dc = 0, d;
+          for (i = 0; i < UV_BLK; i++) dc += t->blk[i];
+          dc >>= 5;                     /* UV_BLK 32 */
+          for (i = 0; i < UV_BLK; i++) d = t->blk[i] - dc, m += (uint32_t)(d < 0 ? -d : d);
+          m >>= 5;
           if (m) {
             while (m >> (b + 1)) b++;
             b = 4u * b + 1u + ((b >= 2u ? m >> (b - 2u) : m << (2u - b)) & 3u);

@@ -155,7 +155,7 @@ typedef struct {
 #ifdef UV_LOG_MS
   uint32_t t_log;
 #endif
-  uint32_t t_mic;              /* USB TRX: the last over's mic levels said again every 10 s for 5 min
+  uint32_t t_mic;              /* USB TRX: the last over's mic levels said again every 10 s for 15 min
                                   (the cable is out while talking; the logger hears them after) */
   uint8_t mic_n;
   int lock;                    /* UV_ARM: the keypad's auto-lock as found, put back at the end */
@@ -451,7 +451,7 @@ static void transmit(uv_t *s, uint32_t test) {
                                            (k6-ssbhold-a..d, docs/k6-usbvfo.md) */
   why = uv_tx(api, s->hz, uv_held, &h, test);
   s->t_mic = api->ms();
-  s->mic_n = 30;
+  s->mic_n = 90;
   api->say(why ? why : "usbvfo tx end");
   (void)p;
   demod(s);                             /* the receiver's set-up and the dial again */
