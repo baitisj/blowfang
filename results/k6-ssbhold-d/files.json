@@ -1,0 +1,38 @@
+[
+ {
+  "name": "sh.cf32.json",
+  "bytes": 149,
+  "sha256": "eb708c5818129b0ca2d4c598364022819d747f706e954186b1634b9bdd0320f1",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-ssbhold-d/sh.cf32.json"
+ },
+ {
+  "name": "k6mod.log",
+  "bytes": 428,
+  "sha256": "60cf8947fc0533728a25b69cca5499ff51e6385eaa4931e22e4c09a67189ab3e",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-ssbhold-d/k6mod.log"
+ },
+ {
+  "name": "mod.run.out",
+  "bytes": 850,
+  "sha256": "f57bde5ed539da78443ceffa153fd1ad83bca814cf98ebef2bc4f7844d8f7654",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-ssbhold-d/mod.run.out"
+ },
+ {
+  "name": "sh_carrier.json",
+  "bytes": 22182,
+  "sha256": "1c850473a73d4b5798de37bde7f9b20a95aaf554d0681521a6aefa22adebe411",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-ssbhold-d/sh_carrier.json"
+ },
+ {
+  "name": "sh.cf32",
+  "bytes": 48000000,
+  "sha256": "edd25b9e287d0aa029f075e79eb72429bd2000e179f5ff0166d07c5baf60eed0",
+  "returned": false,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-ssbhold-d/sh.cf32",
+  "kept": "not text (audio, IQ, images and dumps stay on hamlet)"
+ }
+]

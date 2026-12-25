@@ -1,0 +1,13 @@
+2026-12-25T05:54:17Z job k6-ssbhold-d by usbvfo, checkout /home/baitisj/blowfang-work/worktrees/inbox-f76d23c8ae8b at f76d23c8ae8bcdee9d14df587500bf1c5357eef8, module sources /home/baitisj/blowfang-work/worktrees/src-99d3906c3966 at 99d3906c3966021ff6f17bab30d64a676b62356a
+2026-12-25T05:54:17Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-f76d23c8ae8b/tools/k6_install.py --port /dev/ttyUSB2 --key-file /home/baitisj/.config/sotto/k6-mod.key run /home/baitisj/blowfang-work/worktrees/src-99d3906c3966/c/k6/mod/usbtrx.c -D UV_HOME_HZ=440850600 -D UV_TX_TEST=6000 -D UV_TX_HOLD=1 -D UV_RUN_MS=25000 --log /home/baitisj/blowfang-work/runs/queue/k6-ssbhold-d/k6mod.log --seconds 60
+2026-12-25T05:54:19Z step 1 (mod.run) rc=0
+2026-12-25T05:54:19Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-f76d23c8ae8b/tools/pluto_bench.py --as usbvfo rx /home/baitisj/blowfang-work/runs/queue/k6-ssbhold-d/sh.cf32 --hz 440845000 --seconds 25 --gain 10
+/home/baitisj/blowfang-work/runs/queue/k6-ssbhold-d/sh.cf32: 25.0 s on 440845000 Hz at 240000 complex64 (/home/baitisj/blowfang-work/runs/queue/k6-ssbhold-d/sh.cf32), floor -87.9 dBFS, signal on 30%, kept up
+2026-12-25T05:55:05Z step 2 (pluto) rc=0
+2026-12-25T05:55:05Z seen /usbvfo tx end|TX:/ in /home/baitisj/blowfang-work/runs/queue/k6-ssbhold-d/k6mod.log
+2026-12-25T05:55:05Z step 3 (wait) rc=0
+2026-12-25T05:55:05Z $ /usr/bin/python3 tools/bench_carrier.py /home/baitisj/blowfang-work/runs/queue/k6-ssbhold-d/sh.cf32 /home/baitisj/blowfang-work/runs/queue/k6-ssbhold-d/sh_carrier.json
+sh.cf32: 25.0 s, carrier +5710.5 Hz from 440845000, up 7.8 s, floor -83.7 dBFS, 779 trace points, 177 windows
+carrier places: +5392.4 .. +7536.7 Hz, level -25.7 dBFS at most
+2026-12-25T05:55:08Z step 4 (decode) rc=0
+2026-12-25T05:55:08Z job k6-ssbhold-d done

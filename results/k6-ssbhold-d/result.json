@@ -1,12 +1,56 @@
 {
  "id": "k6-ssbhold-d",
- "status": "running",
- "since": "2026-12-25T05:54:10Z",
+ "who": "usbvfo",
+ "started": "2026-12-25T05:54:17Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mod.run",
+   "started": "2026-12-25T05:54:17Z",
+   "ended": "2026-12-25T05:54:19Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "pluto",
+   "started": "2026-12-25T05:54:19Z",
+   "ended": "2026-12-25T05:55:05Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "wait",
+   "started": "2026-12-25T05:55:05Z",
+   "ended": "2026-12-25T05:55:05Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "decode",
+   "started": "2026-12-25T05:55:05Z",
+   "ended": "2026-12-25T05:55:08Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-f76d23c8ae8b",
+ "head": "f76d23c8ae8bcdee9d14df587500bf1c5357eef8",
+ "sources": "/home/baitisj/blowfang-work/worktrees/src-99d3906c3966",
+ "sources_head": "99d3906c3966021ff6f17bab30d64a676b62356a",
+ "ended": "2026-12-25T05:55:08Z",
+ "battery": {
+  "k6": {
+   "state": "CHARGER",
+   "why": "8550 mV: on the charger or just off it",
+   "mv": 8550,
+   "bars": 4
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "6f5748667f14efa2247cd14c7eec444e20bf51ec",
   "path": "jobs/k6-ssbhold-d"
  },
  "runner_commit": "f76d23c8ae8bcdee9d14df587500bf1c5357eef8",
- "updated": "2026-12-25T05:54:10Z"
+ "updated": "2026-12-25T05:55:15Z"
 }
