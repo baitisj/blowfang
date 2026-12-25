@@ -1,0 +1,22 @@
+{
+ "id": "k6-usbtrx-sweep2m-a",
+ "status": "refused",
+ "reason": "step 1 (mod.run): 'SL_LATE=8u': NAME=number or NAME=n1,n2,... (hex or decimal); step 5 (mod.run): 'SL_LATE=6u': NAME=number or NAME=n1,n2,... (hex or decimal); step 9 (mod.run): 'SL_LATE=7u': NAME=number or NAME=n1,n2,... (hex or decimal); step 13 (mod.run): 'SL_LATE=8u': NAME=number or NAME=n1,n2,... (hex or decimal); step 17 (mod.run): 'SL_LATE=9u': NAME=number or NAME=n1,n2,... (hex or decimal); step 21 (mod.run): 'SL_LATE=10u': NAME=number or NAME=n1,n2,... (hex or decimal); step 25 (mod.run): 'SL_LATE=6u': NAME=number or NAME=n1,n2,... (hex or decimal); step 29 (mod.run): 'SL_LATE=10u': NAME=number or NAME=n1,n2,... (hex or decimal)",
+ "problems": [
+  "step 1 (mod.run): 'SL_LATE=8u': NAME=number or NAME=n1,n2,... (hex or decimal)",
+  "step 5 (mod.run): 'SL_LATE=6u': NAME=number or NAME=n1,n2,... (hex or decimal)",
+  "step 9 (mod.run): 'SL_LATE=7u': NAME=number or NAME=n1,n2,... (hex or decimal)",
+  "step 13 (mod.run): 'SL_LATE=8u': NAME=number or NAME=n1,n2,... (hex or decimal)",
+  "step 17 (mod.run): 'SL_LATE=9u': NAME=number or NAME=n1,n2,... (hex or decimal)",
+  "step 21 (mod.run): 'SL_LATE=10u': NAME=number or NAME=n1,n2,... (hex or decimal)",
+  "step 25 (mod.run): 'SL_LATE=6u': NAME=number or NAME=n1,n2,... (hex or decimal)",
+  "step 29 (mod.run): 'SL_LATE=10u': NAME=number or NAME=n1,n2,... (hex or decimal)"
+ ],
+ "inbox": {
+  "branch": "claude/bench-jobs",
+  "commit": "1e3ebf04d8105663ad9cf4b6df10fddce3143ce7",
+  "path": "jobs/k6-usbtrx-sweep2m-a"
+ },
+ "runner_commit": "29ef8d42c4a6563fbbea363974283a57d08ff1c9",
+ "updated": "2026-12-25T08:54:47Z"
+}
