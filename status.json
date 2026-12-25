@@ -10,17 +10,17 @@
   "since": "2026-12-25T04:51:07Z"
  },
  "waiting": [],
- "last_poll": "2026-12-25T04:50:58Z",
+ "last_poll": "2026-12-25T04:53:11Z",
  "error": null,
  "update": null,
  "battery": {
   "k6": {
-   "utc": "2026-12-25T04:42:12Z",
+   "utc": "2026-12-25T04:51:14Z",
    "state": "CHARGER",
    "why": "8570 mV: on the charger or just off it",
    "mv": 8570,
    "bars": 4,
-   "seen": "2026-12-25T04:42:12Z"
+   "seen": "2026-12-25T04:51:14Z"
   },
   "uv21": {
    "utc": "2026-12-25T04:42:12Z",
@@ -66,5 +66,5 @@
   "since": null
  },
  "k6_resident": null,
- "updated": "2026-12-25T04:51:07Z"
+ "updated": "2026-12-25T04:53:11Z"
 }
