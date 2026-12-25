@@ -9,18 +9,29 @@
   "who": "usbvfo",
   "since": "2026-12-25T07:05:00Z"
  },
- "waiting": [],
- "last_poll": "2026-12-25T07:04:52Z",
+ "waiting": [
+  {
+   "id": "uv21-micpb1-g",
+   "who": "micpb1",
+   "not_before": null
+  },
+  {
+   "id": "uv21-remap-g",
+   "who": "micpb1",
+   "not_before": null
+  }
+ ],
+ "last_poll": "2026-12-25T07:07:04Z",
  "error": null,
  "update": null,
  "battery": {
   "k6": {
-   "utc": "2026-12-25T07:03:47Z",
+   "utc": "2026-12-25T07:05:07Z",
    "state": "CHARGER",
    "why": "8570 mV: on the charger or just off it",
    "mv": 8570,
    "bars": 4,
-   "seen": "2026-12-25T07:03:47Z"
+   "seen": "2026-12-25T07:05:07Z"
   },
   "uv21": {
    "utc": "2026-12-25T06:57:17Z",
@@ -69,5 +80,5 @@
   "since": null
  },
  "k6_resident": null,
- "updated": "2026-12-25T07:05:00Z"
+ "updated": "2026-12-25T07:07:04Z"
 }
