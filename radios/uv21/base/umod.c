@@ -33,6 +33,7 @@ enum { CONT, LEAVE, RUN };
 static uint32_t line_n;           /* SURF's partial line (its bytes: the arena's top) */
 static uint32_t pending_want;     /* `um b` while SURF ran */
 static uint32_t sotto_hz, sotto_s;
+static uint32_t tts_req;          /* Sotto-Micro asked for: 0 no, 1 SURF's frequency, else the Hz to say */
 static uint32_t up_want, up_got;  /* the upload: length asked for, bytes written */
 static uint32_t run_len, run_entry;
 
@@ -48,6 +49,18 @@ int umod_take_sotto(uint32_t *hz, uint32_t *listen_s) {
   *hz = sotto_hz, *listen_s = sotto_s;
   sotto_hz = 0;
   line_n = 0;                     /* (the receiver takes the whole arena, the line with it) */
+  return 1;
+}
+
+void umod_request_tts(uint32_t hz) { tts_req = hz ? hz : 1; }
+
+int umod_tts_requested(void) { return tts_req != 0; }
+
+int umod_take_tts(uint32_t *hz) {
+  if (!tts_req) return 0;
+  *hz = tts_req == 1 ? 0 : tts_req;
+  tts_req = 0;
+  line_n = 0;                     /* (the voice takes the whole arena, the line with it) */
   return 1;
 }
 
@@ -180,6 +193,16 @@ static int handle(const uint8_t *line, uint32_t n, int in_surf) {
       return LEAVE;
     }
     bad("sotto", 0);
+  } else if (len[1] == 1 && cmd[0] == 't') {
+    /* `um t [HZ]`: Sotto-Micro says the frequency (SURF's, or HZ) */
+    int ok = !tok[2] || (num(tok[2], len[2], &v) && v >= 1000000u && v <= 999999999u);
+    if (ok && in_surf) {
+      umod_request_tts(tok[2] ? v : 0);
+      con_puts("um ok t");
+      con_nl();
+      return LEAVE;
+    }
+    bad("tts", 0);
   } else if (len[1] == 1 && cmd[0] == 'r') {
     if (up_want == 0 || up_got != up_want) {
       bad("short", up_got);

@@ -5,7 +5,7 @@
 # runs in the Cortex-M4 emulator (c/fixed/cm4/run.py) to time it and check its output.
 #
 #   sh radios/uv21/sotto/build.sh            radios/uv21/build/sotto/{libsotto_uv21.a,bench.elf,
-#                                            sotto-cb.bin,size.txt}
+#                                            tts_bench.elf,sotto-cb.bin,size.txt}
 #
 # Why these flags (docs/uv21-sotto1200.md has the measurements):
 # - The same codec flags as the K6's sotto 1200 SPI build (tools/k6_build.sh K6_CODEC=1200
@@ -62,6 +62,15 @@ $CC $CFLAGS -c "$ROOT/c/fixed/fx_tables.c" -o "$OUT/fx_tables.o"
 $CC $CFLAGS -c "$ROOT/c/common/sp_cb.c" -o "$OUT/sp_cb.o"
 $CC $CFLAGS -c "$ROOT/c/common/sp_vlr.c" -o "$OUT/sp_vlr.o"
 LIBOBJS="$OUT/sotto_pager.o $OUT/sotto_fx_dec.o $OUT/sotto_fx_lr.o $OUT/fx_math.o $OUT/fx_tables.o $OUT/sp_cb.o $OUT/sp_vlr.o"
+# Sotto-Micro, the 8 KB neural voice (uv21_tts.c, Jeff 2026-12-25: "get Micro on a HT"): sotto's
+# integer network (c/tts/stts_net.c, sized for Micro alone so its state is small) and the voice
+# itself (c/tts/voices/micro.stts) as an array; the synthesiser is the decoder's
+STTS="-DSTTS_DMAX=24 -DSTTS_EMAX=12 -DSTTS_KMAX=5 -DSTTS_BMAX=2 -DSTTS_QLEN=8 -I$ROOT/sotto/c"
+$CC $CFLAGS $STTS -c "$ROOT/sotto/c/tts/stts_net.c" -o "$OUT/stts_net.o"
+$CC $CFLAGS $STTS -c "$ROOT/radios/uv21/sotto/uv21_tts.c" -o "$OUT/uv21_tts.o"
+python3 "$ROOT/radios/uv21/sotto/tts_voice.py" base "$OUT/tts_voice.c"     # its header and part B (part A: mod/ttsspi.c)
+$CC $CFLAGS -c "$OUT/tts_voice.c" -o "$OUT/tts_voice.o"
+TTSOBJS="$OUT/stts_net.o $OUT/uv21_tts.o $OUT/tts_voice.o"
 # signed RAM modules (Jeff 2026-11-30): mod_core checks an image's tag under the radio's key (the
 # K6's placeholder, keyed at flash time), mod_rx takes its chunks off the air in uv21_sotto
 $CC $CFLAGS -c "$ROOT/c/common/mod_core.c" -o "$OUT/mod_core.o"
@@ -77,9 +86,9 @@ $CC $CFLAGS -c "$ROOT/c/k6/k6_uldiv.c" -o "$OUT/k6_uldiv.o"
 # the one the BK4829 decodes: job s12rx3 got 41 of 44 packets from the Pluto at -81 and -91 dBm,
 # where F/1800 (FFSK, the K6's default) never synced (s12rx2b)
 RXPHY="-DSR_58=0x00E9 -DSR_72=0x60CB -DSR_BAUD=2400 -DSR_2B_OR=0x0400"
-$CC $CFLAGS $RXPHY -I"$ROOT/radios/uv21/mod" -c "$ROOT/radios/uv21/sotto/uv21_sotto.c" -o "$OUT/uv21_sotto.o"
+$CC $CFLAGS $RXPHY $STTS -I"$ROOT/radios/uv21/mod" -c "$ROOT/radios/uv21/sotto/uv21_sotto.c" -o "$OUT/uv21_sotto.o"
 rm -f "$OUT/libsotto_uv21.a"
-$AR rcs "$OUT/libsotto_uv21.a" $LIBOBJS "$OUT/uv21_sotto.o" "$OUT/mod_core.o" "$OUT/mod_rx.o" "$OUT/k6_mem.o" "$OUT/k6_uldiv.o"
+$AR rcs "$OUT/libsotto_uv21.a" $LIBOBJS $TTSOBJS "$OUT/uv21_sotto.o" "$OUT/mod_core.o" "$OUT/mod_rx.o" "$OUT/k6_mem.o" "$OUT/k6_uldiv.o"
 
 # the bench: the library with the K6 bench's stand-in SPI flash (c/k6/flash_bench.c serves
 # sotto-cb.bin as if it sat at SP_CB_ADDR) and the Cortex-M4 bench's run-time helpers
@@ -98,6 +107,14 @@ SYMS="sp_init sp_packet sp_status sp_play_start sp_play_frame sp_play_pwm sp_pcm
 U=$(for s in $SYMS; do printf -- '-u %s ' "$s"; done)
 ld.lld -T "$ROOT/c/fixed/cm4/link.ld" --gc-sections -e sp_init $U \
   $LIBOBJS "$OUT/cb_bench_image.o" "$OUT/flash_bench.o" "$OUT/shim.o" "$OUT/rt.o" "$OUT/divmod.o" -o "$OUT/bench.elf"
+
+# Sotto-Micro's bench (bench_uv21.py tts): uv21_tts.c and the library, part A in a RAM stand-in
+$CC $CFLAGS -fno-builtin -c "$ROOT/radios/uv21/sotto/tts_bench.c" -o "$OUT/tts_bench.o"
+TSYMS="uv21_tts_start uv21_tts_frame uv21_tts_hash uv21_tts_freq_ids sp_dec_need tts_bench_spi"
+UT=$(for s in $TSYMS; do printf -- '-u %s ' "$s"; done)
+ld.lld -T "$ROOT/c/fixed/cm4/link.ld" --gc-sections -e uv21_tts_start $UT \
+  $LIBOBJS $TTSOBJS "$OUT/tts_bench.o" "$OUT/cb_bench_image.o" "$OUT/flash_bench.o" "$OUT/shim.o" "$OUT/rt.o" \
+  "$OUT/divmod.o" -o "$OUT/tts_bench.elf"
 
 # what the firmware would link: the library's entry points alone (no bench image, no shim), so
 # the flash the port pays for sotto 1200, codebook excluded

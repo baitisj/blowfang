@@ -69,6 +69,7 @@ branches adding steps don't collide), turned into one command of the bench's own
   kdh.console
   uv21.mod
   uv21.sotto
+  uv21.tts
   mod.run
   mod.air
   sim.soapyfang
@@ -375,6 +376,7 @@ STEP_TIMEOUT = {
     "kdh.identify": 60,
     "uv21.mod": 300,
     "uv21.sotto": 720,
+    "uv21.tts": 120,
     "mod.run": 300,
     "mod.air": 300,
     "sim.soapyfang": 3600,
@@ -1601,6 +1603,10 @@ def check_step(job, i, step, rs, problems):
             if step.get("background") and not mod_run_bg(step):
                 problems.append(f"{what}: only a receive-only module ({', '.join(UV21_RX_BG)}) may run in"
                                 " the background on the UV-21")
+    elif do == "uv21.tts":               # Sotto-Micro in the image says HZ (`um t`): speaker only, no RF
+        if not (len(args) == 1 and isinstance(args[0], str) and args[0].isdigit()
+                and 1_000_000 <= int(args[0]) <= 999_999_999) or step.get("background"):
+            problems.append(f"{what}: args: HZ (1-999 MHz, decimal), the frequency it says; never in the background")
     elif do == "uv21.sotto":             # [S12] the port's own sotto 1200 receiver: it only listens
         if not (len(args) == 2 and all(isinstance(a, str) and a.isdigit() for a in args)
                 and 136_000_000 <= int(args[0]) <= 520_000_000 and 0 <= int(args[1]) <= 600):
@@ -3831,6 +3837,9 @@ def command(job, step, rd):
                 + ["--log", os.path.join(rd, "uv21mod.log"), "--run-timeout", sec], co, bg
         return [py(), tool("uv380_i2sprobe.py"), "mod", uv380_port(), src, "--key-file", key,
                 "--log", os.path.join(rd, "uv380.log"), "--run-timeout", sec], co, bg
+    if do == "uv21.tts":
+        return [py(), "-m", "modem.uv21mod", "tts", uv21_cable(), "--hz", args[0],
+                "--log", os.path.join(rd, "uv21mod.log")], co, False
     if do == "uv21.sotto":
         return [py(), "-m", "modem.uv21mod", "sotto", uv21_cable(), "--hz", args[0], "--seconds", args[1],
                 "--log", os.path.join(rd, "uv21mod.log")], co, bool(step.get("background"))
@@ -3888,6 +3897,7 @@ CABLE_STEPS = {
     "kdh.identify": "uv21",
     "uv21.mod": "uv21",
     "uv21.sotto": "uv21",
+    "uv21.tts": "uv21",
     "mini.identify": "uv5rmini",
     "mini.diag": "uv5rmini",
     "mini.flash": "uv5rmini",
@@ -6280,6 +6290,8 @@ def sample_jobs(tmp, co, key):
         ("UV-21 sotto receive module in the background while the Pluto sends", J("ok-uv21rx", {"do": "uv21.mod", "args": ["sottorx", "SR_S=90"], "background": True}, {"do": "wait", "seconds": 5}, {"do": "pluto", "args": ["send", wav, "--gain", "-60"]}, freq_mhz=440.850), True),
         ("UV-21 port's sotto receiver in the background while the Pluto sends", J("ok-uv21so", {"do": "uv21.sotto", "args": ["440850000", "90"], "background": True}, {"do": "wait", "seconds": 5}, {"do": "pluto", "args": ["send", wav, "--gain", "-60"]}, freq_mhz=440.850), True),
         ("UV-21 port's sotto receiver on 900 MHz", J("bad-uv21so", {"do": "uv21.sotto", "args": ["900000000", "90"]}, freq_mhz="bench"), False),
+        ("UV-21 Sotto-Micro says 440.850 (speaker only)", J("ok-uv21tt", {"do": "uv21.tts", "args": ["440850000"]}, freq_mhz="bench"), True),
+        ("UV-21 Sotto-Micro in the background", J("bad-uv21tt", {"do": "uv21.tts", "args": ["440850000"], "background": True}, freq_mhz="bench"), False),
         ("UV-21 module that isn't receive-only, in the background", J("bad-uv21bg", {"do": "uv21.mod", "args": ["regsweep"], "background": True}, freq_mhz="bench"), False),
         ("UV-21 Pro RAM module with a compiler option", J("bad-uv21mod", {"do": "uv21.mod", "args": ["regsweep", "-include/etc/passwd"]}, freq_mhz="bench"), False),
         ("SoapyFang: the UV-21 sim on the live Pluto for 30 min", J("ok-soapy", {"do": "sim.soapyfang", "args": ["--minutes", "30", "--gain", "50", "--image", img_plain, "--syms", wav]}, freq_mhz="bench", minutes=35), True),

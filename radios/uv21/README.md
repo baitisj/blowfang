@@ -219,6 +219,10 @@ left the tree at stage E, and its runs stay as the record the base is still comp
 (`tests/data/uv21/rust/`). Its last image is kept on hamlet as the way back
 (`~/blowfang-work/images/uv21-rust-last/`, see below). `git log -- radios/uv21/fw` has its history.
 
+A long VFO/MR makes the radio say SURF's frequency in Sotto-Micro, the 8 KB neural voice
+(`sotto/uv21_tts.c`, `docs/uv21-sotto-micro.md`); its token half is in SPI flash at 0x1F8000,
+written once by the `ttsspi` RAM module.
+
 ### Reflashing hands-free (a runner job)
 
 `kdh.flash` doesn't put the radio in flash mode itself: it starts the bootloader handshake

@@ -196,6 +196,34 @@ def sotto(port, hz, seconds, log=print, slack=60.0):
     raise Failed("no 'so ret'" + ("" if seen else " (and no 'um ok s': is the image's SURF running?)"))
 
 
+def tts(port, hz, log=print, timeout=30.0):
+    """Sotto-Micro, the neural voice in the base (radios/uv21/sotto/uv21_tts.c): `um t` from SURF
+    says hz through the speaker; its "tt" lines until "tt ret" (the frames, the samples' hash, the
+    stack). Fails when the voice's part A isn't in SPI flash (frames=-5: run the ttsspi module).
+    port: an open pyserial port at 115200"""
+    if not 1_000_000 <= hz <= 999_999_999:
+        raise Failed(f"um t {hz}: 1-999 MHz")
+    port.write(f"um t {hz:08x}\n".encode())
+    out, end, buf, seen = [], time.time() + timeout, b"", False
+    while time.time() < end:
+        buf += port.read(port.in_waiting or 1)
+        while b"\n" in buf:
+            ln, buf = buf.split(b"\n", 1)
+            t = ln.decode("ascii", "replace").strip()
+            if t.startswith("um bad"):
+                raise Failed(f"refused: {t}")
+            if t == "um ok t":
+                seen = True
+            if t.startswith("tt "):
+                out.append(t)
+                log(t)
+                if t.startswith("tt start frames=-"):
+                    raise Failed(f"it can't speak: {t}" + (" (no part A: run ttsspi)" if "=-5 " in t + " " else ""))
+                if t.startswith("tt ret"):
+                    return out
+    raise Failed("no 'tt ret'" + ("" if seen else " (and no 'um ok t': is the image's SURF running?)"))
+
+
 def _air_run(port, buf, log, timeout):
     """After "so ret" with a "so mod ok" before it: the module that came over the air runs now
     (sotto.rs, umod.rs run_air), so read on to its "um end" and return its lines too"""
@@ -245,7 +273,24 @@ def main(argv=None):
     so.add_argument("--hz", type=int, default=440_850_000)
     so.add_argument("--seconds", type=int, default=60)
     so.add_argument("--log")
+    tt = sub.add_parser("tts", help="Sotto-Micro in the base says --hz through the speaker, log")
+    tt.add_argument("port")
+    tt.add_argument("--hz", type=int, default=440_850_000)
+    tt.add_argument("--log")
     a = ap.parse_args(argv)
+    if a.cmd == "tts":
+        import serial
+        lg = open(a.log, "a") if a.log else None
+
+        def say_tt(t):
+            print(t)
+            if lg:
+                lg.write(t + "\n")
+                lg.flush()
+        with serial.Serial(a.port, 115200, timeout=0.1) as port:
+            port.reset_input_buffer()
+            tts(port, a.hz, log=say_tt)
+        return 0
     if a.cmd == "sotto":
         import serial
         lg = open(a.log, "a") if a.log else None
