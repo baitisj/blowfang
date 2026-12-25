@@ -1,0 +1,94 @@
+{
+ "id": "k6-usbtrx-voice-rehearse-a",
+ "who": "usbvfo",
+ "freq_mhz": "bench",
+ "minutes": 15,
+ "sources_commit": "6f4ee42ca70946f23fefa3755d5be696f1316313",
+ "steps": [
+  {
+   "do": "mod.run",
+   "radio": "k6",
+   "args": [
+    "usbtrx",
+    "UV_HOME_HZ=145750000",
+    "UV_ARM=900",
+    "UV_ARM_AFTER_MS=40000",
+    "UV_ARM_DTMF=1",
+    "UV_TX_TEST=75000",
+    "UV_TX_TEST_HZ=1000",
+    "UV_TX_TEST_HZ2=1100",
+    "UV_RUN_MS=200000"
+   ],
+   "seconds": 20,
+   "background": true
+  },
+  {
+   "do": "wait",
+   "seconds": 28
+  },
+  {
+   "do": "logger",
+   "seconds": 300,
+   "file": "k6mod.log",
+   "background": true
+  },
+  {
+   "do": "arm",
+   "file": "k6mod.log",
+   "until": "ready",
+   "ready_s": 120
+  },
+  {
+   "do": "pluto",
+   "go": true,
+   "args": [
+    "send",
+    "job:go.wav",
+    "--hz",
+    "145750000",
+    "--gain",
+    "-10"
+   ]
+  },
+  {
+   "do": "arm",
+   "file": "k6mod.log",
+   "seconds": 120
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "rx",
+    "run:voice.cf32",
+    "--hz",
+    "145748000",
+    "--seconds",
+    "60",
+    "--gain",
+    "0"
+   ],
+   "timeout": 580
+  },
+  {
+   "do": "decode",
+   "args": [
+    "usbwav",
+    "run:voice.cf32",
+    "run:voice.wav"
+   ],
+   "timeout": 600
+  },
+  {
+   "do": "decode",
+   "args": [
+    "iqslice",
+    "run:voice.cf32",
+    "run:voice_slice.json"
+   ],
+   "timeout": 600
+  },
+  {
+   "do": "logger.stop"
+  }
+ ]
+}
