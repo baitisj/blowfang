@@ -2812,6 +2812,60 @@ def test_ic7100_rec(work):
                                             freq_mhz="bench"))
 
 
+def voice_take_job(**kw):
+    return job("v", dict({"do": "voice.take", "seconds": 60, "file": "take.wav", "cw_hz": 145750700,
+                          "module_ready": "MOD say usbvfo 145", "ready_s": 10}, **kw), freq_mhz="bench")
+
+
+def test_voice_take_is_not_armed_until_the_module_says_it_runs(work, monkeypatch):
+    """2026-12-25: a take sat armed with no module behind it; now it fails, and says why"""
+    monkeypatch.setattr(br, "command", fake_command({"voice.take": [sys.executable, "-c", "print('rec')"]}))
+    rd = work / "rd"
+    rd.mkdir()
+    (rd / "k6mod.log").write_text("K6 EX stay=1\n")
+    res = br.run_job(voice_take_job(), str(rd), Rig())
+    assert res["status"] == "failed" and "never said it runs" in res["reason"], res
+    a = json.load(open(rd / "arm.json"))
+    assert a["phase"] == "failed" and "armed_utc" not in a
+    assert "rec" not in open(rd / "runner.log").read()                 # the recorder never started
+
+
+def test_voice_take_arms_on_the_modules_line(work, monkeypatch):
+    monkeypatch.setattr(br, "command", fake_command({"voice.take": [sys.executable, "-c", "print('rec')"]}))
+    rd = work / "rd"
+    rd.mkdir()
+    later(rd / "k6mod.log", "K6 MOD run serial=1", "K6 MOD say usbvfo 145.75000 USB")
+    res = br.run_job(voice_take_job(), str(rd), Rig())
+    assert res["status"] == "done", res
+    a = json.load(open(rd / "arm.json"))
+    assert a["phase"] == "done" and a["armed_utc"] and a["name"] == "VOICE TAKE"
+    log = open(rd / "runner.log").read()
+    assert "ARMED " in log and "rec" in log
+
+
+def test_voice_take_stops_when_the_module_ends(work, monkeypatch):
+    monkeypatch.setattr(br, "command", fake_command(
+        {"voice.take": [sys.executable, "-c", "import time; time.sleep(30)"]}))
+    rd = work / "rd"
+    rd.mkdir()
+    (rd / "k6mod.log").write_text("K6 MOD say usbvfo 145.75000 USB\n")
+    later(rd / "k6mod.log", "K6 MOD ret=0", after=1.5)
+    t0 = time.time()
+    res = br.run_job(voice_take_job(), str(rd), Rig())
+    assert res["status"] == "failed" and "module ended" in res["reason"], res
+    assert time.time() - t0 < 25
+    assert json.load(open(rd / "arm.json"))["phase"] == "failed"
+
+
+def test_voice_take_refuses_a_module_that_already_ended(work, monkeypatch):
+    monkeypatch.setattr(br, "command", fake_command({"voice.take": [sys.executable, "-c", "print('rec')"]}))
+    rd = work / "rd"
+    rd.mkdir()
+    (rd / "k6mod.log").write_text("K6 MOD say usbvfo 145.75000 USB\nK6 MOD ret=0\n")
+    res = br.run_job(voice_take_job(), str(rd), Rig())
+    assert res["status"] == "failed" and "already ended" in res["reason"], res
+
+
 def test_a_talk_take_cant_use_a_plain_recording(work):
     """Jeff 2026-12-25: a take where he talks uses the level trigger and the ident (voice.take); a
     plain ic7100.rec must say nobody is at the radio"""
@@ -2822,7 +2876,8 @@ def test_a_talk_take_cant_use_a_plain_recording(work):
 
 def test_voice_take(work):
     """the level-triggered take: bench_voicetake.py, the Pluto's ident checked as a pluto cw step"""
-    st = {"do": "voice.take", "seconds": 1200, "file": "take.wav", "idle_s": 90, "cw_hz": 145750700, "cw_gain": -10}
+    st = {"do": "voice.take", "seconds": 1200, "file": "take.wav", "idle_s": 90, "cw_hz": 145750700, "cw_gain": -10,
+          "module_ready": "MOD say usbvfo"}
     assert problems(job("v", st, freq_mhz="bench")) == ""
     argv, cwd, bg = br.command(job("v", st, freq_mhz="bench"), st, br.run_dir("v"))
     assert not bg and argv[1].endswith("tools/bench_voicetake.py")
@@ -2831,7 +2886,8 @@ def test_voice_take(work):
                           "--as"]
     assert not br.uses_ic7100(st)
     for bad in ({"seconds": 0}, {"seconds": 5000}, {"file": "../a.wav"}, {"idle_s": 2}, {"cw_hz": "x"},
-                {"cw_gain": True}, {"background": True}, {"args": ["x"]}):
+                {"cw_gain": True}, {"background": True}, {"args": ["x"]}, {"module_ready": None},
+                {"module_ready": "("}, {"module_exit": "("}, {"module_log": "../k6.log"}, {"ready_s": 2}):
         assert "voice.take" in problems(job("v", dict(st, **bad), freq_mhz="bench")), bad
     assert "ident" in problems(job("v", dict(st, cw_gain=0), freq_mhz="bench"))       # over the Pluto's cap
     assert "ident" in problems(job("v", dict(st, cw_hz=118000000), freq_mhz="bench"))  # airband
