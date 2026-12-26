@@ -24,7 +24,7 @@ TT_SPI = 0x1F8000
 HZ = 440_850_000
 WRITES = (0x06, 0x02, 0x20, 0x52, 0xD8, 0xC7, 0x60, 0x01)   # write enable, program, erases, status
 UV21 = os.path.join(ROOT, "radios", "uv21")
-STTS = ["-DSTTS_DMAX=24", "-DSTTS_EMAX=12", "-DSTTS_KMAX=5", "-DSTTS_BMAX=2", "-DSTTS_QLEN=8"]
+STTS = ["-DSTTS_DMAX=24", "-DSTTS_EMAX=12", "-DSTTS_KMAX=5", "-DSTTS_BMAX=2"]
 # the image's codec flags (radios/uv21/sotto/build.sh CFLAGS), less the target's
 CODEC = [
     "-DSOTTO_V36",
@@ -122,11 +122,11 @@ def test_the_radio_says_what_the_host_build_says(built, host):
     m = re.search(r"tt start frames=(\d+) ids=(\d+)", out)
     assert m and m.group(1) == st["frames"] and m.group(2) == st["ids"], out[-800:]
     m = re.search(r"tt end played=(\d+) late=(\d+)", out)
-    assert m and int(m.group(1)) == int(st["frames"]) and m.group(2) == "0", out[-800:]   # kept up
+    assert m and int(m.group(1)) * 160 == int(st["n"]) and m.group(2) == "0", out[-800:]   # kept up
     m = re.search(r"tt pcm=([0-9a-f]{8}) n=(\d+)", out)
     assert m and m.group(1) == st["pcm"] and m.group(2) == st["n"], (m and m.group(0), st)
     m = re.search(r"tt ret r=([0-9a-f]{8}) stk=([0-9a-f]{4})", out)
-    assert int(m.group(1), 16) == int(st["frames"]) and int(m.group(2), 16) > 256, m.group(0)
+    assert int(m.group(1), 16) * 160 == int(st["n"]) and int(m.group(2), 16) > 256, m.group(0)
     assert not [op for op in b.nor_ops if op[0] in WRITES]
     assert {v for r, v in b.tx_watch if r == 0x36} <= {0x0022}           # never keyed
     # the PWM player moved every frame's samples (sim/uv21/board.py dma5), not silence
@@ -177,8 +177,9 @@ TTS_ELF = os.path.join(UV21, "build", "sotto", "tts_bench.elf")
 @pytest.mark.skipif(not os.path.exists(TTS_ELF), reason="needs sh radios/uv21/sotto/build.sh")
 def test_it_keeps_up_at_120_mhz(host):
     """the Cortex-M4 bench (bench_uv21.py tts) makes the same samples, each 20 ms frame well inside
-    20 ms (the PWM ring holds two), and starts in well under a second. 2026-12-25: worst frame 35 %
-    of the budget (80 % at the no-prefetch bound), start 48 ms, stack 1,112 B."""
+    20 ms (the PWM ring holds two), and starts in well under a second. 2026-12-26 (one frame's work
+    per stts_frame, the silences skipped): worst frame 23 % of the budget (53 % at the no-prefetch
+    bound), start 55 ms, stack 1,044 B."""
     pytest.importorskip("capstone")
     sys.path.insert(0, os.path.join(UV21, "sotto"))
     import bench_uv21 as bench
@@ -203,3 +204,15 @@ def test_a_long_vfo_mr_says_surfs_frequency_with_it_on_the_screen(built):
     assert lit > 200, lit
     m, out = until(b, r"tt ret r=[0-9a-f]{8}", 12)
     assert m, out[-600:]
+
+
+def test_it_skips_the_voices_learnt_silence(host):
+    """the voice's learnt silence (review 4.1, docs/sotto-tts-c-port-review.md): about 12 frames
+    at the start of BOS and 9 over the final "." and EOS are not played, so the speech starts sooner"""
+    for hz in (HZ, 146_520_000, 223_440_000, 7_074_000):
+        st, pcm = host(hz)
+        frames, played = int(st["frames"]), int(st["n"]) // 160
+        assert frames - 30 <= played <= frames - 16, (hz, frames, played)
+        first = next(i // 2 for i in range(0, len(pcm), 2)
+                     if abs(int.from_bytes(pcm[i:i + 2], "little", signed=True)) > 300)
+        assert first < 8 * 160, (hz, first)                 # speech within 160 ms (was ~380 ms)
