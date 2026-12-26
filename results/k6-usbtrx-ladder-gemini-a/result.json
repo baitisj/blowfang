@@ -1,0 +1,12 @@
+{
+ "id": "k6-usbtrx-ladder-gemini-a",
+ "status": "queued",
+ "queued": "2026-12-26T01:46:26Z",
+ "inbox": {
+  "branch": "claude/bench-jobs",
+  "commit": "659d8e467612d51759a16036c8a2cab6cfbacd91",
+  "path": "jobs/k6-usbtrx-ladder-gemini-a"
+ },
+ "runner_commit": "f6159b16c4b2e5c7654e8976b32a19b0b1b4807a",
+ "updated": "2026-12-26T01:46:26Z"
+}
