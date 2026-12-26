@@ -1,7 +1,7 @@
 {
  "id": "k6-usbtrx-flash22-b",
- "status": "queued",
- "queued": "2026-12-26T05:07:28Z",
+ "status": "running",
+ "since": "2026-12-26T05:08:54Z",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "9a4fd64b2cfa2dd54748e28ed127972ad4081c3b",
@@ -19,5 +19,5 @@
   ]
  },
  "runner_commit": "523980d1042836e68bb5053b1c0a6c95579c5150",
- "updated": "2026-12-26T05:07:28Z"
+ "updated": "2026-12-26T05:08:54Z"
 }
