@@ -568,30 +568,40 @@ audit without breaking level-21 images or existing 8 kHz mic modules:
   to `usbvfo r18=... 7d=...`. On a level-21 base it falls back transparently to `KM_MIC_OPEN`
   (8 kHz ZOH, `alpha = 0.5`, `8k`).
 
-### Take 3 listening fixes: clickless soft gate (`fix/k6-usbtx-soft-gate`)
+### Take 3 & Take 4 listening fixes: clickless soft gate tuned to 16 kHz T1 (`fix/k6-usbtx-soft-gate`)
 
-Listening to Take 3 (`k6-usbtrx-ladder-wb-a`, PR #633) confirmed major intelligibility gains
-(2.25–2.5 kHz talk-over-pause jumped from 0.3 to 11.4 dB) while isolating two remaining issues:
-- **CQ 9 (2:00) & CQ 14 (2:38) were Rung 4 (`hush = 0`):** leaving the PA at `APC = 54` (`-41.6 dB`)
-  without hush let bench-range IC-7100 AGC pull pre-emphasized 8 kHz aliased noise up to `-38 dBFS`
-  in every pause. PA hush must stay on.
-- **Mid-word noise gating & chirps on Rungs 0–3:** `UV_HUSH_HANG = 50 ms` fired inside 50–100 ms
-  stop-consonant closures (26–39 short drops and 15–20 >15 dB slams per 6 s over); `REG_70` jumped
-  to `-572 Hz` at the *start* of ramp-down while the PA was still active; wake-up had 0 ms attack
-  and 0 dB hysteresis; `SL_QUIET` (`116–118 dB`) + boosted `s->want` bit into soft word tails.
+Listening to Take 3 (8 kHz, `k6-usbtrx-ladder-wb-a`) and Take 4 (16 kHz, `k6-usbtrx-ladder16k-a`,
+both in PR #633) pinned down the exact winning voice path and remaining artifacts:
+- **Take 4's best audio was Test 1 (`49–60 s`, Rung 1: 16 kHz + `5/8` pre-emphasis + `114 dB` hush
+  + `15 dB` boost):** clean, articulate SSB with the quietest pause floor (`p05 = -57.1 dBFS`,
+  `p15 = -44.3 dBFS`, `dry = 2, late = 0`). At 16 kHz (where 4–8 kHz sigma-delta noise is rejected
+  by the FIR instead of aliasing into the voice band), `y[n] = x[n] - (5/8) * x[n-1]` attenuates
+  300–600 Hz room rumble/hum by `-7.5..-8.4 dB` while preserving crisp highs — explaining why flat
+  rungs (Tests 3 & 5) sounded 4.5 dB noisier (`p15 = -39.8 dBFS`).
+- **No-hush Rung 4 (Take 3 CQ 9/14, Take 4 Test 4/9) confirmed PA hush is mandatory on 2 m:**
+  leaving the PA at `APC = 54` (`-41.6 dB`) let close-in IC-7100 AGC pull idle noise up to
+  `-34..-38 dBFS`.
+- **Remaining gating/choppy artifacts even on T1 (`17 up>15 dB`, `20 dn<-15 dB`, 38 short drops):**
+  `UV_HUSH_HANG = 50 ms` fired inside 50–100 ms stop-consonant closures; `REG_70` jumped to
+  `-572 Hz` at the *start* of ramp-down while the PA was still active; wake-up had 0 ms attack and
+  0 dB hysteresis; and `UV_HUSH_REL` read `s->want` with `SL_BOOST` still baked in.
 
 **Fixed in `c/k6/mod/usbtx.h` (stacked on `feat/k6-mic-16k-ssbtx-dedup`, module-only):**
-- **Unboosted relative detector + 4 dB Schmitt hysteresis:** undoes `sl_step()`'s `SL_COMP`/`SL_BOOST`
-  before comparing against `UV_HUSH_REL = 30 dB`; closes at `112 dB` / `-30 dB` and opens at
-  `116 dB` / `-26 dB`, with default `SL_QUIET = 112 dB` (`28672`) and `SL_PEAK_MIN = 134`.
-- **140 ms hold (`UV_HUSH_HANG = 560` slots):** rides cleanly over stop consonants without chopping.
-- **Clickless 64 ms release + 10.75 ms attack (`hush_env` 0..256):** smoothly glides APC between
-  2 m PA cutoff (`44`) and target APC while keeping `REG_70` locked on voice phase, parking
-  `REG_70 = 0` and switching to `0x0040` **only** once `hush_env == 0`.
-- **Two-level pre-emphasis & updated 5-rung ladder:** `preemph = 1` gentle `+3.4 dB` presence lift
-  (`3/8` at 16 kHz, `2/8` at 8 kHz) and `preemph = 2` brighter `+5.5 dB` lift (`4/8`), with all
-  five ladder rungs keeping the soft gate enabled (rungs 0–2 sweep tilt `0/1/2`; rungs 3/1/4 sweep
-  gate threshold `110/112/114 dB`).
+- **T1 winner promoted to default (`UV_PREEMPH = 2`, `UV_HUSH = SL_QUIET = 29184` / `114 dB`,
+  `SL_PEAK_MIN = 134`):** default release build now runs `5/8` pre-emphasis at 16 kHz (`3/8` on
+  8 kHz level-21 fallback) with `114 dB` threshold.
+- **Unboosted relative detector + 3 dB Schmitt hysteresis:** undoes `sl_step()`'s `SL_COMP`/`SL_BOOST`
+  before checking `UV_HUSH_REL = 28 dB`; closes at `114 dB` / `-28 dB` and opens at `117 dB` / `-25 dB`.
+- **120 ms hold (`UV_HUSH_HANG = 480` slots):** rides cleanly over 50–100 ms stop consonants while
+  muting real pauses in ~184 ms.
+- **Clickless 64 ms release + 10.75 ms soft attack (`hush_env` 0..256):** glides APC smoothly
+  between 2 m PA cutoff (`44`) and target APC while keeping `REG_70` locked on voice phase, parking
+  `REG_70 = 0` strictly after `REG_36` reaches `0x0040` (zero carrier chirp or wake-up click).
+- **Take 5 bench ladder (`-D UV_LADDER=1`, centered on T1 upgraded with the soft gate):**
+  - Rung 0: T1 winner + soft gate (`5/8` tilt, `114/117 dB` gate — matches default build)
+  - Rung 1 / 2: gate threshold bracket (`116/119 dB` tighter vs. `112/115 dB` looser) at `5/8` tilt
+  - Rung 3 / 4: rumble-cut / tilt bracket (`6/8` steeper vs. `3/8` warmer) at `114/117 dB` gate
+
 
 
 

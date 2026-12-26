@@ -65,7 +65,8 @@
                                     s->peak (flux_radio ssb_live.c waits ~140 ms) */
 #endif
 #ifndef UV_PREEMPH
-#define UV_PREEMPH 0             /* 1: 1-pole pre-emphasis before the DSP (0.625 at 16 kHz, 0.5 at 8 kHz) */
+#define UV_PREEMPH 2             /* 0: flat; 1: gentle (3/8 @ 16k, 2/8 @ 8k); 2: T1 winner (5/8 @ 16k,
+                                    +7 dB tilt / -8.4 dB rumble cut; 3/8 @ 8k); 3: strong (6/8 @ 16k) */
 #endif
 #ifndef UV_TX_TEST_RAMP
 #define UV_TX_TEST_RAMP 0        /* 1: the test tone steps down 6 dB every 2 s, 0 to -48 dB, and again
@@ -104,7 +105,7 @@ int __aeabi_idiv(int n, int d) {
 /* Tyler F. Carr's live SSB (c/k6/mod/ssb_live_dsp.h, from flux_radio) on his 0x4819 PA/driver
    tables + 300-2800 Hz FIR with our K6's held-FSK steps (c/k6/mod/usbtx_tables.h) */
 /* the gate (SL_QUIET, Q8 dB), the gain control's floor (SL_PEAK_MIN, dB), mic sensitivity
-   (REG_7D [4:0], -1: the base's), PA hush threshold (Q8 dB), pre-emphasis enable (0 or 1), analog
+   (REG_7D [4:0], -1: the base's), PA hush threshold (Q8 dB), pre-emphasis mode (0..3), analog
    mic PGA OR mask (REG_18, 0: base's) and upward-compression cap (SL_BOOST, Q8 dB) of one over.
    Right after the sl_t in uv_tx_t, so that -D UV_LADDER can point the DSP's macros at them. */
 typedef struct {
@@ -115,16 +116,16 @@ typedef struct {
   int32_t mic_pga, preemph, boost;
 } uv_knobs_t;
 #ifndef UV_HUSH
-#define UV_HUSH 28672            /* 112 dB Q8 close threshold (~4 dB above K6 GP0 pause floor); 0: off */
+#define UV_HUSH 29184            /* 114 dB Q8 close threshold (Take 4 T1 winner @ 16 kHz); 0: off */
 #endif
 #ifndef UV_HUSH_HYST
-#define UV_HUSH_HYST (4 * 256)   /* 4 dB Q8 Schmitt hysteresis: opens at +4 dB above close threshold */
+#define UV_HUSH_HYST (3 * 256)   /* 3 dB Q8 Schmitt hysteresis: opens at +3 dB above close threshold */
 #endif
 #ifndef UV_HUSH_REL
-#define UV_HUSH_REL (30 * 256)   /* Q8 dB below peak (unboosted) to close; opens at -26 dB */
+#define UV_HUSH_REL (28 * 256)   /* Q8 dB below peak (unboosted) to close; opens at -25 dB */
 #endif
 #ifndef UV_HUSH_HANG
-#define UV_HUSH_HANG 560u        /* slots: 140 ms continuous quiet before fade-out (rides over all
+#define UV_HUSH_HANG 480u        /* slots: 120 ms continuous quiet before fade-out (rides over all
                                     50-100 ms stop-consonant closures without chopping mid-word) */
 #endif
 #ifndef UV_HUSH_REL_STEP
@@ -145,26 +146,27 @@ typedef struct {
 #define SL_PEAK_MIN (((const uv_knobs_t *)(const void *)(s + 1))->peak_min)
 #define SL_BOOST (((const uv_knobs_t *)(const void *)(s + 1))->boost)
 #define UV_RUNG_N 5u
-/* {quiet, peak_min, reg7d, hush, preemph, boost} (all rungs use REG_18 |= 0xF807 + 300-2800 Hz FIR
-   + 150 ms settle + APC=54 2 m floor + clickless soft gate: 140 ms hang, 64 ms rel, 11 ms atk):
-   0: flat 300-2800 Hz, soft gate 112/116 dB (baseline)
-   1: gentle +3.4 dB presence lift (preemph=1), soft gate 112/116 dB
-   2: brighter +5.5 dB comms lift (preemph=2), soft gate 112/116 dB
-   3: gentle presence lift (preemph=1), lower gate 110/114 dB (softest word tails)
-   4: gentle presence lift (preemph=1), tighter gate 114/118 dB (noisier rooms) */
+/* {quiet, peak_min, reg7d, hush, preemph, boost} — Take 5 ladder centered on Take 4's 49 s T1
+   winner (16 kHz + 5/8 pre-emph + 114 dB hush + 15 dB boost), now with the clickless soft gate
+   (120 ms hang, 64 ms release, 10.75 ms attack, 3 dB hysteresis, zero chirp):
+   0: T1 winner upgraded with soft gate (5/8 tilt, 114/117 dB gate) — matches default build
+   1: tighter gate (+2 dB: 116/119 dB) at T1's 5/8 tilt (quieter pauses on softer speech)
+   2: looser gate (-2 dB: 112/115 dB) at T1's 5/8 tilt (softest word tails)
+   3: steeper rumble cut / crisper tilt (6/8 @ 16 kHz) at 114/117 dB gate
+   4: warmer tilt (3/8 @ 16 kHz) at 114/117 dB gate (A/B vs rungs 0 & 3) */
 static const int32_t UV_RUNGS[UV_RUNG_N][6] = {
-    {28672, 134, 0, 28672, 0, 3840},
-    {28672, 134, 0, 28672, 1, 3840},
+    {29184, 134, 0, 29184, 2, 3840},
+    {29696, 134, 0, 29696, 2, 3840},
     {28672, 134, 0, 28672, 2, 3840},
-    {28160, 134, 0, 28160, 1, 3840},
+    {29184, 134, 0, 29184, 3, 3840},
     {29184, 134, 0, 29184, 1, 3840},
 };
 #else
 #ifndef SL_QUIET
-#define SL_QUIET 28672           /* 112 dB Q8: matches K6 GP0 noise floor (~108 dB), keeps soft tails */
+#define SL_QUIET 29184           /* 114 dB Q8: matches Take 4 T1 @ 16 kHz with 5/8 pre-emphasis */
 #endif
 #ifndef SL_PEAK_MIN
-#define SL_PEAK_MIN 134          /* matches K6 GP0 speech peaks (-25..-18 dBFS -> 145..152 dB) */
+#define SL_PEAK_MIN 134          /* matches K6 GP0 speech peaks (-30..-22 dBFS -> 140..148 dB) */
 #endif
 #endif
 #include "usbtx_tables.h"
@@ -799,9 +801,13 @@ static const char *uv_tx(const k6_api_t *api, uint32_t dial, int (*held)(void *)
           }
         } else if (t->k.preemph) {
           /* 1-pole pre-emphasis (alpha in eighths):
-             preemph=1: gentle +3.4 dB presence lift (3/8 at 16 kHz, 2/8 at 8 kHz)
-             preemph=2: brighter +5.5..8 dB comms lift (4/8 at 16 kHz, 4/8 at 8 kHz) */
-          int32_t a8 = t->k.preemph >= 2 ? 4 : (t->mic_16k ? 3 : 2);
+             1: gentle (3/8 @ 16 kHz, 2/8 @ 8 kHz)
+             2: Take 4 T1 winner (5/8 @ 16 kHz = +7.0 dB tilt / -8.4 dB rumble cut; 3/8 @ 8 kHz)
+             3: strong rumble cut (6/8 @ 16 kHz = +9.4 dB tilt / -11.8 dB rumble cut; 4/8 @ 8 kHz) */
+          static const uint8_t A16[3] = {3u, 5u, 6u};
+          static const uint8_t A8[3] = {2u, 3u, 4u};
+          uint32_t idx = (uint32_t)(t->k.preemph - 1);
+          int32_t a8 = (int32_t)(t->mic_16k ? A16[idx < 3u ? idx : 2u] : A8[idx < 3u ? idx : 2u]);
           for (i = 0; i < blk_n; i++) {
             int32_t x = t->blk[i];
             int32_t y = x - ((t->pre_prev * a8) >> 3);
