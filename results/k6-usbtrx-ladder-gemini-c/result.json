@@ -1,12 +1,96 @@
 {
  "id": "k6-usbtrx-ladder-gemini-c",
- "status": "running",
- "since": "2026-12-26T02:13:35Z",
+ "who": "usbvfo",
+ "started": "2026-12-26T02:13:45Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "wait",
+   "started": "2026-12-26T02:13:45Z",
+   "ended": "2026-12-26T02:13:50Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "mod.run",
+   "started": "2026-12-26T02:13:50Z",
+   "ended": "2026-12-26T02:13:52Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "wait",
+   "started": "2026-12-26T02:13:52Z",
+   "ended": "2026-12-26T02:13:52Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "wait",
+   "started": "2026-12-26T02:13:52Z",
+   "ended": "2026-12-26T02:14:14Z",
+   "rc": 0
+  },
+  {
+   "n": 5,
+   "do": "logger",
+   "started": "2026-12-26T02:14:14Z",
+   "ended": "2026-12-26T02:14:16Z",
+   "rc": 0
+  },
+  {
+   "n": 6,
+   "do": "voice.take",
+   "started": "2026-12-26T02:14:16Z",
+   "ended": "2026-12-26T02:27:42Z",
+   "rc": 0
+  },
+  {
+   "n": 7,
+   "do": "decode",
+   "started": "2026-12-26T02:27:42Z",
+   "ended": "2026-12-26T02:27:43Z",
+   "rc": 0
+  },
+  {
+   "n": 8,
+   "do": "decode",
+   "started": "2026-12-26T02:27:43Z",
+   "ended": "2026-12-26T02:27:43Z",
+   "rc": 0
+  },
+  {
+   "n": 9,
+   "do": "wait",
+   "started": "2026-12-26T02:27:43Z",
+   "ended": "2026-12-26T02:32:43Z",
+   "rc": 0
+  },
+  {
+   "n": 10,
+   "do": "logger.stop",
+   "started": "2026-12-26T02:32:43Z",
+   "ended": "2026-12-26T02:32:44Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-fe2d072514f3",
+ "head": "fe2d072514f3ea6a7144674b6e6b2417e21b130c",
+ "sources": "/home/baitisj/blowfang-work/worktrees/src-590cc73ef019",
+ "sources_head": "590cc73ef0198eb677935cd2e50294d244ec729f",
+ "ended": "2026-12-26T02:32:44Z",
+ "battery": {
+  "k6": {
+   "state": "UNKNOWN",
+   "why": "no battery field in its lines"
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "08839947c6d58922db7a0ef019842319ecc1437a",
   "path": "jobs/k6-usbtrx-ladder-gemini-c"
  },
  "runner_commit": "fe2d072514f3ea6a7144674b6e6b2417e21b130c",
- "updated": "2026-12-26T02:13:35Z"
+ "updated": "2026-12-26T02:33:10Z"
 }

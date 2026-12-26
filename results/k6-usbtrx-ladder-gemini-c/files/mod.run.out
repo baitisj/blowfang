@@ -1,0 +1,6 @@
+  K6: K6 CABLE on
+  running (8890 B image, serial 1798251231); reading its lines for 20 s
+  K6: K6 CABLE run
+  K6: K6 MOD run serial=1798251231 code=8866 B at 0x20001094 stack=2868 B scratch=7796 B
+  K6: K6 MOD say usbvfo 145.75000 USB
+  no K6 MOD ret= line in 20 s: the module still runs (EXIT on the radio stops most)

@@ -1,0 +1,52 @@
+[
+ {
+  "name": "mod.run.out",
+  "bytes": 320,
+  "sha256": "51400b5d6eea7a1cd9cb05d719c3dce183c94513187330515e4c013444c22657",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-ladder-gemini-c/mod.run.out"
+ },
+ {
+  "name": "take7100.json",
+  "bytes": 1780,
+  "sha256": "5959f4fed99d8fc79a41678965a454137b3931601fcca3ccd29405a9f3bdd964",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-ladder-gemini-c/take7100.json"
+ },
+ {
+  "name": "take7100_stats.json",
+  "bytes": 3008,
+  "sha256": "64432c7229aa72687884e073b48d769edf6ac44471f5d0d66a5bdba36bf9b0dd",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-ladder-gemini-c/take7100_stats.json"
+ },
+ {
+  "name": "logger.out",
+  "bytes": 4173,
+  "sha256": "c1d92f6780c990da43fe176d8225d400b214eaf53a8e76d92edf28eba8bfb5ff",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-ladder-gemini-c/logger.out"
+ },
+ {
+  "name": "k6mod.log",
+  "bytes": 5589,
+  "sha256": "11af085c784e872a9d4eeb9b96ffee650738f9a4f5b53bf48b280a4ef2f263e9",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-ladder-gemini-c/k6mod.log"
+ },
+ {
+  "name": "take7100.flac",
+  "bytes": 5143482,
+  "sha256": "a5bd5055fcd808d1630546a92a9662acfcdd3ca1a0b142b98d88df20f22b6f51",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-ladder-gemini-c/take7100.flac"
+ },
+ {
+  "name": "take7100.wav",
+  "bytes": 13201644,
+  "sha256": "b768bb7f3e017624457f924ee31d42eca35a1ee2711e8a5a07b4c2d2eaea5572",
+  "returned": false,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-ladder-gemini-c/take7100.wav",
+  "kept": "not text or FLAC (other audio, IQ, images and dumps stay on hamlet)"
+ }
+]
