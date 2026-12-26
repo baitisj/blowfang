@@ -1,0 +1,15 @@
+{
+ "id": "k6-usbtrx-flash22-a",
+ "status": "refused",
+ "reason": "blowfang-k6-516b87d.zip: sha256 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 is not the artifact's digest sha256:3e8848f7a38a1fc94d76f4c4024cd405e731f9679d4ea45514e5dd1a68edc0d6",
+ "problems": [
+  "blowfang-k6-516b87d.zip: sha256 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 is not the artifact's digest sha256:3e8848f7a38a1fc94d76f4c4024cd405e731f9679d4ea45514e5dd1a68edc0d6"
+ ],
+ "inbox": {
+  "branch": "claude/bench-jobs",
+  "commit": "f0e46c75bbf25d6e31b7828bb5970c0920730cfd",
+  "path": "jobs/k6-usbtrx-flash22-a"
+ },
+ "runner_commit": "523980d1042836e68bb5053b1c0a6c95579c5150",
+ "updated": "2026-12-26T05:05:18Z"
+}
