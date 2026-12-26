@@ -1,0 +1,23 @@
+[
+ {
+  "name": "k6mod.log",
+  "bytes": 318,
+  "sha256": "e05e385c2da52850d7c5f27bbc4f1b0ee3d60b8aad2be882dd2e63a167b20576",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-gate-install-c/k6mod.log"
+ },
+ {
+  "name": "logger.out",
+  "bytes": 490,
+  "sha256": "b2cb97c06aa3016cbf1fecec2579f66ad41038a5a4020525b41c679d20e811ce",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-gate-install-c/logger.out"
+ },
+ {
+  "name": "k6idle.log",
+  "bytes": 731,
+  "sha256": "240fbd442fdf8dc164d812df3a8fc6757acc7642b873c0d55e3f9a60a66a8d44",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-gate-install-c/k6idle.log"
+ }
+]

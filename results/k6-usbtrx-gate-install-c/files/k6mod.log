@@ -1,0 +1,7 @@
+19:24:07Z K6 CABLE run
+19:24:07Z K6 MOD run serial=1798313046 code=12402 B at 0x20001094 stack=2868 B scratch=4260 B
+19:24:07Z K6 MOD say usbvfo 144.20000 USB
+19:24:07Z K6 MOD say usbvfo gate 80 250 +5
+19:24:10Z K6 KEYLOCK locked auto
+19:24:12Z K6 MOD say end
+19:24:12Z K6 MOD ret=0 (0x0) in 5032 ms stack_free=1740 B

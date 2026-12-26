@@ -1,0 +1,17 @@
+listening (Ctrl-C to stop) ...
+K6 MOD say S1 199 159 c1 h0
+K6 MOD say S2 199 971 c0 h0
+K6 MOD say S0 200 946 c0 h0
+K6 MOD say S1 200 170 c2 h0
+K6 MOD say S2 200 955 c0 h0
+K6 MOD say S0 201 946 c0 h0
+K6 MOD say S1 201 162 c0 h0
+K6 MOD say S2 201 954 c0 h0
+K6 MOD say S0 202 946 c0 h0
+K6 MOD say S1 202 146 c0 h0
+K6 MOD say S2 202 983 c0 h0
+K6 MOD say S0 203 946 c0 h0
+K6 MOD say S1 203 146 c0 h0
+K6 BATT mv=8560 bars=4 in=EX
+K6 MOD say S2 203 954 c0 h0
+K6 MOD say H 442.025 2360 -82 a479597

@@ -1,12 +1,69 @@
 {
  "id": "k6-usbtrx-gate-install-c",
- "status": "running",
- "since": "2026-12-26T19:23:37Z",
+ "who": "usbvfo",
+ "started": "2026-12-26T19:23:46Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "logger",
+   "started": "2026-12-26T19:23:46Z",
+   "ended": "2026-12-26T19:23:48Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "wait",
+   "started": "2026-12-26T19:23:48Z",
+   "ended": "2026-12-26T19:23:56Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "logger.stop",
+   "started": "2026-12-26T19:23:56Z",
+   "ended": "2026-12-26T19:23:57Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "mod.run",
+   "started": "2026-12-26T19:23:57Z",
+   "ended": "2026-12-26T19:24:00Z",
+   "rc": 0
+  },
+  {
+   "n": 5,
+   "do": "wait",
+   "started": "2026-12-26T19:24:00Z",
+   "ended": "2026-12-26T19:24:05Z",
+   "rc": 0
+  },
+  {
+   "n": 6,
+   "do": "mod.run",
+   "started": "2026-12-26T19:24:05Z",
+   "ended": "2026-12-26T19:24:12Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-b4f3ce101851",
+ "head": "b4f3ce1018513af1888241b9c9add6f1da83d668",
+ "sources": "/home/baitisj/blowfang-work/worktrees/src-476f758b8c7c",
+ "sources_head": "476f758b8c7c685d3b1f3b592e7795f381662bf9",
+ "ended": "2026-12-26T19:24:12Z",
+ "battery": {
+  "k6": {
+   "state": "CHARGER",
+   "why": "8530 mV: on the charger or just off it",
+   "mv": 8530
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "89b6f16d53b23d28ece9868e25be66fa83d5398f",
   "path": "jobs/k6-usbtrx-gate-install-c"
  },
  "runner_commit": "b4f3ce1018513af1888241b9c9add6f1da83d668",
- "updated": "2026-12-26T19:23:37Z"
+ "updated": "2026-12-26T19:24:18Z"
 }
