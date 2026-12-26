@@ -543,3 +543,47 @@ Comparing `take7100.flac` and Blowfang's K6 USB TRX against Tyler F. Carr's `tca
 | 3 | 116 dB | 136 | 114 dB | off | 6 dB | Flat 300–2800 Hz with 6 dB boost (A/B vs. rung 2) |
 | 4 | 116 dB | 136 | **off** | **on** | 6 dB | Tests `-41.6 dB` `APC=54` 2 m PA floor alone without hard hush |
 
+
+### Ladder take 3 on `fix/k6-usbtx-wideband-settle` (2026-12-26)
+
+Job `k6-usbtrx-ladder-wb-a` (module built from `c60ffc7`, `-D UV_LADDER=1`, 145.750 MHz USB),
+recorded by the runner's `voice.take` on the IC-7100: trigger 04:14:00Z, Pluto ident 04:14:03Z
+to 04:14:16Z (two copies of AG7EW, 34.1-40.9 s and 43.1-46.6 s in the recording), 270 s in all.
+The recording is `results/k6-usbtrx-ladder-wb-a/files/take7100.flac` on the jobs branch.
+
+- **Which over is which rung.** There are 17 voice stretches: the trigger at 29.5 s and 16 more
+  from 51.5 s, one per key-up about every 8 s. The rung lines weren't logged (cable out), but
+  pre-emphasis gives it away: the 2-2.8 kHz band minus the 0.3-0.8 kHz band is -7.5 to -9.5 dB
+  on the flat rungs and -2.6 to -5.7 dB on the pre-emphasised ones, and that repeats every five
+  overs starting with the trigger. So the trigger is rung 0 and over k is rung (k - 1) mod 5.
+- **The 2.5 kHz cliff is gone.** Talk over pause, whole take, by band:
+
+| Band (Hz) | Take 2 | Take 3 |
+| --- | --- | --- |
+| 250-400 | 19.6 dB | 14.7 dB |
+| 400-630 | 19.2 dB | 17.3 dB |
+| 630-1000 | 14.8 dB | 16.2 dB |
+| 1000-1600 | 11.8-11.9 dB | 8.9-10.6 dB |
+| 1600-2000 | 11.1 dB | 9.4 dB |
+| 2000-2250 | 5.3 dB | 9.5 dB |
+| 2250-2500 | 0.3 dB | 11.4 dB |
+| 2500-2800 | -1.0 dB | 6.9 dB |
+| 2800-3150 | 1.2 dB | 8.0 dB |
+
+- **By rung** (2-2.8 kHz talk over the between-over floor, and the tilt above):
+
+| Rung | Overs | 2-2.8 kHz over floor | 2-2.8 kHz minus 0.3-0.8 kHz | 0.3-0.8 kHz over floor |
+| --- | --- | --- | --- | --- |
+| 0 flat, boost 15 | 1, 6, 11, 16 | 6.1-8.4 dB | -7.5 to -9.5 dB | 17.0-17.3 dB |
+| 1 pre-emph, boost 15 | 2, 7, 12, 17 | 8.7-10.6 dB | -2.6 to -5.7 dB | 14.5-15.8 dB |
+| 2 pre-emph, boost 6 | 3, 8, 13 | 9.0-10.0 dB | -4.2 to -5.2 dB | 15.2-15.6 dB |
+| 3 flat, boost 6 | 4, 9, 14 | 6.1-7.7 dB | -7.6 to -9.5 dB | 16.8-17.1 dB |
+| 4 pre-emph, no hush | 5, 10, 15 | 8.6-10.8 dB | -3.1 to -6.7 dB | 14.7-16.7 dB |
+
+- Pre-emphasis buys about 3 dB of signal over the floor at 2-2.8 kHz and costs about 2 dB at
+  0.3-0.8 kHz. The boost (15 dB against 6 dB) changes little in these numbers.
+- Without the hush (rung 4), the quietest tenth of each over sits at -38 to -43 dB FS, against
+  -40 to -52 dB FS on the hushed rungs, so the `APC = 54` floor alone lets a little more hiss
+  through between words.
+- The mic, last over: p10 -60, p50 -46, p90 -33, p99 -25, top -18 dB FS (take 2: -61, -51, -31
+  p99), with `REG_18` 0x4525 -> 0xFD27 and the base's `REG_7D` gain 18.
