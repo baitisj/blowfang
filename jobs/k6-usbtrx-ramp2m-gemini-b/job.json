@@ -1,0 +1,60 @@
+{
+ "id": "k6-usbtrx-ramp2m-gemini-b",
+ "who": "usbvfo",
+ "freq_mhz": "bench",
+ "minutes": 15,
+ "sources_commit": "590cc73ef0198eb677935cd2e50294d244ec729f",
+ "steps": [
+  {
+   "do": "mod.run",
+   "radio": "k6",
+   "args": [
+    "usbtrx",
+    "UV_HOME_HZ=145750000",
+    "UV_RUN_MS=200000",
+    "UV_TX_TEST=60000",
+    "UV_TX_TEST_HZ=1000",
+    "UV_TX_TEST_RAMP=1"
+   ],
+   "seconds": 20,
+   "background": true
+  },
+  {
+   "do": "wait",
+   "seconds": 22
+  },
+  {
+   "do": "logger",
+   "seconds": 300,
+   "file": "k6mod.log",
+   "background": true
+  },
+  {
+   "do": "pluto",
+   "args": [
+    "rx",
+    "run:ramp.cf32",
+    "--hz",
+    "145748000",
+    "--seconds",
+    "100",
+    "--gain",
+    "30"
+   ],
+   "timeout": 900
+  },
+  {
+   "do": "decode",
+   "args": [
+    "carrier",
+    "run:ramp.cf32",
+    "run:ramp_carrier.json"
+   ],
+   "timeout": 600,
+   "continue_on_error": true
+  },
+  {
+   "do": "logger.stop"
+  }
+ ]
+}
