@@ -10,3 +10,14 @@
 2026-12-26T08:36:06Z ARMED 2026-12-26T08:36:06Z: the module runs; voice.take listens
 2026-12-26T08:36:06Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-3d296e440fd1/tools/bench_voicetake.py /home/baitisj/blowfang-work/runs/queue/k6-usbtrx-ladder-soft-b/take7100.wav --seconds 1500 --idle-s 90 --cw-hz 145750700 --cw-gain -10 --as usbvfo
 ARMED
+TEST RECORDING: baseline -35.7 dB FS, threshold -29.7
+ident sent rc=0
+DONE
+{"rate": 16000, "block_s": 0.05, "ring_s": 30.0, "base_s": 5.0, "start_utc": "2026-12-26T08:36:06Z", "trigger_utc": "2026-12-26T08:39:30Z", "baseline_dbfs": -35.7, "spread_db": 0.38, "threshold_dbfs": -29.7, "ident_utc": "2026-12-26T08:39:32Z", "ident_rc": 0, "state": "DONE", "wav_from_block": 3463, "seconds": 462.0, "stretches_s": [[29.5, 1.4], [33.9, 7.0], [43.0, 3.55], [58.15, 6.25], [66.4, 2.3], [69.3, 2.55], [74.4, 5.25], [81.85, 4.55], [89.05, 4.85], [97.25, 4.9], [104.45, 1.65], [106.7, 0.25], [107.85, 1.2], [111.95, 4.95], [118.95, 0.55], [120.1, 2.75], [126.2, 5.5], [133.0, 1.05], [136.0, 4.3], [141.0, 3.1], [146.15, 2.65], [149.55, 0.65], [151.45, 0.25], [152.7, 0.2], [153.55, 0.25], [154.4, 0.2], [155.95, 0.4], [158.95, 3.95], [163.5, 0.35], [164.45, 0.2], [165.3, 0.2], [166.25, 0.6], [168.3, 0.6], [169.55, 3.6], [173.8, 0.15], [174.6, 0.15], [175.4, 0.9], [177.45, 0.25], [179.9, 5.0], [185.7, 2.2], [190.3, 0.65], [191.7, 2.15], [194.5, 0.15], [195.3, 0.9], [196.95, 0.2], [197.85, 1.0]], "trigger_s_in_wav": 29.5, "pause_s_in_wav": 31.45, "done_s_in_wav": 288.8}
+2026-12-26T08:43:48Z step 6 (voice.take) rc=0
+2026-12-26T08:43:48Z $ /usr/bin/python3 tools/bench_wavstats.py /home/baitisj/blowfang-work/runs/queue/k6-usbtrx-ladder-soft-b/take7100.wav /home/baitisj/blowfang-work/runs/queue/k6-usbtrx-ladder-soft-b/take7100_stats.json
+288.85 s, floor -36.7 dB FS, talk 44.9 s at -23.3 dB FS (12.3 dB over the pauses), 75 stretches
+2026-12-26T08:43:49Z step 7 (decode) rc=0
+2026-12-26T08:43:49Z $ /usr/bin/python3 tools/bench_flac.py /home/baitisj/blowfang-work/runs/queue/k6-usbtrx-ladder-soft-b/take7100.wav /home/baitisj/blowfang-work/runs/queue/k6-usbtrx-ladder-soft-b/take7100.flac
+{"flac": "take7100.flac", "seconds": 288.85, "rate": 16000, "channels": 1, "bytes": 3561333, "ratio": 0.385}
+2026-12-26T08:43:49Z step 8 (decode) rc=0
