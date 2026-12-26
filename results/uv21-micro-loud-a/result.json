@@ -1,0 +1,23 @@
+{
+ "id": "uv21-micro-loud-a",
+ "status": "queued",
+ "queued": "2026-12-26T02:10:16Z",
+ "inbox": {
+  "branch": "claude/bench-jobs",
+  "commit": "34f685e18195a1568a7cbda88c8ef7a97c2896a9",
+  "path": "jobs/uv21-micro-loud-a",
+  "ci": [
+   {
+    "artifact": 17886180478,
+    "name": "uv21-base",
+    "digest": "sha256:12db4b27fc021fd8226a2fec4f9f31b787f13f78904fb4085b3cf9a41fc770e5",
+    "run": 51881193423,
+    "workflow": ".github/workflows/uv21.yml",
+    "branch": "claude/uv21-tts-loud-1798250238",
+    "commit": "aceb26b0794873b38615b4e9b0d32ae2234cb86f"
+   }
+  ]
+ },
+ "runner_commit": "fe2d072514f3ea6a7144674b6e6b2417e21b130c",
+ "updated": "2026-12-26T02:10:16Z"
+}
