@@ -752,3 +752,35 @@ Two mechanisms caused that long tail:
   - Rung 2: `40 ms` hang, `22/19 dB` rel, `118/121 dB` hush, `5/8` tilt (`~55 ms` tail)
   - Rung 3: `95 ms` hang, `25/22 dB` rel, `114/117 dB` hush, `5/8` tilt (`~110 ms` tail)
   - Rung 4: `75 ms` hang, `25/22 dB` rel, `114/117 dB` hush, steeper `6/8` tilt (`~90 ms` tail)
+
+### Ladder take 6 on the smoothed gate (2026-12-26)
+
+Job `k6-usbtrx-ladder-soft-b` ran the module from `6ab6e25`, merged as `ffa01c7`, on the
+level-22 base, with `voice.take`. The trigger came at 08:39:30Z, the recording is 289 s long,
+and the K6 confirmed `16k`. The recording is
+`results/k6-usbtrx-ladder-soft-b/files/take7100.flac` on the jobs branch.
+
+- Against take 5, from 48 s on:
+
+| Band (Hz) | Take 5 | Take 6 |
+| --- | --- | --- |
+| 250-400 | 16.3 dB | 12.8 dB |
+| 400-630 | 18.3 dB | 16.7 dB |
+| 630-1000 | 13.9 dB | 12.7 dB |
+| 1000-1250 | 11.6 dB | 9.7 dB |
+| 1250-1600 | 13.7 dB | 10.7 dB |
+| 1600-2000 | 13.6 dB | 11.7 dB |
+| 2000-2250 | 13.3 dB | 11.3 dB |
+| 2250-2500 | 13.6 dB | 11.1 dB |
+| 2500-2800 | 12.3 dB | 8.9 dB |
+| 2800-3150 | 11.5 dB | 10.9 dB |
+
+- Take 6 sounds choppier. The recorder found 75 voice stretches against take 5's 44 in about
+  the same length. From about 146 s to 178 s most of them are 0.15-0.65 s fragments, which
+  looks like a tight rung cutting words apart.
+- Drops of more than 15 dB in 10 ms went from 0.58 to 1.47 per second. The deepest 5% of 10 ms
+  levels went from -42.6 to -61.4 dB FS: with the 8 ms release the carrier goes to full silence
+  between fragments.
+- The 15th percentile and median of the 10 ms levels went up from -39.3 and -37.6 to -37.5 and
+  -35.5 dB FS. Over the same span the operator talked for 40 s, against 105 s in take 5.
+- The overs varied in length again, so the rungs aren't mapped here.
