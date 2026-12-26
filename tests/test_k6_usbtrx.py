@@ -408,11 +408,12 @@ def test_2400_hz_consonant_band_passes_cleanly():
 def test_mic_settle_soft_gate_rides_consonants_and_fades_clicklessly():
     # First 100 ms of live mic has a giant -2 dBFS bias turn-on thump (must be discarded by 150 ms
     # settle), followed by:
-    #   - 120 ms silence -> 200 ms tone -> 60 ms stop-consonant dip (must NOT drop to 0x0040!)
-    #   - 200 ms tone -> 400 ms pause WITH realistic -30 dB white noise (must still close in <= 115 ms
-    #     despite Rayleigh spikes, keeping REG_70 on voice phase until muted!) -> 245 ms tone (soft attack).
+    #   - 120 ms silence -> 200 ms loud vowel -> 60 ms stop-consonant dip (must NOT drop to 0x0040!)
+    #   - 150 ms vowel + 150 ms soft -22 dB word ending (must stay 100% un-hushed!)
+    #   - 400 ms noisy pause (must close in <= 140 ms despite Rayleigh spikes, zero REG_70 chirp)
+    #   - 200 ms tone (must wake with clickless soft attack).
     need_clang()
-    code = build(SRC, [("UV_TX_TEST", 1400), ("UV_RUN_MS", 7500), ("UV_TX_TEST_MIC", 1), ("UV_PREEMPH", 2)])
+    code = build(SRC, [("UV_TX_TEST", 1500), ("UV_RUN_MS", 7600), ("UV_TX_TEST_MIC", 1), ("UV_PREEMPH", 2)])
     r = {**START, **AURA, 0x36: LOW, 0x18: 0x4525, **{reg: 0x1000 + reg for reg in TX_REGS}}
     tx = {}
     import math
@@ -427,19 +428,22 @@ def test_mic_settle_soft_gate_rides_consonants_and_fades_clicklessly():
         if k < 20000:
             return int(noise[k % len(noise)])
         # t_rel = samples since voice start (8 samples/ms):
-        #   0..1600 (200 ms): tone
+        #   0..1600 (200 ms): loud vowel (amp 4000)
         #   1600..2080 (60 ms): mid-word stop consonant silence -> must stay un-hushed!
-        #   2080..3680 (200 ms): tone
-        #   3680..6880 (400 ms): noisy phrase pause -> must close cleanly in <= 115 ms!
-        #   6880..9000 (265 ms): tone -> must wake with clickless soft attack!
+        #   2080..3280 (150 ms): loud vowel (amp 4000)
+        #   3280..4480 (150 ms): soft -22 dB trailing syllable (amp 320) -> must stay un-hushed!
+        #   4480..7680 (400 ms): noisy phrase pause -> must close cleanly in <= 140 ms!
+        #   7680..10000: tone -> must wake with clickless soft attack!
         t_rel = k - 20000
         n0 = int(noise[k % len(noise)])
-        if (0 <= t_rel < 1600) or (2080 <= t_rel < 3680) or (t_rel >= 6880):
+        if (0 <= t_rel < 1600) or (2080 <= t_rel < 3280) or (t_rel >= 7680):
             return n0 + int(4000 * math.sin(2.0 * math.pi * 1000.0 * k / 8000.0))
+        if 3280 <= t_rel < 4480:
+            return n0 + int(320 * math.sin(2.0 * math.pi * 1000.0 * k / 8000.0))
         return n0
 
     ret, said, regs, writes = run(r, code=code, level=21, lcd={}, keypad=[], tx=tx, spare=12704, scratch_at=0x10000,
-                                  count=700_000_000, mmio=[gpioa()], paint=True,
+                                  count=750_000_000, mmio=[gpioa()], paint=True,
                                   core={"mv": 7900, "mic_fn": mic_seq})
     assert ret == 0, said
     voice = tx["ssb"][56 * 320:-(62 * 320)]
@@ -451,26 +455,24 @@ def test_mic_settle_soft_gate_rides_consonants_and_fades_clicklessly():
     assert mic_lines, said
     top_db = int(re.search(r"top=-(\d+)", mic_lines[-1]).group(1))
     assert 18 <= top_db <= 28, mic_lines[-1]
-    # 3. 60 ms stop-consonant dip between first two tone halves must NOT trigger 0x0040!
+    # 3. 60 ms stop consonant AND 150 ms soft -22 dB trailing syllable must stay 100% un-hushed!
     first_wake = next(i for i, (_, _, r36) in enumerate(voice) if r36 != 0x0040)
-    assert all(r36 != 0x0040 for _, _, r36 in voice[first_wake:first_wake + 3500]), "hush chopped inside 60 ms stop consonant!"
-    # 4. 400 ms NOISY pause after second tone half MUST close deterministically in <= 115 ms!
-    after_word = voice[first_wake + 3500:]
-    # Find end of active tone (> REST + 20)
-    last_tone = max(i for i, (_, _, r36) in enumerate(after_word[:1200]) if (r36 >> 8) > (REST >> 8) + 20)
-    hushed_pause = [i for i in range(last_tone, len(after_word)) if after_word[i][2] == 0x0040 and (after_word[i][1] & 0x7F) == 0]
-    assert len(hushed_pause) > 1500, len(hushed_pause)
-    tail_ms = (hushed_pause[0] - last_tone) / 8.0
-    assert 60.0 <= tail_ms <= 115.0, f"post-speech tail was {tail_ms:.1f} ms (expected 60..115 ms)"
+    assert all(r36 != 0x0040 for _, _, r36 in voice[first_wake:first_wake + 4400]), "hush chopped stop consonant or soft word ending!"
+    # 4. 400 ms NOISY pause after soft word ending MUST close deterministically in <= 145 ms!
+    after_word = voice[first_wake + 4400:]
+    hushed_pause = [i for i, (_, r70, r36) in enumerate(after_word) if r36 == 0x0040 and (r70 & 0x7F) == 0]
+    assert len(hushed_pause) > 1200, len(hushed_pause)
+    tail_ms = hushed_pause[0] / 8.0
+    assert 70.0 <= tail_ms <= 145.0, f"post-speech tail was {tail_ms:.1f} ms (expected 70..145 ms)"
     # Smooth release ramp steps between cutoff (44) and REST (54) must occur before 0x0040
-    rel_window = after_word[last_tone:hushed_pause[0]]
+    rel_window = after_word[:hushed_pause[0]]
     rel_apcs = [r36 >> 8 for _, _, r36 in rel_window if (r36 & 0xFF) == 0xD7 and 44 <= (r36 >> 8) < (REST >> 8)]
     assert len(set(rel_apcs)) >= 6, rel_apcs[:20]
     # Zero carrier chirp: during release ramp (r36 != 0x0040), REG_70 must NOT be parked at gain 0!
     assert not any((r70 & 0x7F) == 0 for _, r70, r36 in rel_window if r36 != 0x0040)
     # 5. Soft attack on wake-up after pause: APC glides smoothly from ~44 up rather than slamming to >120
     wake2 = next(i for i in range(hushed_pause[-1], len(after_word)) if after_word[i][2] != 0x0040)
-    atk_apcs = [after_word[wake2 + j][2] >> 8 for j in range(0, 60, 2)]
+    atk_apcs = [after_word[wake2 + j][2] >> 8 for j in range(0, 50, 2)]
     assert atk_apcs[0] < 70 and atk_apcs[-1] > 100 and atk_apcs[-1] > atk_apcs[0] + 30, atk_apcs[:15]
     # Every fully hushed slot parks REG_70 at gain 0 (-572 Hz), except at most the single 125 us wake half-slot.
     unparked = [i for i, (_, r70, r36) in enumerate(voice) if r36 == 0x0040 and (r70 & 0x7F) != 0]
