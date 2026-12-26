@@ -11,10 +11,10 @@
  "update": null,
  "battery": {
   "k6": {
-   "utc": "2026-12-26T07:57:41Z",
+   "utc": "2026-12-26T08:08:04Z",
    "state": "UNKNOWN",
-   "why": "a job holds its cable, and no battery line reached the job's logs since the last look",
-   "seen": "2026-12-26T07:47:41Z"
+   "why": "no battery field in its lines",
+   "seen": "2026-12-26T08:08:04Z"
   },
   "uv21": {
    "utc": "2026-12-26T07:57:42Z",
@@ -63,5 +63,5 @@
   "since": null
  },
  "k6_resident": null,
- "updated": "2026-12-26T08:07:50Z"
+ "updated": "2026-12-26T08:08:04Z"
 }
