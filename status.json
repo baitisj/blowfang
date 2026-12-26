@@ -9,8 +9,14 @@
   "who": "usbvfo",
   "since": "2026-12-26T02:13:35Z"
  },
- "waiting": [],
- "last_poll": "2026-12-26T02:27:54Z",
+ "waiting": [
+  {
+   "id": "uv21-afload-b",
+   "who": "afload",
+   "not_before": null
+  }
+ ],
+ "last_poll": "2026-12-26T02:29:58Z",
  "error": null,
  "update": null,
  "battery": {
@@ -67,5 +73,5 @@
   "since": null
  },
  "k6_resident": null,
- "updated": "2026-12-26T02:27:54Z"
+ "updated": "2026-12-26T02:29:58Z"
 }
