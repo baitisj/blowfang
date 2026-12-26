@@ -1,0 +1,59 @@
+[
+ {
+  "name": "arm.json",
+  "bytes": 268,
+  "sha256": "152469e6247e5251a7cc88daebf033aa68ca6883f5c2eed0ae1640e23888760f",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-ladder16k-a/arm.json"
+ },
+ {
+  "name": "mod.run.out",
+  "bytes": 958,
+  "sha256": "ed9c1606f2ddffc6f32b57b5d4b5427754960c1849236dccee60aa0924c26d05",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-ladder16k-a/mod.run.out"
+ },
+ {
+  "name": "take7100.json",
+  "bytes": 1189,
+  "sha256": "080d5e9dc1204e7aaa4a2d0aa4eb31eb0e1c6f6bb845a4b9ea51839864e46ab7",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-ladder16k-a/take7100.json"
+ },
+ {
+  "name": "take7100_stats.json",
+  "bytes": 2470,
+  "sha256": "5693271117cf33b6bb67f1a9ec42f56801e8803d5f87d559c96a5c3a373d51ee",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-ladder16k-a/take7100_stats.json"
+ },
+ {
+  "name": "logger.out",
+  "bytes": 4420,
+  "sha256": "1a310e3d0eb5e5d31f1e16d2404d58026c9fe8e6efbb96caa0b49f447797a312",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-ladder16k-a/logger.out"
+ },
+ {
+  "name": "k6mod.log",
+  "bytes": 5836,
+  "sha256": "e5da9789365f844fef7efbb8ed1b713e8528e0f04acd8274df1ba78a21f60b71",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-ladder16k-a/k6mod.log"
+ },
+ {
+  "name": "take7100.flac",
+  "bytes": 3396996,
+  "sha256": "f456d6ac6f29e987a61604bf178cd575a73b6fbcc9f535240863bc775580e345",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-ladder16k-a/take7100.flac"
+ },
+ {
+  "name": "take7100.wav",
+  "bytes": 8601644,
+  "sha256": "8c1a8010593268c2006e15ce973ef2a270817b482774b9d242352299068af7e3",
+  "returned": false,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-ladder16k-a/take7100.wav",
+  "kept": "not text or FLAC (other audio, IQ, images and dumps stay on hamlet)"
+ }
+]

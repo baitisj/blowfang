@@ -17,3 +17,12 @@ DONE
 2026-12-26T05:29:35Z step 6 (voice.take) rc=0
 2026-12-26T05:29:35Z $ /usr/bin/python3 tools/bench_wavstats.py /home/baitisj/blowfang-work/runs/queue/k6-usbtrx-ladder16k-a/take7100.wav /home/baitisj/blowfang-work/runs/queue/k6-usbtrx-ladder16k-a/take7100_stats.json
 268.8 s, floor -36.3 dB FS, talk 66.55 s at -23.9 dB FS (11.8 dB over the pauses), 43 stretches
+2026-12-26T05:29:36Z step 7 (decode) rc=0
+2026-12-26T05:29:36Z $ /usr/bin/python3 tools/bench_flac.py /home/baitisj/blowfang-work/runs/queue/k6-usbtrx-ladder16k-a/take7100.wav /home/baitisj/blowfang-work/runs/queue/k6-usbtrx-ladder16k-a/take7100.flac
+{"flac": "take7100.flac", "seconds": 268.8, "rate": 16000, "channels": 1, "bytes": 3396996, "ratio": 0.395}
+2026-12-26T05:29:36Z step 8 (decode) rc=0
+2026-12-26T05:34:37Z step 9 (wait) rc=0
+2026-12-26T05:34:37Z $ /usr/bin/python3 /home/baitisj/blowfang-work/bin/k6_bench.py serial-release usbvfo
+the port is free (usbvfo let go)
+2026-12-26T05:34:37Z step 10 (logger.stop) rc=0
+2026-12-26T05:34:37Z job k6-usbtrx-ladder16k-a done
