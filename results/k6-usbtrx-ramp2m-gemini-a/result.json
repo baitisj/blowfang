@@ -1,0 +1,15 @@
+{
+ "id": "k6-usbtrx-ramp2m-gemini-a",
+ "status": "refused",
+ "reason": "sources_commit 590cc73efd6c8f4a1fa3c4dd94a83d9d4ecfa3f5: not on any pushed branch",
+ "problems": [
+  "sources_commit 590cc73efd6c8f4a1fa3c4dd94a83d9d4ecfa3f5: not on any pushed branch"
+ ],
+ "inbox": {
+  "branch": "claude/bench-jobs",
+  "commit": "8eb680c2a81d9b79329f4f93817b585e26713dc4",
+  "path": "jobs/k6-usbtrx-ramp2m-gemini-a"
+ },
+ "runner_commit": "f6159b16c4b2e5c7654e8976b32a19b0b1b4807a",
+ "updated": "2026-12-26T01:41:34Z"
+}

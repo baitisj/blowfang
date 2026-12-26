@@ -1,0 +1,12 @@
+{
+ "id": "k6-usbtrx-ramp2m-gemini-b",
+ "status": "queued",
+ "queued": "2026-12-26T01:41:32Z",
+ "inbox": {
+  "branch": "claude/bench-jobs",
+  "commit": "8eb680c2a81d9b79329f4f93817b585e26713dc4",
+  "path": "jobs/k6-usbtrx-ramp2m-gemini-b"
+ },
+ "runner_commit": "f6159b16c4b2e5c7654e8976b32a19b0b1b4807a",
+ "updated": "2026-12-26T01:41:34Z"
+}
