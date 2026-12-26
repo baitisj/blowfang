@@ -1,0 +1,23 @@
+{
+ "id": "uv21-micro-rxoff-a",
+ "status": "queued",
+ "queued": "2026-12-26T03:27:42Z",
+ "inbox": {
+  "branch": "claude/bench-jobs",
+  "commit": "10ab7c914be11d7c81f5081b81aec35b4b10ccde",
+  "path": "jobs/uv21-micro-rxoff-a",
+  "ci": [
+   {
+    "artifact": 17889330297,
+    "name": "uv21-base",
+    "digest": "sha256:64c64bf62b4f0bcdbf4d3576aa25b26bb8e9a4f809a95d7ea32665bcfde1c3ef",
+    "run": 51889057014,
+    "workflow": ".github/workflows/uv21.yml",
+    "branch": "claude/uv21-tts-rxoff-1798254660",
+    "commit": "a066f9309810b06fc3f9e19541db0763f61b8b0a"
+   }
+  ]
+ },
+ "runner_commit": "30f841318dc65432b154ea97aa712562637ae060",
+ "updated": "2026-12-26T03:27:42Z"
+}
