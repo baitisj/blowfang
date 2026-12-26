@@ -1,7 +1,7 @@
 {
  "id": "uv21-micro-trim-a",
- "status": "queued",
- "queued": "2026-12-26T01:41:34Z",
+ "status": "running",
+ "since": "2026-12-26T01:45:25Z",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "8eb680c2a81d9b79329f4f93817b585e26713dc4",
@@ -19,5 +19,5 @@
   ]
  },
  "runner_commit": "f6159b16c4b2e5c7654e8976b32a19b0b1b4807a",
- "updated": "2026-12-26T01:41:34Z"
+ "updated": "2026-12-26T01:45:25Z"
 }
