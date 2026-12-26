@@ -169,4 +169,5 @@ jobs:
             tests/test_uv21_tts.py \
             tests/test_uv21_tx.py \
             tests/test_uv21_voicecut.py \
+            tests/test_uv21_voicecut2.py \
             tests/test_soapyfang.py
