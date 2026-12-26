@@ -5,8 +5,14 @@
  "paused": null,
  "ic7100_held": null,
  "running": null,
- "waiting": [],
- "last_poll": "2026-12-26T00:30:02Z",
+ "waiting": [
+  {
+   "id": "k6-usbtrx-ladder-flac-b",
+   "who": "usbvfo",
+   "not_before": null
+  }
+ ],
+ "last_poll": "2026-12-26T00:36:16Z",
  "error": null,
  "update": null,
  "battery": {
@@ -65,5 +71,5 @@
   "since": null
  },
  "k6_resident": null,
- "updated": "2026-12-26T00:30:10Z"
+ "updated": "2026-12-26T00:36:16Z"
 }
