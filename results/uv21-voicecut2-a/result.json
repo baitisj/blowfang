@@ -1,12 +1,51 @@
 {
  "id": "uv21-voicecut2-a",
- "status": "running",
- "since": "2026-12-26T08:33:13Z",
+ "who": "voicecut2",
+ "started": "2026-12-26T08:33:17Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mod.run",
+   "started": "2026-12-26T08:33:17Z",
+   "ended": "2026-12-26T08:33:51Z",
+   "rc": 1
+  },
+  {
+   "n": 2,
+   "do": "arm",
+   "started": "2026-12-26T08:33:51Z",
+   "ended": "2026-12-26T08:33:51Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-3d296e440fd1",
+ "head": "3d296e440fd18ddda7a7ba1853f6b2264d594516",
+ "sources": "/home/baitisj/blowfang-work/worktrees/src-d552f0554978",
+ "sources_head": "d552f0554978c7804ba08829644a187072840d90",
+ "ended": "2026-12-26T08:33:51Z",
+ "battery": {
+  "uv21": {
+   "state": "SILENT",
+   "why": "no line from the UV-21 at all: off, browned out or not in SURF"
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "a6ac3744237e6021c1f06b09846980d3e1f46167",
   "path": "jobs/uv21-voicecut2-a"
  },
+ "arm": {
+  "phase": "armed",
+  "file": "uv21mod.log",
+  "armed_utc": "2026-12-26T08:33:51Z",
+  "line": "ARM ready name=UV21_VOICECUT2 go=PTT dtmf=-1 cue=0 wait_s=7200",
+  "name": "UV21 VOICECUT2",
+  "go_key": "PTT",
+  "dtmf": "-1",
+  "cue": "0",
+  "wait_s": "7200"
+ },
  "runner_commit": "3d296e440fd18ddda7a7ba1853f6b2264d594516",
- "updated": "2026-12-26T08:33:13Z"
+ "updated": "2026-12-26T08:34:16Z"
 }

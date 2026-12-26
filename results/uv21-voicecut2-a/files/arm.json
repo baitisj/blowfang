@@ -1,0 +1,11 @@
+{
+ "phase": "armed",
+ "file": "uv21mod.log",
+ "armed_utc": "2026-12-26T08:33:51Z",
+ "line": "ARM ready name=UV21_VOICECUT2 go=PTT dtmf=-1 cue=0 wait_s=7200",
+ "name": "UV21 VOICECUT2",
+ "go_key": "PTT",
+ "dtmf": "-1",
+ "cue": "0",
+ "wait_s": "7200"
+}
