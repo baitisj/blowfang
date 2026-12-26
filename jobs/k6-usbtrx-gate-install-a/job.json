@@ -1,0 +1,35 @@
+{
+ "id": "k6-usbtrx-gate-install-a",
+ "who": "usbvfo",
+ "freq_mhz": "bench",
+ "minutes": 8,
+ "sources_commit": "b9dad96bd3bf7b1563ea4ee60425a2591267302a",
+ "steps": [
+  {
+   "do": "wait",
+   "seconds": 3
+  },
+  {
+   "do": "mod.run",
+   "radio": "k6",
+   "args": [
+    "usbtrx"
+   ],
+   "install": 23,
+   "seconds": 90
+  },
+  {
+   "do": "wait",
+   "seconds": 5
+  },
+  {
+   "do": "mod.run",
+   "radio": "k6",
+   "args": [
+    "usbtrx",
+    "UV_RUN_MS=12000"
+   ],
+   "seconds": 60
+  }
+ ]
+}
