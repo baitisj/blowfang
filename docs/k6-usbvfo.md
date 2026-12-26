@@ -694,3 +694,31 @@ both in PR #633) pinned down the exact winning voice path and remaining artifact
   - Rung 0: T1 winner + soft gate (`5/8` tilt, `114/117 dB` gate — matches default build)
   - Rung 1 / 2: gate threshold bracket (`116/119 dB` tighter vs. `112/115 dB` looser) at `5/8` tilt
   - Rung 3 / 4: rumble-cut / tilt bracket (`6/8` steeper vs. `3/8` warmer) at `114/117 dB` gate
+
+### Ladder take 5 on the soft gate (2026-12-26)
+
+Job `k6-usbtrx-ladder-soft-a` ran the `fix/k6-usbtx-soft-gate` module, built from `3194213`, as
+a module on the level-22 base, recorded with `voice.take`. The trigger came at 07:57:54Z, the
+recording is 312 s long, and the K6 confirmed `16k`. The recording is
+`results/k6-usbtrx-ladder-soft-a/files/take7100.flac` on the jobs branch.
+
+- Talk over pause from 48 s on, against take 4 over the same span:
+
+| Band (Hz) | Take 4 | Take 5 |
+| --- | --- | --- |
+| 250-400 | 14.4 dB | 16.3 dB |
+| 400-630 | 16.3 dB | 18.3 dB |
+| 630-1000 | 11.5 dB | 13.9 dB |
+| 1000-1250 | 9.6 dB | 11.6 dB |
+| 1250-1600 | 11.4 dB | 13.7 dB |
+| 1600-2000 | 11.0 dB | 13.6 dB |
+| 2000-2250 | 10.1 dB | 13.3 dB |
+| 2250-2500 | 10.1 dB | 13.6 dB |
+| 2500-2800 | 9.1 dB | 12.3 dB |
+| 2800-3150 | 9.2 dB | 11.5 dB |
+
+- The pause floor is lower: the 15th percentile of 10 ms levels went from -36.9 to -39.3 dB FS,
+  and the median from -35.2 to -37.6 dB FS.
+- Abrupt level jumps (more than 15 dB in 10 ms) fell from 0.60 up and 0.77 down per second
+  (take 4) to 0.40 and 0.58 (take 3: 1.03 and 0.90).
+- The overs came at irregular lengths again, so the rungs aren't mapped here.
