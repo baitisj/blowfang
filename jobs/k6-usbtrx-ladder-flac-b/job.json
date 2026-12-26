@@ -1,0 +1,16 @@
+{
+ "id": "k6-usbtrx-ladder-flac-b",
+ "who": "usbvfo",
+ "freq_mhz": "bench",
+ "minutes": 10,
+ "steps": [
+  {
+   "do": "decode",
+   "args": [
+    "flac",
+    "done:k6-usbtrx-ladder-jeff-c/take7100.wav",
+    "run:ladder7100.flac"
+   ]
+  }
+ ]
+}
