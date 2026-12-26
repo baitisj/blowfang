@@ -644,8 +644,8 @@ long: `results/k6-usbtrx-ladder16k-a/files/take7100.flac` on the jobs branch.
 
 | Test | Time | Rung | Operator's note |
 | --- | --- | --- | --- |
-| 1 | 50 s | 1 pre-emph, boost 15 | better than tests 3 and 5 |
-| 2 | 63 s | 2 pre-emph, boost 6 | better than tests 3 and 5 |
+| 1 | 50 s | 1 pre-emph, boost 15 | less background static than test 5 |
+| 2 | 63 s | 2 pre-emph, boost 6 | less background static than test 5 |
 | 3 | 77 s | 3 flat, boost 6 | lots of background noise |
 | 4 | 90 s | 4 pre-emph, no hush | continuous noise in the background, lots of distortion |
 | 5 | 101-111 s | 0 flat, boost 15 | background static more apparent than in tests 1 and 2 |
