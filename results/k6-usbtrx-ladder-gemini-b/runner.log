@@ -1,0 +1,13 @@
+2026-12-26T01:58:28Z job k6-usbtrx-ladder-gemini-b by usbvfo, checkout /home/baitisj/blowfang-work/worktrees/inbox-fe2d072514f3 at fe2d072514f3ea6a7144674b6e6b2417e21b130c, module sources /home/baitisj/blowfang-work/worktrees/src-590cc73ef019 at 590cc73ef0198eb677935cd2e50294d244ec729f
+2026-12-26T01:59:08Z step 1 (wait) rc=0
+2026-12-26T01:59:08Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-fe2d072514f3/tools/k6_install.py --port /dev/ttyUSB2 --key-file /home/baitisj/.config/sotto/k6-mod.key run /home/baitisj/blowfang-work/worktrees/src-590cc73ef019/c/k6/mod/usbtrx.c -D UV_HOME_HZ=145750000 -D UV_RUN_MS=1500000 -D UV_LADDER=1 --log /home/baitisj/blowfang-work/runs/queue/k6-usbtrx-ladder-gemini-b/k6mod.log --seconds 20
+2026-12-26T01:59:10Z step 2 (mod.run) rc=0
+2026-12-26T01:59:32Z step 3 (wait) rc=0
+2026-12-26T01:59:32Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/bin/k6_bench.py serial-hold usbvfo -- timeout -s INT --kill-after=10 2100 /usr/bin/python3 -m modem.k6_harness listen --k6 /dev/ttyUSB2 --log /home/baitisj/blowfang-work/runs/queue/k6-usbtrx-ladder-gemini-b/k6mod.log
+2026-12-26T01:59:34Z step 4 (logger) rc=0
+2026-12-26T01:59:34Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-fe2d072514f3/tools/bench_voicetake.py /home/baitisj/blowfang-work/runs/queue/k6-usbtrx-ladder-gemini-b/take7100.wav --seconds 1500 --idle-s 90 --cw-hz 145750700 --cw-gain -10 --as usbvfo
+ARMED
+2026-12-26T02:11:18Z stopping (cancelled): SIGTERM to the step's process group
+2026-12-26T02:11:18Z step 5 (voice.take) rc=-15 (cancelled)
+2026-12-26T02:11:18Z stopping the job's background logger still running at its end
+2026-12-26T02:11:18Z job k6-usbtrx-ladder-gemini-b cancelled: step 5 (voice.take): cancelled

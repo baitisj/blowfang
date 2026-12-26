@@ -1,12 +1,64 @@
 {
  "id": "k6-usbtrx-ladder-gemini-b",
- "status": "running",
- "since": "2026-12-26T01:58:01Z",
+ "who": "usbvfo",
+ "started": "2026-12-26T01:58:28Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "wait",
+   "started": "2026-12-26T01:58:28Z",
+   "ended": "2026-12-26T01:59:08Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "mod.run",
+   "started": "2026-12-26T01:59:08Z",
+   "ended": "2026-12-26T01:59:10Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "wait",
+   "started": "2026-12-26T01:59:10Z",
+   "ended": "2026-12-26T01:59:32Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "logger",
+   "started": "2026-12-26T01:59:32Z",
+   "ended": "2026-12-26T01:59:34Z",
+   "rc": 0
+  },
+  {
+   "n": 5,
+   "do": "voice.take",
+   "started": "2026-12-26T01:59:34Z",
+   "ended": "2026-12-26T02:11:18Z",
+   "rc": -15,
+   "why": "cancelled"
+  }
+ ],
+ "status": "cancelled",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-fe2d072514f3",
+ "head": "fe2d072514f3ea6a7144674b6e6b2417e21b130c",
+ "sources": "/home/baitisj/blowfang-work/worktrees/src-590cc73ef019",
+ "sources_head": "590cc73ef0198eb677935cd2e50294d244ec729f",
+ "reason": "step 5 (voice.take): cancelled",
+ "ended": "2026-12-26T02:11:18Z",
+ "battery": {
+  "k6": {
+   "state": "CHARGER",
+   "why": "8560 mV: on the charger or just off it",
+   "mv": 8560
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "6764545d78245a61bcfe7e683804f4caa7e2c12c",
   "path": "jobs/k6-usbtrx-ladder-gemini-b"
  },
  "runner_commit": "fe2d072514f3ea6a7144674b6e6b2417e21b130c",
- "updated": "2026-12-26T01:58:01Z"
+ "updated": "2026-12-26T02:11:23Z"
 }
