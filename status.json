@@ -6,44 +6,44 @@
  "ic7100_held": null,
  "running": null,
  "waiting": [],
- "last_poll": "2026-12-26T23:46:00Z",
+ "last_poll": "2026-12-26T23:56:04Z",
  "error": null,
  "update": null,
  "battery": {
   "k6": {
-   "utc": "2026-12-26T23:45:33Z",
+   "utc": "2026-12-26T23:55:35Z",
    "state": "UNKNOWN",
    "why": "no line from the radio",
-   "seen": "2026-12-26T23:45:33Z"
+   "seen": "2026-12-26T23:55:35Z"
   },
   "uv21": {
-   "utc": "2026-12-26T23:45:33Z",
+   "utc": "2026-12-26T23:55:38Z",
    "state": "OK",
-   "why": "ADC 2932, 3 bars, about 8.78 V (the firmware's default calibration, not measured; the state goes by the bars)",
-   "adc": 2932,
+   "why": "ADC 2935, 3 bars, about 8.79 V (the firmware's default calibration, not measured; the state goes by the bars)",
+   "adc": 2935,
    "bars": 3,
-   "est_mv": 8783,
-   "seen": "2026-12-26T23:45:33Z"
+   "est_mv": 8792,
+   "seen": "2026-12-26T23:55:38Z"
   },
   "rt950": {
-   "utc": "2026-12-26T23:45:58Z",
+   "utc": "2026-12-26T23:56:03Z",
    "state": "UNKNOWN",
    "why": "no line from the radio",
-   "seen": "2026-12-26T23:45:58Z"
+   "seen": "2026-12-26T23:56:03Z"
   },
   "uv380": {
-   "utc": "2026-12-26T23:45:58Z",
+   "utc": "2026-12-26T23:56:03Z",
    "state": "MISSING",
    "why": "not on USB since its last answer at 2026-12-01T03:45:47Z (the UV-380: 0 ports with USB ids 0483:5740 (want one: is it on and on the probe image? UV380_DEV in the unit overrides)): off, flat or unplugged; a battery that ran down would look like this"
   },
   "uv5rmini": {
-   "utc": "2026-12-26T23:45:59Z",
+   "utc": "2026-12-26T23:56:04Z",
    "state": "OK",
    "why": "8069 mV (reading 742 of 1023, 185 on the stock firmware's scale, 43.5 mV a count, not yet checked with a meter; LOW under 150, WARN under 160)",
    "adc": 742,
    "n8": 185,
    "mv": 8069,
-   "seen": "2026-12-26T23:45:59Z"
+   "seen": "2026-12-26T23:56:04Z"
   }
  },
  "saver": {
@@ -63,5 +63,5 @@
   "since": null
  },
  "k6_resident": null,
- "updated": "2026-12-26T23:46:00Z"
+ "updated": "2026-12-26T23:56:04Z"
 }
