@@ -819,3 +819,41 @@ Two bugs caused the clipping:
   - Rung 2: `+6 dB` margin, `28 dB` rel, `80 ms` hang, `5/8` tilt (`~100 ms`, crisper pauses)
   - Rung 3: `+5 dB` margin, `29 dB` rel, `120 ms` hang, `5/8` tilt (`~140 ms`, Take 5 hold without 400 ms tail)
   - Rung 4: `+5 dB` margin, `29 dB` rel, `90 ms` hang, `6/8` tilt (`~110 ms`, steeper rumble cut)
+
+### Ladder take 7 on the adaptive-floor gate (2026-12-26)
+
+Job `k6-usbtrx-ladder-soft-c` ran the module from `b9520b1`, merged as `75555ea`, on the
+level-22 base, with `voice.take`. The trigger came at 15:56:07Z, the recording is 329 s long,
+and the K6 confirmed `16k`. The recording is
+`results/k6-usbtrx-ladder-soft-c/files/take7100.flac` on the jobs branch.
+
+- Talk over pause from 48 s on:
+
+| Band (Hz) | Take 5 | Take 6 | Take 7 |
+| --- | --- | --- | --- |
+| 250-400 | 16.3 dB | 12.8 dB | 12.3 dB |
+| 400-630 | 18.3 dB | 16.7 dB | 15.2 dB |
+| 630-1000 | 13.9 dB | 12.7 dB | 10.9 dB |
+| 1000-1250 | 11.6 dB | 9.7 dB | 10.3 dB |
+| 1250-1600 | 13.7 dB | 10.7 dB | 12.0 dB |
+| 1600-2000 | 13.6 dB | 11.7 dB | 12.3 dB |
+| 2000-2250 | 13.3 dB | 11.3 dB | 10.5 dB |
+| 2250-2500 | 13.6 dB | 11.1 dB | 11.0 dB |
+| 2500-2800 | 12.3 dB | 8.9 dB | 10.1 dB |
+| 2800-3150 | 11.5 dB | 10.9 dB | 10.4 dB |
+
+- 10 ms levels, and how often they jump or fall by more than 15 dB in 10 ms:
+
+| | Take 5 | Take 6 | Take 7 |
+| --- | --- | --- | --- |
+| 5th percentile | -42.6 dB FS | -61.4 dB FS | -49.6 dB FS |
+| 15th percentile | -39.3 dB FS | -37.5 dB FS | -37.2 dB FS |
+| Median | -37.6 dB FS | -35.5 dB FS | -35.2 dB FS |
+| Jumps up, per second | 0.40 | 0.64 | 0.41 |
+| Falls, per second | 0.58 | 1.47 | 1.10 |
+| Voice stretches (wavstats) | 44 | 75 | 99 |
+| Fragments under 0.7 s after 48 s (`voice.take`) | 0 | 19 | 10 |
+
+- Take 7 fragments less than take 6, but it is still behind take 5 on every measure here.
+- The mic ran quieter on the last over (top -27 dB FS against take 5's -18), so part of the gap
+  may be how loudly the operator spoke. The rungs aren't mapped here.
