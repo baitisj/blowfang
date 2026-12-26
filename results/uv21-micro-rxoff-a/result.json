@@ -1,7 +1,7 @@
 {
  "id": "uv21-micro-rxoff-a",
- "status": "queued",
- "queued": "2026-12-26T03:27:42Z",
+ "status": "running",
+ "since": "2026-12-26T03:27:49Z",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "10ab7c914be11d7c81f5081b81aec35b4b10ccde",
@@ -19,5 +19,5 @@
   ]
  },
  "runner_commit": "30f841318dc65432b154ea97aa712562637ae060",
- "updated": "2026-12-26T03:27:42Z"
+ "updated": "2026-12-26T03:27:49Z"
 }
