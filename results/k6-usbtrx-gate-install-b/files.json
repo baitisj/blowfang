@@ -1,0 +1,16 @@
+[
+ {
+  "name": "logger.out",
+  "bytes": 2203,
+  "sha256": "cac383d569245b89250463058937735559e31827ffcbd8521919a4def914ad32",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-gate-install-b/logger.out"
+ },
+ {
+  "name": "k6idle.log",
+  "bytes": 3430,
+  "sha256": "a6cd0a0ac53af8f03bacdccd653a3284a14a1d3b43a2b8075eeabe24031afa67",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-gate-install-b/k6idle.log"
+ }
+]
