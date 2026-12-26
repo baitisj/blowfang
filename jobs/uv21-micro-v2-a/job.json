@@ -1,0 +1,305 @@
+{
+ "id": "uv21-micro-v2-a",
+ "who": "sotto-tts",
+ "freq_mhz": "bench",
+ "minutes": 240,
+ "steps": [
+  {
+   "do": "radio.identify",
+   "radio": "uv21",
+   "seconds": 120,
+   "continue_on_error": true
+  },
+  {
+   "do": "radio.identify",
+   "radio": "uv21",
+   "seconds": 120,
+   "continue_on_error": true
+  },
+  {
+   "do": "radio.identify",
+   "radio": "uv21",
+   "seconds": 120,
+   "continue_on_error": true
+  },
+  {
+   "do": "radio.identify",
+   "radio": "uv21",
+   "seconds": 120,
+   "continue_on_error": true
+  },
+  {
+   "do": "radio.identify",
+   "radio": "uv21",
+   "seconds": 120,
+   "continue_on_error": true
+  },
+  {
+   "do": "radio.identify",
+   "radio": "uv21",
+   "seconds": 120,
+   "continue_on_error": true
+  },
+  {
+   "do": "radio.identify",
+   "radio": "uv21",
+   "seconds": 120,
+   "continue_on_error": true
+  },
+  {
+   "do": "radio.identify",
+   "radio": "uv21",
+   "seconds": 120,
+   "continue_on_error": true
+  },
+  {
+   "do": "radio.identify",
+   "radio": "uv21",
+   "seconds": 120,
+   "continue_on_error": true
+  },
+  {
+   "do": "radio.identify",
+   "radio": "uv21",
+   "seconds": 120,
+   "continue_on_error": true
+  },
+  {
+   "do": "radio.identify",
+   "radio": "uv21",
+   "seconds": 120,
+   "continue_on_error": true
+  },
+  {
+   "do": "radio.identify",
+   "radio": "uv21",
+   "seconds": 120,
+   "continue_on_error": true
+  },
+  {
+   "do": "radio.identify",
+   "radio": "uv21",
+   "seconds": 120,
+   "continue_on_error": true
+  },
+  {
+   "do": "radio.identify",
+   "radio": "uv21",
+   "seconds": 120,
+   "continue_on_error": true
+  },
+  {
+   "do": "radio.identify",
+   "radio": "uv21",
+   "seconds": 120,
+   "continue_on_error": true
+  },
+  {
+   "do": "radio.identify",
+   "radio": "uv21",
+   "seconds": 120,
+   "continue_on_error": true
+  },
+  {
+   "do": "radio.identify",
+   "radio": "uv21",
+   "seconds": 120,
+   "continue_on_error": true
+  },
+  {
+   "do": "radio.identify",
+   "radio": "uv21",
+   "seconds": 120,
+   "continue_on_error": true
+  },
+  {
+   "do": "radio.identify",
+   "radio": "uv21",
+   "seconds": 120,
+   "continue_on_error": true
+  },
+  {
+   "do": "radio.identify",
+   "radio": "uv21",
+   "seconds": 120,
+   "continue_on_error": true
+  },
+  {
+   "do": "radio.identify",
+   "radio": "uv21",
+   "seconds": 120,
+   "continue_on_error": true
+  },
+  {
+   "do": "radio.identify",
+   "radio": "uv21",
+   "seconds": 120,
+   "continue_on_error": true
+  },
+  {
+   "do": "radio.identify",
+   "radio": "uv21",
+   "seconds": 120,
+   "continue_on_error": true
+  },
+  {
+   "do": "radio.identify",
+   "radio": "uv21",
+   "seconds": 120,
+   "continue_on_error": true
+  },
+  {
+   "do": "radio.identify",
+   "radio": "uv21",
+   "seconds": 120,
+   "continue_on_error": true
+  },
+  {
+   "do": "radio.identify",
+   "radio": "uv21",
+   "seconds": 120,
+   "continue_on_error": true
+  },
+  {
+   "do": "radio.identify",
+   "radio": "uv21",
+   "seconds": 120,
+   "continue_on_error": true
+  },
+  {
+   "do": "radio.identify",
+   "radio": "uv21",
+   "seconds": 120,
+   "continue_on_error": true
+  },
+  {
+   "do": "radio.identify",
+   "radio": "uv21",
+   "seconds": 120,
+   "continue_on_error": true
+  },
+  {
+   "do": "radio.identify",
+   "radio": "uv21",
+   "seconds": 120,
+   "continue_on_error": true
+  },
+  {
+   "do": "radio.identify",
+   "radio": "uv21",
+   "seconds": 120,
+   "continue_on_error": true
+  },
+  {
+   "do": "radio.identify",
+   "radio": "uv21",
+   "seconds": 120,
+   "continue_on_error": true
+  },
+  {
+   "do": "radio.identify",
+   "radio": "uv21",
+   "seconds": 120,
+   "continue_on_error": true
+  },
+  {
+   "do": "radio.identify",
+   "radio": "uv21",
+   "seconds": 120,
+   "continue_on_error": true
+  },
+  {
+   "do": "radio.identify",
+   "radio": "uv21",
+   "seconds": 120,
+   "continue_on_error": true
+  },
+  {
+   "do": "radio.identify",
+   "radio": "uv21",
+   "seconds": 120,
+   "continue_on_error": true
+  },
+  {
+   "do": "radio.identify",
+   "radio": "uv21",
+   "seconds": 120,
+   "continue_on_error": true
+  },
+  {
+   "do": "radio.identify",
+   "radio": "uv21",
+   "seconds": 120,
+   "continue_on_error": true
+  },
+  {
+   "do": "radio.identify",
+   "radio": "uv21",
+   "seconds": 120,
+   "continue_on_error": true
+  },
+  {
+   "do": "radio.identify",
+   "radio": "uv21",
+   "seconds": 120,
+   "continue_on_error": true
+  },
+  {
+   "do": "radio.identify",
+   "radio": "uv21",
+   "seconds": 120,
+   "continue_on_error": true
+  },
+  {
+   "do": "radio.identify",
+   "radio": "uv21",
+   "seconds": 120,
+   "continue_on_error": true
+  },
+  {
+   "do": "radio.identify",
+   "radio": "uv21",
+   "seconds": 120
+  },
+  {
+   "do": "kdh.probe",
+   "args": [
+    "--wait-boot-s",
+    "60"
+   ]
+  },
+  {
+   "do": "kdh.flash",
+   "image": "job:uv21-base.zip",
+   "ci_artifact": 17902968275,
+   "commit": "60ab75e08e4a316561c09e7c788196848e6f434b",
+   "fetch": true
+  },
+  {
+   "do": "wait",
+   "seconds": 10
+  },
+  {
+   "do": "radio.identify",
+   "radio": "uv21"
+  },
+  {
+   "do": "uv21.tts",
+   "args": [
+    "440850000"
+   ]
+  },
+  {
+   "do": "uv21.tts",
+   "args": [
+    "146520000"
+   ]
+  },
+  {
+   "do": "uv21.tts",
+   "args": [
+    "223440000"
+   ]
+  }
+ ]
+}
