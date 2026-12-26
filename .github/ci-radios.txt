@@ -594,3 +594,6 @@ tools/k6_bench.py
 tools/k6_upload.py
 # the UV-21 Pro's bootloader tool, which the runner's kdh.* steps run
 tools/uv21_kdh.py
+# SottoTTS training and eval, run on hamlet (docs/k6-sotto-tts.md): no radio build or test
+# reads it
+tools/sotto_tts/
