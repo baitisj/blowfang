@@ -1,7 +1,78 @@
 {
  "id": "uv21-micro-trim-a",
- "status": "running",
- "since": "2026-12-26T01:45:25Z",
+ "who": "sotto-tts",
+ "started": "2026-12-26T01:45:33Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "radio.identify",
+   "started": "2026-12-26T01:45:33Z",
+   "ended": "2026-12-26T01:45:36Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "kdh.probe",
+   "started": "2026-12-26T01:45:36Z",
+   "ended": "2026-12-26T01:45:37Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "kdh.flash",
+   "started": "2026-12-26T01:45:37Z",
+   "ended": "2026-12-26T01:45:49Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "wait",
+   "started": "2026-12-26T01:45:49Z",
+   "ended": "2026-12-26T01:45:59Z",
+   "rc": 0
+  },
+  {
+   "n": 5,
+   "do": "radio.identify",
+   "started": "2026-12-26T01:45:59Z",
+   "ended": "2026-12-26T01:46:01Z",
+   "rc": 0
+  },
+  {
+   "n": 6,
+   "do": "uv21.tts",
+   "started": "2026-12-26T01:46:01Z",
+   "ended": "2026-12-26T01:46:04Z",
+   "rc": 0
+  },
+  {
+   "n": 7,
+   "do": "uv21.tts",
+   "started": "2026-12-26T01:46:04Z",
+   "ended": "2026-12-26T01:46:07Z",
+   "rc": 0
+  },
+  {
+   "n": 8,
+   "do": "uv21.tts",
+   "started": "2026-12-26T01:46:07Z",
+   "ended": "2026-12-26T01:46:10Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-f6159b16c4b2",
+ "head": "f6159b16c4b2e5c7654e8976b32a19b0b1b4807a",
+ "ended": "2026-12-26T01:46:10Z",
+ "battery": {
+  "uv21": {
+   "state": "OK",
+   "why": "ADC 2931, 3 bars, about 8.78 V (the firmware's default calibration, not measured; the state goes by the bars)",
+   "adc": 2931,
+   "bars": 3,
+   "est_mv": 8780
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "8eb680c2a81d9b79329f4f93817b585e26713dc4",
@@ -19,5 +90,5 @@
   ]
  },
  "runner_commit": "f6159b16c4b2e5c7654e8976b32a19b0b1b4807a",
- "updated": "2026-12-26T01:45:25Z"
+ "updated": "2026-12-26T01:46:20Z"
 }
