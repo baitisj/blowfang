@@ -9,12 +9,13 @@
  },
  "arm": {
   "name": "VOICE TAKE",
-  "phase": "armed",
+  "phase": "done",
   "file": "k6mod.log",
   "start_utc": "2026-12-26T18:26:11Z",
   "how": "talk: the level starts the recording; the Pluto sends AG7EW in the first pause",
-  "armed_utc": "2026-12-26T18:26:11Z"
+  "armed_utc": "2026-12-26T18:26:11Z",
+  "done_utc": "2026-12-26T18:35:27Z"
  },
  "runner_commit": "b4f3ce1018513af1888241b9c9add6f1da83d668",
- "updated": "2026-12-26T18:26:12Z"
+ "updated": "2026-12-26T18:35:30Z"
 }

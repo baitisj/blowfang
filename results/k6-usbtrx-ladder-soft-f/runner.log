@@ -10,3 +10,14 @@
 2026-12-26T18:26:11Z ARMED 2026-12-26T18:26:11Z: the module runs; voice.take listens
 2026-12-26T18:26:11Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-b4f3ce101851/tools/bench_voicetake.py /home/baitisj/blowfang-work/runs/queue/k6-usbtrx-ladder-soft-f/take7100.wav --seconds 1500 --idle-s 30 --cw-hz 145750700 --cw-gain -10 --as usbvfo
 ARMED
+TEST RECORDING: baseline -34.9 dB FS, threshold -28.9
+ident sent rc=0
+DONE
+{"rate": 16000, "block_s": 0.05, "ring_s": 30.0, "base_s": 5.0, "start_utc": "2026-12-26T18:26:11Z", "trigger_utc": "2026-12-26T18:31:01Z", "baseline_dbfs": -34.9, "spread_db": 0.4, "threshold_dbfs": -28.9, "ident_utc": "2026-12-26T18:31:09Z", "ident_rc": 0, "state": "DONE", "wav_from_block": 5187, "seconds": 556.0, "stretches_s": [[29.5, 6.65], [36.9, 9.8], [48.8, 3.6], [55.65, 2.6], [58.85, 1.9], [61.4, 3.7], [68.7, 2.55], [71.85, 1.85], [74.55, 3.35], [82.4, 5.45], [88.5, 2.1], [94.15, 2.9], [97.85, 3.95], [104.65, 2.8], [108.2, 2.5], [111.4, 3.15], [118.15, 5.45], [124.3, 1.9], [129.2, 7.9], [140.15, 5.15], [145.9, 1.65], [151.3, 7.1], [161.65, 6.95], [171.95, 7.2], [182.0, 7.2], [192.1, 6.9], [201.9, 3.55], [206.25, 3.0], [211.9, 5.3], [217.8, 1.9], [223.0, 4.0], [227.85, 5.1], [236.25, 2.4], [239.35, 2.35], [242.3, 2.95], [247.45, 6.05], [261.0, 2.1], [264.3, 0.9]], "trigger_s_in_wav": 29.5, "pause_s_in_wav": 36.7, "done_s_in_wav": 295.15}
+2026-12-26T18:35:27Z step 6 (voice.take) rc=0
+2026-12-26T18:35:27Z $ /usr/bin/python3 tools/bench_wavstats.py /home/baitisj/blowfang-work/runs/queue/k6-usbtrx-ladder-soft-f/take7100.wav /home/baitisj/blowfang-work/runs/queue/k6-usbtrx-ladder-soft-f/take7100_stats.json
+295.2 s, floor -37.1 dB FS, talk 85.85 s at -23.9 dB FS (11.6 dB over the pauses), 81 stretches
+2026-12-26T18:35:28Z step 7 (decode) rc=0
+2026-12-26T18:35:28Z $ /usr/bin/python3 tools/bench_flac.py /home/baitisj/blowfang-work/runs/queue/k6-usbtrx-ladder-soft-f/take7100.wav /home/baitisj/blowfang-work/runs/queue/k6-usbtrx-ladder-soft-f/take7100.flac
+{"flac": "take7100.flac", "seconds": 295.2, "rate": 16000, "channels": 1, "bytes": 3753736, "ratio": 0.397}
+2026-12-26T18:35:28Z step 8 (decode) rc=0
