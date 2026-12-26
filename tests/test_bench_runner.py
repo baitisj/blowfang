@@ -2799,7 +2799,7 @@ def test_mini_resident_guards_restores_and_watches(work, monkeypatch):
 def test_ic7100_rec(work):
     """the IC-7100's receive audio to a WAV in the run folder: never keys, no rigctld, may run in
     the background (Jeff 2026-12-25)"""
-    st = {"do": "ic7100.rec", "seconds": 300, "file": "take.wav", "background": True}
+    st = {"do": "ic7100.rec", "seconds": 300, "file": "take.wav", "background": True, "no_operator": True}
     assert problems(job("b", st, freq_mhz="bench")) == ""
     argv, cwd, bg = br.command(job("b", st, freq_mhz="bench"), st, br.run_dir("b"))
     assert bg and argv[:3] == ["timeout", "-s", "INT"] and "parec" in argv
@@ -2808,4 +2808,30 @@ def test_ic7100_rec(work):
     for bad in ({"seconds": 0, "file": "a.wav"}, {"seconds": 5000, "file": "a.wav"},
                 {"seconds": 10, "file": "../a.wav"}, {"seconds": 10, "file": "a.raw"},
                 {"seconds": 10, "file": "a.wav", "args": ["x"]}):
-        assert "ic7100.rec" in problems(job("b", dict({"do": "ic7100.rec"}, **bad), freq_mhz="bench"))
+        assert "ic7100.rec" in problems(job("b", dict({"do": "ic7100.rec", "no_operator": True}, **bad),
+                                            freq_mhz="bench"))
+
+
+def test_a_talk_take_cant_use_a_plain_recording(work):
+    """Jeff 2026-12-25: a take where he talks uses the level trigger and the ident (voice.take); a
+    plain ic7100.rec must say nobody is at the radio"""
+    st = {"do": "ic7100.rec", "seconds": 300, "file": "take.wav"}
+    assert "uses voice.take" in problems(job("b", st, freq_mhz="bench"))
+    assert "uses voice.take" in problems(job("b", dict(st, no_operator="yes"), freq_mhz="bench"))
+
+
+def test_voice_take(work):
+    """the level-triggered take: bench_voicetake.py, the Pluto's ident checked as a pluto cw step"""
+    st = {"do": "voice.take", "seconds": 1200, "file": "take.wav", "idle_s": 90, "cw_hz": 145750700, "cw_gain": -10}
+    assert problems(job("v", st, freq_mhz="bench")) == ""
+    argv, cwd, bg = br.command(job("v", st, freq_mhz="bench"), st, br.run_dir("v"))
+    assert not bg and argv[1].endswith("tools/bench_voicetake.py")
+    assert argv[2] == os.path.join(br.run_dir("v"), "take.wav")
+    assert argv[3:-1] == ["--seconds", "1200", "--idle-s", "90", "--cw-hz", "145750700", "--cw-gain", "-10",
+                          "--as"]
+    assert not br.uses_ic7100(st)
+    for bad in ({"seconds": 0}, {"seconds": 5000}, {"file": "../a.wav"}, {"idle_s": 2}, {"cw_hz": "x"},
+                {"cw_gain": True}, {"background": True}, {"args": ["x"]}):
+        assert "voice.take" in problems(job("v", dict(st, **bad), freq_mhz="bench")), bad
+    assert "ident" in problems(job("v", dict(st, cw_gain=0), freq_mhz="bench"))       # over the Pluto's cap
+    assert "ident" in problems(job("v", dict(st, cw_hz=118000000), freq_mhz="bench"))  # airband
