@@ -1,0 +1,29 @@
+01:41:54Z K6 CABLE run
+01:41:54Z K6 MOD run serial=1798249313 code=9290 B at 0x20001094 stack=2868 B scratch=7372 B
+01:41:54Z K6 MOD say usbvfo 145.75000 USB
+1798249374.848	?	K6 MOD say usbvfo tx 145.75000 test
+1798249374.848	?	K6 MOD tx hz=145748800
+1798249374.848	?	K6 MOD tx on hz=145748800 max=63000 ms
+1798249374.848	?	K6 MOD say usbvfo 7d gain=18 r18=4525
+1798249437.739	?	K6 MOD tx timeout
+1798249437.739	?	K6 MOD tx off
+1798249437.739	?	K6 MOD say usbvfo tx dry=0 late=0
+1798249437.739	?	K6 MOD say usbvfo mic n=15000 p10=-64 p50=-63 p90=-61 p99=-60 top=-40
+1798249437.739	?	K6 MOD say usbvfo r18=4525->fd27 7d=18
+1798249437.739	?	K6 MOD say TX: CUT (TIMEOUT)
+1798249437.939	?	K6 MOD say usbvfo mic n=15000 p10=-64 p50=-63 p90=-61 p99=-60 top=-40
+1798249437.940	?	K6 MOD say usbvfo r18=4525->fd27 7d=18
+1798249437.940	?	K6 MOD say usbvfo mic n=15000 p10=-64 p50=-63 p90=-61 p99=-60 top=-40
+1798249437.940	?	K6 MOD say usbvfo r18=4525->fd27 7d=18
+1798249447.754	?	K6 MOD say usbvfo mic n=15000 p10=-64 p50=-63 p90=-61 p99=-60 top=-40
+1798249447.954	?	K6 MOD say usbvfo r18=4525->fd27 7d=18
+1798249457.770	?	K6 MOD say usbvfo mic n=15000 p10=-64 p50=-63 p90=-61 p99=-60 top=-40
+1798249457.770	?	K6 MOD say usbvfo r18=4525->fd27 7d=18
+1798249467.787	?	K6 MOD say usbvfo mic n=15000 p10=-64 p50=-63 p90=-61 p99=-60 top=-40
+1798249467.787	?	K6 MOD say usbvfo r18=4525->fd27 7d=18
+1798249477.800	?	K6 MOD say usbvfo mic n=15000 p10=-64 p50=-63 p90=-61 p99=-60 top=-40
+1798249477.800	?	K6 MOD say usbvfo r18=4525->fd27 7d=18
+1798249487.813	?	K6 MOD say usbvfo mic n=15000 p10=-64 p50=-63 p90=-61 p99=-60 top=-40
+1798249487.813	?	K6 MOD say usbvfo r18=4525->fd27 7d=18
+1798249497.826	?	K6 MOD say usbvfo mic n=15000 p10=-64 p50=-63 p90=-61 p99=-60 top=-40
+1798249497.826	?	K6 MOD say usbvfo r18=4525->fd27 7d=18

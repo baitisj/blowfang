@@ -1,0 +1,30 @@
+  K6: K6 MOD say H 144.000 12153279 -74 a2807
+  K6: K6 MOD say H 443.525 5200765 -88 a6955321
+  K6: K6 MOD say T 144.000 n1 t12153 -74 d0 s
+  K6: K6 MOD say T 442.025 n11 t32 -87 d7
+  K6: K6 MOD say T 443.525 n64 t5223 -92 d14 s
+  K6: K6 MOD say T 440.925 n32 t0 -100 d4
+  K6: K6 MOD say T 443.650 n10 t1 -95 d1
+  K6: K6 MOD say T 145.230 n17 t2 -74 d2
+  K6: K6 MOD say T 442.825 n8 t6 -93 d3
+  K6: K6 MOD say T 146.520 n1 t7 -68 d0
+  K6: K6 MOD say T 145.070 n4 t0 -77 d1
+  K6: K6 MOD say T 440.375 n1 t3 -94 d0
+  K6: K6 MOD say Z sw=5334 bins=4587700 ms=12155281 bps=24 hot=8
+  K6: K6 CAND band=ALL n=9 sweeps=5334 bins=4587700 ms=12155281
+  K6: K6 CAND 0 R 145230000 off=-600000 tone=1035 call= score=6 overs=17 on=2 hi=-73 lo=-75 ids=0 skirts=0 fl=0
+  K6: K6 CAND 1 R 443650000 off=5000000 tone=1035 call= score=6 overs=10 on=0 hi=-95 lo=-96 ids=0 skirts=0 fl=0
+  K6: K6 CAND 2 R 442825000 off=5000000 tone=1567 call= score=6 overs=8 on=6 hi=-92 lo=-95 ids=0 skirts=0 fl=0
+  K6: K6 CAND 3 r 145070000 off=0 tone=0 call= score=3 overs=4 on=0 hi=-77 lo=-78 ids=0 skirts=0 fl=0
+  K6: K6 CAND 4 ? 440375000 off=5000000 tone=0 call= score=2 overs=1 on=3 hi=-94 lo=-94 ids=0 skirts=0 fl=0
+  K6: K6 CAND 5 ? 146520000 off=0 tone=0 call= score=-3 overs=1 on=6 hi=-68 lo=-68 ids=0 skirts=0 fl=8
+  K6: K6 CAND 6 s 144000000 off=0 tone=0 call= score=-100 overs=1 on=12153 hi=-74 lo=-74 ids=0 skirts=0 fl=16
+  K6: K6 CAND 7 r 442025000 off=5000000 tone=0 call=VE7RVA score=5 overs=11 on=31 hi=-84 lo=-91 ids=3 skirts=0 fl=96
+  K6: K6 CAND 8 s 443525000 off=5000000 tone=1365 call= score=-100 overs=62 on=5222 hi=-85 lo=-97 ids=2 skirts=0 fl=112
+  K6: K6 EX leave
+  K6: K6 CABLE on
+  running (9314 B image, serial 1798249313); reading its lines for 20 s
+  K6: K6 CABLE run
+  K6: K6 MOD run serial=1798249313 code=9290 B at 0x20001094 stack=2868 B scratch=7372 B
+  K6: K6 MOD say usbvfo 145.75000 USB
+  no K6 MOD ret= line in 20 s: the module still runs (EXIT on the radio stops most)
