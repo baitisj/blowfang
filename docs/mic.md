@@ -89,6 +89,12 @@ at 100 Hz, 8 dB at 200 Hz and 5 dB at 325 Hz, like one high-pass pole near 450 H
   - The mic gains (REG_18, REG_7D) and the transmit audio mute (REG_50 bit 15) stay the
     module's, through `fd_write`.
   - `tx_off` and the module's return close the mic too.
+- **Module API level 22** (`KM_MIC_OPEN_16K = 3`, `KM_MIC_HZ_16K = 16000`):
+  - Opens the same GP0 capture at 16 kHz (TIM15 compare every 6,000 clocks) with a running 1-pole
+    DC blocker (`mic_dc_block`, alpha = 1/512, ~5 Hz corner, same ±24000 full scale).
+  - Existing `KM_MIC_OPEN` (0) stays 8 kHz with raw DC untouched so older modules behave identically.
+  - `k6_tim15_isr` divides the 16 kHz interrupt by 2 for `ssbtx_k6` so the polar SSB player stays at
+    8 kHz, and `sk_tick` skips redundant `REG_70` / `REG_36` SPI writes when unchanged.
 - **The gate.** In `fd_write` and `tx_pa`:
   - The mic bit is taken with the PA on when keyed on a frequency `mic_air_ok` takes.
   - `tx_pa(1)` leaves the bit on there, and clears it anywhere else.
@@ -100,9 +106,9 @@ at 100 Hz, 8 dB at 200 Hz and 5 dB at 325 Hz, like one high-pass pole near 450 H
   RAM0.
 - **Tests.**
   - `tests/test_k6_mic_base.py` runs `mic_k6.c` itself in the emulator against the modelled
-    stream. It checks the sample level and tone, that it puts every part back, and that a module
-    holding TIM3 keeps it.
-  - The same file drives level 20 from a module, through the harness's model of the image
+    stream (both 8 kHz raw and 16 kHz DC-blocked). It checks the sample level and tone, that it puts
+    every part back, and that a module holding TIM3 keeps it.
+  - The same file drives levels 20–22 from a module, through the harness's model of the image
     (`tests/test_k6_i2s.py`).
   - The Rust adapter is checked by the image build only. It has not run on a radio.
 - **Not yet on a radio.** It goes into the K6's next base flash, with the keypad lock and the

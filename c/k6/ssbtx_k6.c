@@ -47,6 +47,8 @@ int sk_open(sk_t *k, ssbtx_ring_t *r, uint32_t slots, uint16_t low, const volati
   if (k->p.on)
     return -2;
   k->busy = busy;
+  k->have = 0;
+  k->half = 0;
   return ssbtx_start(&k->p, r, slots, low);
 }
 
@@ -59,8 +61,16 @@ void sk_tick(sk_t *k) {
     return;
   }
   if (ssbtx_next(&k->p, &w) == 1) {
-    sk_write(SK_REG_70, SSBTX_R70(w));
-    sk_write(SK_REG_36, SSBTX_R36(w));
+    uint16_t r70 = SSBTX_R70(w), r36 = SSBTX_R36(w);
+    if (!k->have || r70 != k->last70) {
+      sk_write(SK_REG_70, r70);
+      k->last70 = r70;
+    }
+    if (!k->have || r36 != k->last36) {
+      sk_write(SK_REG_36, r36);
+      k->last36 = r36;
+    }
+    k->have = 1;
   }
 }
 
@@ -79,6 +89,7 @@ void ssbtx_k6_close(void) { sk_close(&sk); }
 int ssbtx_k6_on(void) { return sk.p.on; }
 void k6_tim15_isr(void) {
   mic_k6_isr();
-  sk_tick(&sk);
+  if (!mic_k6_is_16k() || (sk.half ^= 1u))
+    sk_tick(&sk);
 }
 #endif

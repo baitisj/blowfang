@@ -483,3 +483,304 @@ on the jobs branch.
 - Pre-emphasis, for example +6 dB/octave from 1 kHz, before the DSP.
 - A Pluto I/Q capture beside the IC-7100. The IC-7100's AGC shapes both the pauses and the
   word tails.
+
+### Audit vs. `flux_radio` & wideband/settle/hush fixes (`fix/k6-usbtx-wideband-settle`)
+
+Comparing `take7100.flac` and Blowfang's K6 USB TRX against Tyler F. Carr's `tcarwash/flux_radio`
+(at `2f5ac7f`, MIT) isolated four concrete causes behind Take 2's muffled, noisy audio:
+
+1. **300–2100 Hz brick-wall FIR (`SL_WINDOW = 13107`):** `tools/k6_usbtx_tables.py` copied
+   `sl_ci`/`sl_cq`/`SL_WINDOW = 13107` verbatim from `flux_radio/c/k6/mod/ssb_usb_tables_4819.h`,
+   which was accidentally built with `--hi 2100` (unlike `ssb_usb_tables.h`'s 300–2800 Hz filter,
+   `SL_WINDOW = 7373`). That filter attenuated `2.1 / 2.2 / 2.4 / 2.6 kHz` by
+   `-6.0 / -13.8 / -56.6 / -83.5 dB` (`-7.8 / -15.7 / -58.9 / -86.3 dB` with 8 kHz I&D + ZOH),
+   directly causing PR #631's `0.8 dB` SNR cliff at `2.5 kHz`.
+2. **0 ms mic bias settle:** `flux_radio/c/k6/mod/ssb_live.c` turns the mic converter on before the
+   100 ms FSK setup and waits another 40 ms (`SL_SETTLE_US`, ~140 ms total). `usbtx.h` opened the
+   mic after `uv_fsk_hold()` with 0 ms settle, ingesting the `-10 dBFS` (`161 dB`) turn-on step
+   (`top=-10` vs `p99=-31` in `k6mod.log`), blasting 450–700 ms of full-volume key-up static
+   (`45.50–46.20 s` in Over 2, `82.30–82.75 s` in Over 5) and latching `s->peak` +21 dB high for
+   the first ~2 s of every over.
+3. **Slow hush decay (`SL_FADE = 6`) + hot 2 m PA floor (`APC = 59`):** `t->sl.near` decays at
+   `93.75 dB/s` (`256 ms` + `50 ms` hang = `306 ms` from `140 dB` to `116 dB`), so hush never
+   fired once in Rung 1's 100–250 ms inter-word gaps; raising `hush` to `132 dB` (Rung 3) chopped
+   consonants instead. Meanwhile, `2m.json` + `SPAN = 25` floored 2 m at `APC = 59` (`-23.1 dB`),
+   which close-range IC-7100 AGC lifted back to full speech volume, even though `pa2m_slice.json`
+   already measured `APC = 54` (`0x36`, `ssb_live_dsp.h`'s existing floor clamp) at **`-41.6 dB`**
+   median.
+4. **8 kHz mic sampling + ZOH repeat (deferred to base firmware):** `flux_radio` samples GP0 at
+   16 kHz (`GT_STEP = 6000`) with a DC blocker so rising 4–8 kHz sigma-delta noise is rejected by
+   the FIR; Blowfang's 8 kHz `mic_k6.c` aliases 5.2–7.7 kHz noise into 300–2800 Hz and adds
+   `-3.1 dB` ZOH/I&D droop at `2.6 kHz`.
+
+**Patched in `tools/k6_usbtx_tables.py`, `c/k6/mod/usbtx_tables.h`, and `c/k6/mod/usbtx.h`:**
+- **Full 300–2800 Hz FIR (`SL_WINDOW = 7373`):** replaced `SL_CI`, `SL_CQ`, and `SL_WINDOW` with
+  Tyler's 300–2800 Hz taps (`ssb_usb_tables.h`, `0.0 dB` at 2400 Hz, `-0.3 dB` at 2600 Hz).
+- **2 m PA floor lowered to `APC = 54` (`-41.6 dB` median):** anchored `sl_map_2m` below `-25 dB`
+  using `pa2m_slice.json` (`-30 dB -> 58`, `-40 dB -> 54`, `SPAN = 35`, `SL_REST_APC = 54`),
+  keeping `>= -25 dB` and `ssb_live_dsp.h` unchanged.
+- **150 ms mic bias settle (`UV_MIC_SETTLE_MS = 150`):** discards the first 1200 GP0 samples after
+  `KM_MIC_OPEN` while the PA stays muted, and starts live-mic overs already hushed (`0x0040`) so
+  key-up is silent until voice begins.
+- **Fast relative + absolute hush (`UV_HUSH_REL = 26 dB`):** triggers the 50 ms hang + 16 ms ramp
+  whenever *either* `s->near < k.hush` *or* the instantaneous band-limited slot level drops more
+  than 26 dB below `s->peak` (~3 ms detection, reaching `0x0040` in ~69 ms instead of 306 ms).
+- **Optional 1-pole pre-emphasis (`UV_PREEMPH`, `y[n] = x[n] - x[n-1]/2`):** default `0`; tested
+  in `-D UV_LADDER=1` to offset 8 kHz ZOH droop and lift 1–2.8 kHz consonants.
+- **FSK hold & register alignment:** `REG_58 = 0x00E1`, `REG_59 = 0x0808` (33 words, `REG_5D = 0x4100`,
+  100 ms settle), `REG_72 = 0x0020`, `REG_7D = 0` (digital FM voice gain muted while `REG_18 |= 0xF807`
+  runs hot), and `REG_50` left untouched (`REG_50` bit 15 also silences the FSK path per
+  `flux_radio/c/k6/mod/ssb_live.c:331`).
+
+**Take 3 bench ladder (`-D UV_LADDER=1`, all rungs with `REG_18 |= 0xF807`, `REG_7D = 0`,
+300–2800 Hz FIR, 150 ms settle, `APC = 54` 2 m floor):**
+
+| Rung | `SL_QUIET` | `SL_PEAK_MIN` | `hush` | `preemph` | `SL_BOOST` | What it isolates |
+| --- | --- | --- | --- | --- | --- | --- |
+| 0 | 118 dB | 134 | 116 dB | off | 15 dB | Direct upgrade of Take 2's best rung 1 (wideband + settle + fast hush + `APC=54`) |
+| 1 | 116 dB | 134 | 114 dB | **on** | 15 dB | Adds `+6 dB/oct` 1-pole pre-emphasis (`x[n] - 0.5*x[n-1]`) |
+| 2 | 116 dB | 136 | 114 dB | **on** | 6 dB | Pre-emphasis with gentler upward compression |
+| 3 | 116 dB | 136 | 114 dB | off | 6 dB | Flat 300–2800 Hz with 6 dB boost (A/B vs. rung 2) |
+| 4 | 116 dB | 136 | **off** | **on** | 6 dB | Tests `-41.6 dB` `APC=54` 2 m PA floor alone without hard hush |
+
+
+### Ladder take 3 on `fix/k6-usbtx-wideband-settle` (2026-12-26)
+
+Job `k6-usbtrx-ladder-wb-a` (module built from `c60ffc7`, `-D UV_LADDER=1`, 145.750 MHz USB),
+recorded by the runner's `voice.take` on the IC-7100: trigger 04:14:00Z, Pluto ident 04:14:03Z
+to 04:14:16Z (two copies of AG7EW, 34.1-40.9 s and 43.1-46.6 s in the recording), 270 s in all.
+The recording is `results/k6-usbtrx-ladder-wb-a/files/take7100.flac` on the jobs branch.
+
+- **Which over is which rung.** There are 17 voice stretches: the trigger at 29.5 s and 16 more
+  from 51.5 s, one per key-up about every 8 s. The rung lines weren't logged (cable out), but
+  pre-emphasis gives it away: the 2-2.8 kHz band minus the 0.3-0.8 kHz band is -7.5 to -9.5 dB
+  on the flat rungs and -2.6 to -5.7 dB on the pre-emphasised ones, and that repeats every five
+  overs starting with the trigger. So the trigger is rung 0 and over k is rung (k - 1) mod 5.
+- **The 2.5 kHz cliff is gone.** Talk over pause, whole take, by band:
+
+| Band (Hz) | Take 2 | Take 3 |
+| --- | --- | --- |
+| 250-400 | 19.6 dB | 14.7 dB |
+| 400-630 | 19.2 dB | 17.3 dB |
+| 630-1000 | 14.8 dB | 16.2 dB |
+| 1000-1600 | 11.8-11.9 dB | 8.9-10.6 dB |
+| 1600-2000 | 11.1 dB | 9.4 dB |
+| 2000-2250 | 5.3 dB | 9.5 dB |
+| 2250-2500 | 0.3 dB | 11.4 dB |
+| 2500-2800 | -1.0 dB | 6.9 dB |
+| 2800-3150 | 1.2 dB | 8.0 dB |
+
+- **By rung** (2-2.8 kHz talk over the between-over floor, and the tilt above):
+
+| Rung | Overs | 2-2.8 kHz over floor | 2-2.8 kHz minus 0.3-0.8 kHz | 0.3-0.8 kHz over floor |
+| --- | --- | --- | --- | --- |
+| 0 flat, boost 15 | 1, 6, 11, 16 | 6.1-8.4 dB | -7.5 to -9.5 dB | 17.0-17.3 dB |
+| 1 pre-emph, boost 15 | 2, 7, 12, 17 | 8.7-10.6 dB | -2.6 to -5.7 dB | 14.5-15.8 dB |
+| 2 pre-emph, boost 6 | 3, 8, 13 | 9.0-10.0 dB | -4.2 to -5.2 dB | 15.2-15.6 dB |
+| 3 flat, boost 6 | 4, 9, 14 | 6.1-7.7 dB | -7.6 to -9.5 dB | 16.8-17.1 dB |
+| 4 pre-emph, no hush | 5, 10, 15 | 8.6-10.8 dB | -3.1 to -6.7 dB | 14.7-16.7 dB |
+
+- Pre-emphasis buys about 3 dB of signal over the floor at 2-2.8 kHz and costs about 2 dB at
+  0.3-0.8 kHz. The boost (15 dB against 6 dB) changes little in these numbers.
+- Without the hush (rung 4), the quietest tenth of each over sits at -38 to -43 dB FS, against
+  -40 to -52 dB FS on the hushed rungs, so the `APC = 54` floor alone lets a little more hiss
+  through between words.
+- The mic, last over: p10 -60, p50 -46, p90 -33, p99 -25, top -18 dB FS (take 2: -61, -51, -31
+  p99), with `REG_18` 0x4525 -> 0xFD27 and the base's `REG_7D` gain 18.
+
+### Step 2: 16 kHz GP0 mic capture & SSB SPI dedup (API level 22, `feat/k6-mic-16k-ssbtx-dedup`)
+
+Stacked on `fix/k6-usbtx-wideband-settle`, this adds the base-firmware half of the `flux_radio`
+audit without breaking level-21 images or existing 8 kHz mic modules:
+
+- **16 kHz GP0 capture with 1-pole DC blocker (`c/common/mic.{h,c}`, `c/k6/mic_k6.{h,c}`,
+  `c/k6/k6_mod.h`, `radios/k6/fw/src/app/pager.rs`):** API level 22 adds `KM_MIC_OPEN_16K = 3`
+  (`KM_MIC_HZ_16K = 16000`), firing TIM15 compare every 6,000 clocks (16 kHz) with a running
+  1-pole DC blocker (`alpha = 1/512`, ~5 Hz corner, keeping the same `±24000` full scale).
+  Sampling at 16 kHz moves the sigma-delta noise folding boundary from 4 kHz to 8 kHz (so the
+  300–2800 Hz FIR rejects 4–8 kHz quantization noise instead of aliasing 5.2–7.7 kHz into the
+  voice band) and removes the `-3.1 dB` 8 kHz ZOH/I&D treble droop. `KM_MIC_OPEN = 0` remains
+  8 kHz with raw DC for backwards compatibility.
+- **SSB player SPI write dedup & 16 kHz -> 8 kHz divider (`c/k6/ssbtx_k6.{h,c}`):**
+  `k6_tim15_isr()` runs `mic_k6_isr()` every tick and divides by 2 in 16 kHz mode so `sk_tick()`
+  keeps draining the SSB ring at 8 kHz. `sk_tick()` tracks `last70` and `last36` and skips
+  redundant FD6818 SPI writes when a word repeats the previous tick — cutting SPI traffic in half
+  on `usbtx.h`'s 4 kHz `REG_70` / half-slot `REG_36` cadence (and to zero during steady hush/CW).
+- **Runtime level-22 auto-detect (`c/k6/mod/usbtx.h`):** keeps `K6_MODULE_LEVEL 21` so one module
+  binary runs on both bases; on `api->level >= 22` it opens `KM_MIC_OPEN_16K` into a 512-sample
+  (32 ms) ring, feeds four true 16 kHz samples directly per 250 us slot (`uv_slot4`, zero ZOH
+  doubling), uses `alpha = 0.625` pre-emphasis (`+7.0 dB` across 300–2600 Hz), and appends `16k`
+  to `usbvfo r18=... 7d=...`. On a level-21 base it falls back transparently to `KM_MIC_OPEN`
+  (8 kHz ZOH, `alpha = 0.5`, `8k`).
+
+### Ladder take 4 on the level-22 base (16 kHz mic, 2026-12-26)
+
+The K6 was flashed with `516b87d` (main plus `feat/k6-mic-16k-ssbtx-dedup`, API level 22) by job
+`k6-usbtrx-flash22-c`. Its battery read 8,560 mV. In a tone test the module said
+`r18=4525->fd27 7d=18 16k`, with `dry=2 late=0`. Job `k6-usbtrx-ladder16k-a` then ran the same
+five rungs as take 3, with `voice.take`. The trigger came at 05:25:37Z and the recording is 269 s
+long: `results/k6-usbtrx-ladder16k-a/files/take7100.flac` on the jobs branch.
+
+- Talk over pause from 47 s on (after the ident), against take 3 over the same span:
+
+| Band (Hz) | Take 3 (8 kHz) | Take 4 (16 kHz) |
+| --- | --- | --- |
+| 250-400 | 15.1 dB | 14.4 dB |
+| 400-630 | 17.8 dB | 16.3 dB |
+| 630-1000 | 12.3 dB | 11.9 dB |
+| 1000-1250 | 9.4 dB | 9.6 dB |
+| 1250-1600 | 10.4 dB | 11.4 dB |
+| 1600-2000 | 10.0 dB | 11.0 dB |
+| 2000-2250 | 10.1 dB | 10.1 dB |
+| 2250-2500 | 9.6 dB | 10.3 dB |
+| 2500-2800 | 7.5 dB | 9.1 dB |
+| 2800-3150 | 8.6 dB | 9.2 dB |
+
+- So 16 kHz sampling gains about 1-1.6 dB from 1.25 to 2.8 kHz, and loses up to 1.5 dB under
+  630 Hz.
+- **The operator's verdict** (times in the recording; the operator numbers the tests from the
+  first over after the ident, so test n is rung n mod 5, with the trigger over at 29.5 s as rung
+  0):
+
+| Test | Time | Rung | Operator's note |
+| --- | --- | --- | --- |
+| 1 | 50 s | 1 pre-emph, boost 15 | less background static than test 5 |
+| 2 | 63 s | 2 pre-emph, boost 6 | less background static than test 5 |
+| 3 | 77 s | 3 flat, boost 6 | lots of background noise |
+| 4 | 90 s | 4 pre-emph, no hush | continuous noise in the background, lots of distortion |
+| 5 | 101-111 s | 0 flat, boost 15 | background static more apparent than in tests 1 and 2 |
+| 8 | 141-154 s | 3 flat, boost 6 | as poor as test 3 |
+
+- The measurements agree with that mapping. Test 4 and test 9 (156 s), both rung 4, have the
+  strongest high tilt, -0.8 and -0.9 dB (2-2.8 kHz minus 0.3-0.8 kHz), because with no hush the
+  hiss fills the top of the band. The flat rungs sit at -4 to -7 dB.
+- Taken together with take 3: the pre-emphasised, hushed rungs (1 and 2) are the best of the
+  five. The flat rungs (0 and 3) let more background noise through, and so does rung 4 without
+  the hush, which also distorts. Noise between and under the words is still what the operator
+  hears most.
+- Mic, last over: p10 -57, p50 -54, p90 -40, p99 -30, top -22 dB FS. At 16 kHz the base removes
+  DC, so these figures don't compare exactly with take 3's.
+
+### Take 3 & Take 4 listening fixes: clickless soft gate tuned to 16 kHz T1 (`fix/k6-usbtx-soft-gate`)
+
+Listening to Take 3 (8 kHz, `k6-usbtrx-ladder-wb-a`) and Take 4 (16 kHz, `k6-usbtrx-ladder16k-a`,
+both in PR #633) pinned down the exact winning voice path and remaining artifacts:
+- **Take 4's best audio was Test 1 (`49–60 s`, Rung 1: 16 kHz + `5/8` pre-emphasis + `114 dB` hush
+  + `15 dB` boost):** clean, articulate SSB with the quietest pause floor (`p05 = -57.1 dBFS`,
+  `p15 = -44.3 dBFS`, `dry = 2, late = 0`). At 16 kHz (where 4–8 kHz sigma-delta noise is rejected
+  by the FIR instead of aliasing into the voice band), `y[n] = x[n] - (5/8) * x[n-1]` attenuates
+  300–600 Hz room rumble/hum by `-7.5..-8.4 dB` while preserving crisp highs — explaining why flat
+  rungs (Tests 3 & 5) sounded 4.5 dB noisier (`p15 = -39.8 dBFS`).
+- **No-hush Rung 4 (Take 3 CQ 9/14, Take 4 Test 4/9) confirmed PA hush is mandatory on 2 m:**
+  leaving the PA at `APC = 54` (`-41.6 dB`) let close-in IC-7100 AGC pull idle noise up to
+  `-34..-38 dBFS`.
+- **Remaining gating/choppy artifacts even on T1 (`17 up>15 dB`, `20 dn<-15 dB`, 38 short drops):**
+  `UV_HUSH_HANG = 50 ms` fired inside 50–100 ms stop-consonant closures; `REG_70` jumped to
+  `-572 Hz` at the *start* of ramp-down while the PA was still active; wake-up had 0 ms attack and
+  0 dB hysteresis; and `UV_HUSH_REL` read `s->want` with `SL_BOOST` still baked in.
+
+**Fixed in `c/k6/mod/usbtx.h` (stacked on `feat/k6-mic-16k-ssbtx-dedup`, module-only):**
+- **T1 winner promoted to default (`UV_PREEMPH = 2`, `UV_HUSH = SL_QUIET = 29184` / `114 dB`,
+  `SL_PEAK_MIN = 134`):** default release build now runs `5/8` pre-emphasis at 16 kHz (`3/8` on
+  8 kHz level-21 fallback) with `114 dB` threshold.
+- **Unboosted relative detector + 3 dB Schmitt hysteresis:** undoes `sl_step()`'s `SL_COMP`/`SL_BOOST`
+  before checking `UV_HUSH_REL = 28 dB`; closes at `114 dB` / `-28 dB` and opens at `117 dB` / `-25 dB`.
+- **120 ms hold (`UV_HUSH_HANG = 480` slots):** rides cleanly over 50–100 ms stop consonants while
+  muting real pauses in ~184 ms.
+- **Clickless 64 ms release + 10.75 ms soft attack (`hush_env` 0..256):** glides APC smoothly
+  between 2 m PA cutoff (`44`) and target APC while keeping `REG_70` locked on voice phase, parking
+  `REG_70 = 0` strictly after `REG_36` reaches `0x0040` (zero carrier chirp or wake-up click).
+- **Take 5 bench ladder (`-D UV_LADDER=1`, centered on T1 upgraded with the soft gate):**
+  - Rung 0: T1 winner + soft gate (`5/8` tilt, `114/117 dB` gate — matches default build)
+  - Rung 1 / 2: gate threshold bracket (`116/119 dB` tighter vs. `112/115 dB` looser) at `5/8` tilt
+  - Rung 3 / 4: rumble-cut / tilt bracket (`6/8` steeper vs. `3/8` warmer) at `114/117 dB` gate
+
+### Ladder take 5 on the soft gate (2026-12-26)
+
+Job `k6-usbtrx-ladder-soft-a` ran the `fix/k6-usbtx-soft-gate` module, built from `3194213`, as
+a module on the level-22 base, recorded with `voice.take`. The trigger came at 07:57:54Z, the
+recording is 312 s long, and the K6 confirmed `16k`. The recording is
+`results/k6-usbtrx-ladder-soft-a/files/take7100.flac` on the jobs branch.
+
+- Talk over pause from 48 s on, against take 4 over the same span:
+
+| Band (Hz) | Take 4 | Take 5 |
+| --- | --- | --- |
+| 250-400 | 14.4 dB | 16.3 dB |
+| 400-630 | 16.3 dB | 18.3 dB |
+| 630-1000 | 11.5 dB | 13.9 dB |
+| 1000-1250 | 9.6 dB | 11.6 dB |
+| 1250-1600 | 11.4 dB | 13.7 dB |
+| 1600-2000 | 11.0 dB | 13.6 dB |
+| 2000-2250 | 10.1 dB | 13.3 dB |
+| 2250-2500 | 10.1 dB | 13.6 dB |
+| 2500-2800 | 9.1 dB | 12.3 dB |
+| 2800-3150 | 9.2 dB | 11.5 dB |
+
+- The pause floor is lower: the 15th percentile of 10 ms levels went from -36.9 to -39.3 dB FS,
+  and the median from -35.2 to -37.6 dB FS.
+- Abrupt level jumps (more than 15 dB in 10 ms) fell from 0.60 up and 0.77 down per second
+  (take 4) to 0.40 and 0.58 (take 3: 1.03 and 0.90).
+- The overs came at irregular lengths again, so the rungs aren't mapped here.
+
+### Take 5 tail root cause & Rayleigh-immune soft gate (`fix/k6-usbtx-soft-gate`)
+
+Take 5 (`k6-usbtrx-ladder-soft-a`, PR #633) lifted talk-over-pause by `+2.0..+3.5 dB` across the
+entire 250–2800 Hz band and cut >15 dB level jumps by 60% vs. Take 3, delivering the cleanest
+speech yet — with one remaining issue: **320–440 ms of `-22 dBFS` white-noise tail extending past
+the end of words** (e.g. `62.46–62.76 s` and `63.24–63.66 s` in `take7100.flac`, flatness `0.45–0.60`).
+
+Two mechanisms caused that long tail:
+1. **Single-slot Rayleigh noise spikes resetting `hush_n = 0`:** `raw_rel` was an unsmoothed 250 µs
+   instantaneous level. In a `-30 dB` white-noise floor, random Rayleigh peaks cross `-28 dB` every
+   20–50 ms, wiping the entire 120 ms hold counter back to zero and stretching closure to 320–440 ms.
+2. **64 ms `APC = 54 -> 44` release with `PACTL` still on:** at bench range, both `APC = 54`
+   (`-41.6 dB`) and `APC = 44` (`-50 dB`) keep the IC-7100 AGC pinned at `-22 dBFS`, so the 64 ms
+   release glide added 64 ms of full-volume static before `0x0040` (`PACTL` off) silenced it cleanly.
+
+**Fixed in `c/k6/mod/usbtx.h`:**
+- **2 ms / 4 ms smoothed level (`hush_lv`) + leaky quiet counter (`hush_n -= 4`):** averages out
+  single-slot Rayleigh noise spikes so pauses close deterministically, while sustained speech still
+  wakes in `< 1 ms` and drains `hush_n` at 4x speed to ride over 40–70 ms stop consonants.
+- **Tighter deterministic tail (`UV_HUSH_HANG = 75 ms`, `UV_HUSH_REL_STEP = 8` / `8 ms` release,
+  `UV_HUSH_REL = 25 dB`):** closes to `0x0040` in `~90 ms` deterministically (before the receiver's
+  AGC finishes cranking up the `-41.6 dB` floor), keeping the `10.75 ms` soft attack and zero-chirp
+  `REG_70` parking.
+- **Take 6 bench ladder (`-D UV_LADDER=1`, sweeping tail tightness directly):**
+  - Rung 0 (default): `75 ms` hang, `25/22 dB` rel, `114/117 dB` hush, `5/8` tilt (`~90 ms` tail)
+  - Rung 1: `55 ms` hang, `24/21 dB` rel, `116/119 dB` hush, `5/8` tilt (`~70 ms` tail)
+  - Rung 2: `40 ms` hang, `22/19 dB` rel, `118/121 dB` hush, `5/8` tilt (`~55 ms` tail)
+  - Rung 3: `95 ms` hang, `25/22 dB` rel, `114/117 dB` hush, `5/8` tilt (`~110 ms` tail)
+  - Rung 4: `75 ms` hang, `25/22 dB` rel, `114/117 dB` hush, steeper `6/8` tilt (`~90 ms` tail)
+
+### Ladder take 6 on the smoothed gate (2026-12-26)
+
+Job `k6-usbtrx-ladder-soft-b` ran the module from `6ab6e25`, merged as `ffa01c7`, on the
+level-22 base, with `voice.take`. The trigger came at 08:39:30Z, the recording is 289 s long,
+and the K6 confirmed `16k`. The recording is
+`results/k6-usbtrx-ladder-soft-b/files/take7100.flac` on the jobs branch.
+
+- Against take 5, from 48 s on:
+
+| Band (Hz) | Take 5 | Take 6 |
+| --- | --- | --- |
+| 250-400 | 16.3 dB | 12.8 dB |
+| 400-630 | 18.3 dB | 16.7 dB |
+| 630-1000 | 13.9 dB | 12.7 dB |
+| 1000-1250 | 11.6 dB | 9.7 dB |
+| 1250-1600 | 13.7 dB | 10.7 dB |
+| 1600-2000 | 13.6 dB | 11.7 dB |
+| 2000-2250 | 13.3 dB | 11.3 dB |
+| 2250-2500 | 13.6 dB | 11.1 dB |
+| 2500-2800 | 12.3 dB | 8.9 dB |
+| 2800-3150 | 11.5 dB | 10.9 dB |
+
+- Take 6 sounds choppier. The recorder found 75 voice stretches against take 5's 44 in about
+  the same length. From about 146 s to 178 s most of them are 0.15-0.65 s fragments, which
+  looks like a tight rung cutting words apart.
+- Drops of more than 15 dB in 10 ms went from 0.58 to 1.47 per second. The deepest 5% of 10 ms
+  levels went from -42.6 to -61.4 dB FS: with the 8 ms release the carrier goes to full silence
+  between fragments.
+- The 15th percentile and median of the 10 ms levels went up from -39.3 and -37.6 to -37.5 and
+  -35.5 dB FS. Over the same span the operator talked for 40 s, against 105 s in take 5.
+- The overs varied in length again, so the rungs aren't mapped here.

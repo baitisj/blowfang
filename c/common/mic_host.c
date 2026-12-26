@@ -84,7 +84,7 @@ int main(int argc, char **argv) {
     dump(&m);
     return 0;
   }
-  if (argc == 9 && !strcmp(argv[1], "stream")) {
+  if (argc == 9 && (!strcmp(argv[1], "stream") || !strcmp(argv[1], "stream_dc"))) {
     uint32_t rn = (uint32_t)strtoul(argv[2], 0, 10), step = (uint32_t)strtoul(argv[3], 0, 10);
     long n = strtol(argv[4], 0, 10), jit = strtol(argv[8], 0, 10);
     double dens = atof(argv[5]), f = atof(argv[6]), a = atof(argv[7]), clk = 96e6, fb = 6.5e6;
@@ -93,6 +93,8 @@ int main(int argc, char **argv) {
     int16_t out[64];
     srand(7);
     mic_start(&m, ring, rn, step, 0, 0);
+    if (!strcmp(argv[1], "stream_dc"))
+      mic_dc_block(&m, 1);
     for (long k = 0; k < n; k++) {
       long dc = (long)step + (jit ? (rand() % (2 * jit + 1)) - jit : 0);
       uint64_t c1 = c + (uint64_t)dc;

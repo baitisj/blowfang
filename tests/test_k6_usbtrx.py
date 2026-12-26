@@ -355,10 +355,10 @@ def test_70_cm_keeps_the_apc_where_our_loop_is_steady():
     assert len({r36 & 0xFF for _, _, r36 in voice}) > 1        # 70 cm: the driver codes too
 
 
-def test_reg18_analog_pga_and_reg50_mute_set_and_restored():
+def test_reg18_pga_reg7d_zero_reg50_untouched_and_fsk_hold_aligned():
     need_clang()
-    code = build(SRC, [("UV_TX_TEST", 400), ("UV_RUN_MS", 5500), ("UV_TX_MUTE_AF", 1)])
-    r = {**START, **AURA, 0x36: LOW, 0x18: 0x4525, 0x50: 0x3B20,
+    code = build(SRC, [("UV_TX_TEST", 400), ("UV_RUN_MS", 5500)])
+    r = {**START, **AURA, 0x36: LOW, 0x18: 0x4525, 0x50: 0x3B20, 0x7D: 0xE952,
          **{reg: 0x1000 + reg for reg in TX_REGS}}
     tx = {}
     ret, said, regs, writes = run(r, code=code, level=21, lcd={}, keypad=[], tx=tx, spare=12704, scratch_at=0x10000,
@@ -369,54 +369,162 @@ def test_reg18_analog_pga_and_reg50_mute_set_and_restored():
     off = [us for n, _, us in tx["log"] if n == "tx_off"][-1]
     w18 = [v for reg, v, us in tx["w"] if reg == 0x18 and on < us < off]
     w50 = [v for reg, v, us in tx["w"] if reg == 0x50 and on < us < off]
+    w58 = [v for reg, v, us in tx["w"] if reg == 0x58 and on < us < off]
+    w59 = [v for reg, v, us in tx["w"] if reg == 0x59 and on < us < off]
+    w72 = [v for reg, v, us in tx["w"] if reg == 0x72 and on < us < off]
+    w7d = [v for reg, v, us in tx["w"] if reg == 0x7D and on < us < off]
     assert w18 == [0x4525 | 0xF807], [hex(v) for v in w18]
-    assert w50 == [0x3B20 | 0x8000], [hex(v) for v in w50]
-    assert regs[0x18] == 0x4525 and regs[0x50] == 0x3B20
+    assert not w50, [hex(v) for v in w50]                # REG_50 bit 15 would also silence FSK
+    assert w7d == [0xE952 & ~0x1F], [hex(v) for v in w7d]
+    assert 0x00E1 in w58 and 0x0808 in w59 and 0x0020 in w72
+    assert regs[0x18] == 0x4525 and regs[0x50] == 0x3B20 and regs[0x7D] == 0xE952
     assert any("r18=4525" in s for s in said), said
-    assert any("usbvfo r18=4525->fd27" in s for s in said), said
+    assert any("usbvfo r18=4525->fd27 7d=18" in s for s in said), said
 
 
-def test_fast_hush_ramps_pa_parks_carrier_and_wakes_on_voice():
-    # Tone (250 ms) -> silence (400 ms) -> tone (250 ms) through the live mic path (offset past
-    # the leading 56*320-sample CW ID): PA must stay on during speech, ramp down cleanly + park
-    # REG_70 at g=0 (-572 Hz) within ~100 ms of silence (not 300+ ms), hit 0x0040, and wake on voice.
+def test_2400_hz_consonant_band_passes_cleanly():
+    # With the old 300-2100 Hz (4819) FIR, 2400 Hz was down -57 dB and dropped to the APC floor.
+    # With the 300-2800 Hz FIR (SL_WINDOW=7373), 2400 Hz must track cleanly at full PA envelope.
     need_clang()
-    code = build(SRC, [("UV_TX_TEST", 900), ("UV_RUN_MS", 6500), ("UV_TX_TEST_MIC", 1)])
+    ret, said, regs, writes, tx = go(test_ms=1000, run_ms=5500, extra=[("UV_TX_TEST_HZ", 2400)])
+    assert ret == 0, said
+    pairs = tx["ssb"][56 * 320:-(62 * 320)]
+    pairs = pairs[len(pairs) // 3:]
+    f = np.array([gain_hz(r70 & 0x7F) - DIAL for _, r70, _ in pairs])
+    x = np.exp(2j * np.pi * np.cumsum(f) / 8000)
+    n = 1 << int(np.log2(len(x)))
+    spec = np.abs(np.fft.fft(x[:n] * np.hanning(n))) ** 2
+    hz = np.fft.fftfreq(n, 1 / 8000)
+    p_want = spec[(hz >= 2370) & (hz <= 2430)].sum()
+    p_usb = spec[(hz >= 300) & (hz <= 2900)].sum()
+    p_lsb = spec[(hz >= -2430) & (hz <= -2370)].sum()
+    assert p_want > 0.90 * p_usb
+    assert 10 * np.log10(p_want / p_lsb) > 40
+    # PA envelope must be near peak (well above REST=54), not collapsed to the floor
+    apcs = [r36 >> 8 for _, _, r36 in pairs]
+    assert min(apcs) > 120, (min(apcs), max(apcs))
+
+
+def test_mic_settle_soft_gate_rides_consonants_and_fades_clicklessly():
+    # First 100 ms of live mic has a giant -2 dBFS bias turn-on thump (must be discarded by 150 ms
+    # settle), followed by:
+    #   - 120 ms silence -> 200 ms tone -> 60 ms stop-consonant dip (must NOT drop to 0x0040!)
+    #   - 200 ms tone -> 400 ms pause WITH realistic -30 dB white noise (must still close in <= 115 ms
+    #     despite Rayleigh spikes, keeping REG_70 on voice phase until muted!) -> 245 ms tone (soft attack).
+    need_clang()
+    code = build(SRC, [("UV_TX_TEST", 1400), ("UV_RUN_MS", 7500), ("UV_TX_TEST_MIC", 1), ("UV_PREEMPH", 2)])
     r = {**START, **AURA, 0x36: LOW, 0x18: 0x4525, **{reg: 0x1000 + reg for reg in TX_REGS}}
     tx = {}
     import math
+    rng = np.random.default_rng(7)
+    noise = (rng.normal(0.0, 90.0, 40000)).astype(int)    # ~-33 dB below 4000 sine (~-55 dBFS room floor)
 
-    def mic_burst(k):
-        # 8 kHz periodic 800 ms cycle (6400 samples): 250 ms tone, 550 ms silence
-        m = k % 6400
-        if m < 2000:
-            return int(4000 * math.sin(2.0 * math.pi * 1000.0 * k / 8000.0))
-        return 0
+    def mic_seq(k):
+        # k is 8 kHz sample index from KM_MIC_OPEN.
+        if k < 800:
+            return 25000 if (k & 4) else -25000
+        # 800..20000: settle tail + 2.24 s leading CW ID + ~110 ms initial voice silence
+        if k < 20000:
+            return int(noise[k % len(noise)])
+        # t_rel = samples since voice start (8 samples/ms):
+        #   0..1600 (200 ms): tone
+        #   1600..2080 (60 ms): mid-word stop consonant silence -> must stay un-hushed!
+        #   2080..3680 (200 ms): tone
+        #   3680..6880 (400 ms): noisy phrase pause -> must close cleanly in <= 115 ms!
+        #   6880..9000 (265 ms): tone -> must wake with clickless soft attack!
+        t_rel = k - 20000
+        n0 = int(noise[k % len(noise)])
+        if (0 <= t_rel < 1600) or (2080 <= t_rel < 3680) or (t_rel >= 6880):
+            return n0 + int(4000 * math.sin(2.0 * math.pi * 1000.0 * k / 8000.0))
+        return n0
 
     ret, said, regs, writes = run(r, code=code, level=21, lcd={}, keypad=[], tx=tx, spare=12704, scratch_at=0x10000,
-                                  count=600_000_000, mmio=[gpioa()], paint=True,
-                                  core={"mv": 7900, "mic_fn": mic_burst})
+                                  count=700_000_000, mmio=[gpioa()], paint=True,
+                                  core={"mv": 7900, "mic_fn": mic_seq})
     assert ret == 0, said
     voice = tx["ssb"][56 * 320:-(62 * 320)]
     assert all(mic_pa_ok(r36, LOW) for _, _, r36 in voice)
-    # Must contain active voice slots (above REST), smooth intermediate APC ramp steps, and
-    # fully hushed + parked slots (r36 == 0x0040, r70 gain == 0) in a 900 ms clip!
-    active = [i for i, (_, _, r36) in enumerate(voice) if (r36 & 0xFF) == 0xD7 and (r36 >> 8) > (REST >> 8) + 20]
-    ramped = [r36 >> 8 for _, _, r36 in voice if (r36 & 0xFF) == 0xD7 and 0 < (r36 >> 8) < (REST >> 8)]
-    hushed = [i for i, (_, r70, r36) in enumerate(voice) if r36 == 0x0040 and (r70 & 0x7F) == 0]
-    assert len(active) > 1000, len(active)
-    assert len(set(ramped)) >= 10, ramped[:20]
-    assert len(hushed) > 1000, len(hushed)
-    # Verify both wake-after-hush (or hush-after-active) transitions occurred cleanly
-    assert active[0] < hushed[0] or hushed[0] < active[-1]
-    # Every hushed slot parks REG_70 at gain 0 (-572 Hz out of USB passband), except at most the
-    # single 125 us wake-up half-slot where REG_70 moves to the voice frequency before PA rises.
+    # 1. Startup begins silently hushed (thump discarded; first 75 ms all 0x0040)
+    assert all(r36 == 0x0040 for _, _, r36 in voice[:600]), sorted({hex(r36) for _, _, r36 in voice[:600]})
+    # 2. Metered raw mic top must NOT see the -2 dBFS thump
+    mic_lines = [s for s in said if s.startswith("usbvfo mic ")]
+    assert mic_lines, said
+    top_db = int(re.search(r"top=-(\d+)", mic_lines[-1]).group(1))
+    assert 18 <= top_db <= 28, mic_lines[-1]
+    # 3. 60 ms stop-consonant dip between first two tone halves must NOT trigger 0x0040!
+    first_wake = next(i for i, (_, _, r36) in enumerate(voice) if r36 != 0x0040)
+    assert all(r36 != 0x0040 for _, _, r36 in voice[first_wake:first_wake + 3500]), "hush chopped inside 60 ms stop consonant!"
+    # 4. 400 ms NOISY pause after second tone half MUST close deterministically in <= 115 ms!
+    after_word = voice[first_wake + 3500:]
+    # Find end of active tone (> REST + 20)
+    last_tone = max(i for i, (_, _, r36) in enumerate(after_word[:1200]) if (r36 >> 8) > (REST >> 8) + 20)
+    hushed_pause = [i for i in range(last_tone, len(after_word)) if after_word[i][2] == 0x0040 and (after_word[i][1] & 0x7F) == 0]
+    assert len(hushed_pause) > 1500, len(hushed_pause)
+    tail_ms = (hushed_pause[0] - last_tone) / 8.0
+    assert 60.0 <= tail_ms <= 115.0, f"post-speech tail was {tail_ms:.1f} ms (expected 60..115 ms)"
+    # Smooth release ramp steps between cutoff (44) and REST (54) must occur before 0x0040
+    rel_window = after_word[last_tone:hushed_pause[0]]
+    rel_apcs = [r36 >> 8 for _, _, r36 in rel_window if (r36 & 0xFF) == 0xD7 and 44 <= (r36 >> 8) < (REST >> 8)]
+    assert len(set(rel_apcs)) >= 6, rel_apcs[:20]
+    # Zero carrier chirp: during release ramp (r36 != 0x0040), REG_70 must NOT be parked at gain 0!
+    assert not any((r70 & 0x7F) == 0 for _, r70, r36 in rel_window if r36 != 0x0040)
+    # 5. Soft attack on wake-up after pause: APC glides smoothly from ~44 up rather than slamming to >120
+    wake2 = next(i for i in range(hushed_pause[-1], len(after_word)) if after_word[i][2] != 0x0040)
+    atk_apcs = [after_word[wake2 + j][2] >> 8 for j in range(0, 60, 2)]
+    assert atk_apcs[0] < 70 and atk_apcs[-1] > 100 and atk_apcs[-1] > atk_apcs[0] + 30, atk_apcs[:15]
+    # Every fully hushed slot parks REG_70 at gain 0 (-572 Hz), except at most the single 125 us wake half-slot.
     unparked = [i for i, (_, r70, r36) in enumerate(voice) if r36 == 0x0040 and (r70 & 0x7F) != 0]
     assert all(i + 1 < len(voice) and voice[i + 1][2] != 0x0040 for i in unparked), unparked
+
+
+def test_level_22_uses_16khz_mic_and_passes_2400hz_cleanly():
+    # On API level 22, usbtrx opens KM_MIC_OPEN_16K (true 16 kHz samples into sl_step, zero ZOH
+    # doubling), reports "16k" in uv_mic_say, and passes a 2400 Hz live-mic tone cleanly (>40 dB
+    # sideband suppression, peak PA envelope) while still falling back to 8 kHz on level 21.
+    need_clang()
+    code = build(SRC, [("UV_TX_TEST", 1000), ("UV_RUN_MS", 7000), ("UV_TX_TEST_MIC", 1), ("UV_PREEMPH", 1)])
+    r = {**START, **AURA, 0x36: LOW, 0x18: 0x4525, **{reg: 0x1000 + reg for reg in TX_REGS}}
+    tx, core = {}, {"mv": 7900}
+    import math
+
+    def mic_16k(k):
+        # k is 16 kHz sample index from KM_MIC_OPEN_16K: 100 ms thump, then steady 2400 Hz tone
+        if k < 1600:
+            return 25000 if (k & 8) else -25000
+        return int(6000 * math.sin(2.0 * math.pi * 2400.0 * k / 16000.0))
+
+    core["mic_fn"] = mic_16k
+    ret, said, regs, writes = run(r, code=code, level=22, lcd={}, keypad=[], tx=tx, spare=12704, scratch_at=0x10000,
+                                  count=600_000_000, mmio=[gpioa()], paint=True, core=core)
+    assert ret == 0, said
+    assert any(e[0] == "open_16k" and e[2] == 1 for e in core["mic_log"]), core["mic_log"]
+    assert any(s.startswith("usbvfo r18=") and s.endswith(" 16k") for s in said), said
+    pairs = tx["ssb"][56 * 320:-(62 * 320)]
+    pairs = pairs[len(pairs) // 3:]
+    f = np.array([gain_hz(r70 & 0x7F) - DIAL for _, r70, _ in pairs])
+    x = np.exp(2j * np.pi * np.cumsum(f) / 8000)
+    n = 1 << int(np.log2(len(x)))
+    spec = np.abs(np.fft.fft(x[:n] * np.hanning(n))) ** 2
+    hz = np.fft.fftfreq(n, 1 / 8000)
+    p_want = spec[(hz >= 2370) & (hz <= 2430)].sum()
+    p_usb = spec[(hz >= 300) & (hz <= 2900)].sum()
+    p_lsb = spec[(hz >= -2430) & (hz <= -2370)].sum()
+    assert p_want > 0.90 * p_usb, (p_want, p_usb)
+    assert 10 * np.log10(p_want / p_lsb) > 40
+    assert min(r36 >> 8 for _, _, r36 in pairs) > 120
+
+    # Same binary on a level 21 base must fall back cleanly to 8 kHz KM_MIC_OPEN and report "8k".
+    tx2, core2 = {}, {"mv": 7900, "mic_fn": lambda k: int(6000 * math.sin(2.0 * math.pi * 1000.0 * k / 8000.0))}
+    ret2, said2, _, _ = run(dict(r), code=code, level=21, lcd={}, keypad=[], tx=tx2, spare=12704, scratch_at=0x10000,
+                            count=600_000_000, mmio=[gpioa()], paint=True, core=core2)
+    assert ret2 == 0, said2
+    assert any(e[0] == "open" and e[2] == 1 for e in core2["mic_log"]), core2["mic_log"]
+    assert any(s.startswith("usbvfo r18=") and s.endswith(" 8k") for s in said2), said2
 
 
 def test_ladder_build_fits_inside_arena():
     need_clang()
     code, _ = build(SRC, [("UV_LADDER", 1)])
     assert len(code) < 11776
+
 
