@@ -623,7 +623,8 @@ def run(regs, moder=0, i2s_en=(0x31, 1), gp0_gate=True, src=SRC, model=None, spa
         elif name == "key_locked":
             # level 19: core["locked"] (default False) is the keypad lock's state
             assert level >= 19 and core is not None, f"key_locked called (level {level})"
-            ret = int(bool(core.get("locked")))
+            lk = core.get("locked")                        # or a function of the time in us
+            ret = int(bool(lk(st["us"]) if callable(lk) else lk))
         elif name == "udiv":
             assert level >= 18, f"udiv called (level {level})"
             ret = r0 // r1 if r1 else 0

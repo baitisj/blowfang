@@ -111,28 +111,46 @@ int __aeabi_idiv(int n, int d) {
 typedef struct {
   int32_t quiet, peak_min, mic_gain;
   int32_t hush;                /* Q8 dB: initial noise floor (0: disable PA hush) */
-  int32_t margin;              /* Q8 dB above adaptive hush_floor to close; opens +UV_HUSH_HYST */
-  int32_t rel;                 /* Q8 dB below peak (smoothed, unboosted) to close; opens +HYST */
-  int32_t hang;                /* slots of quiet before release glide starts */
+  int32_t margin;              /* Q8 dB above adaptive hush_floor to close; cold opens +UV_HUSH_HYST */
+  int32_t rel;                 /* Q8 dB below peak (smoothed, unboosted) to close; cold opens +HYST */
+  int32_t hang;                /* slots of quiet before 0x0040 PA mute (beats RX AGC hiss climb) */
+  int32_t warm;                /* slots of quiet before cold +UV_HUSH_HYST reopen lock latches */
+  int32_t warm_hyst;           /* Q8 dB extra reopen margin while warm-muted (0..1 dB) */
+  int32_t grace;               /* slots of quiet before progressive APC taper starts */
   int32_t mic_pga, preemph, boost;
 } uv_knobs_t;
+#ifndef UV_QUIET_INIT
+#define UV_QUIET_INIT 27648      /* 108 dB Q8 initial expander knee; tracks hush_floor + 2 dB */
+#endif
 #ifndef UV_HUSH
 #define UV_HUSH 28160            /* 110 dB Q8 initial noise floor estimate; 0: disable PA hush */
 #endif
 #ifndef UV_HUSH_MARGIN
-#define UV_HUSH_MARGIN (5 * 256) /* 5 dB Q8 above adaptive room floor to close; opens at +8 dB */
+#define UV_HUSH_MARGIN (5 * 256) /* 5 dB Q8 above symmetric room floor to close; cold opens +8 dB */
 #endif
 #ifndef UV_HUSH_HYST
-#define UV_HUSH_HYST (3 * 256)   /* 3 dB Q8 Schmitt hysteresis between close and open */
+#define UV_HUSH_HYST (3 * 256)   /* 3 dB Q8 cold-pause Schmitt hysteresis between close and open */
 #endif
 #ifndef UV_HUSH_REL
-#define UV_HUSH_REL (29 * 256)   /* Q8 dB below peak to close (preserves soft -27 dB word ends) */
+#define UV_HUSH_REL (30 * 256)   /* Q8 dB below peak to close (spares quiet unstressed words) */
 #endif
 #ifndef UV_HUSH_HANG
-#define UV_HUSH_HANG 360u        /* slots: 90 ms quiet hold (~110 ms deterministic total tail) */
+#define UV_HUSH_HANG 320u        /* slots: 80 ms PA mute (Take 10 rung 2, the operator's pick) */
+#endif
+#ifndef UV_HUSH_WARM
+#define UV_HUSH_WARM 1000u       /* slots: 250 ms warm-muted window (soft words reopen easily) */
+#endif
+#ifndef UV_HUSH_WARM_HYST
+#define UV_HUSH_WARM_HYST 0      /* Q8 dB extra reopen margin while warm-muted (0 = thr_close) */
+#endif
+#ifndef UV_HUSH_GRACE
+#define UV_HUSH_GRACE 100u       /* slots: 25 ms untouched before progressive APC taper starts */
+#endif
+#ifndef UV_HUSH_TAPER_MIN
+#define UV_HUSH_TAPER_MIN 16u    /* hush_env taper floor during hang (APC ~45: silent < 75 ms) */
 #endif
 #ifndef UV_HUSH_REL_STEP
-#define UV_HUSH_REL_STEP 4u      /* hush_env step/slot on release (64 slots = 16 ms smooth glide) */
+#define UV_HUSH_REL_STEP 8u      /* hush_env step/slot after PA mute triggers (finishes to 0x0040) */
 #endif
 #ifndef UV_HUSH_ATK_STEP
 #define UV_HUSH_ATK_STEP 8u      /* hush_env step/slot on attack (32 slots = 8 ms clickless fade-in) */
@@ -144,30 +162,30 @@ typedef struct {
 #define UV_HUSH_GAIN 0u          /* REG_70 gain parked ONLY once fully muted (hush_env == 0): -572 Hz */
 #endif
 #define UV_HUSH_WORD 0x0040u     /* APC 0, the driver at its least: the ladder probe's off word */
-#ifdef UV_LADDER
+/* Dynamic SL_QUIET via uv_knobs_t (right after sl_t in uv_tx_t): tracks hush_floor + 2 dB so
+   SL_BOOST never pumps room noise up by +15 dB during the hang, without touching ssb_live_dsp.h. */
+#ifndef SL_QUIET
 #define SL_QUIET (((const uv_knobs_t *)(const void *)(s + 1))->quiet)
+#endif
+#ifdef UV_LADDER
 #define SL_PEAK_MIN (((const uv_knobs_t *)(const void *)(s + 1))->peak_min)
 #define SL_BOOST (((const uv_knobs_t *)(const void *)(s + 1))->boost)
-#define UV_RUNG_N 5u
-/* {margin_q8, rel_q8, hang_slots, preemph} — Take 7 ladder: adaptive noise floor + symmetric 4 ms
-   smoothing + SL_QUIET = 108 dB (never chokes soft word endings or sinks hush_lv into an 80 dB
-   hole). All rungs preserve -27 dB word ends and close deterministically in 100-140 ms:
-   0: balanced default (~110 ms tail): +5 dB margin, 29 dB rel, 90 ms hang, 5/8 tilt
-   1: ultra-gentle word ends (~130 ms tail): +4 dB margin, 32 dB rel, 110 ms hang, 5/8 tilt
-   2: crisper pauses (~100 ms tail): +6 dB margin, 28 dB rel, 80 ms hang, 5/8 tilt
-   3: Take 5 hold without 400 ms tail (~140 ms): +5 dB margin, 29 dB rel, 120 ms hang, 5/8 tilt
-   4: balanced (~110 ms tail) + steeper 6/8 rumble cut (preemph=3) */
-static const int32_t UV_RUNGS[UV_RUNG_N][4] = {
-    {5 * 256, 29 * 256, 360, 2},
-    {4 * 256, 32 * 256, 440, 2},
-    {6 * 256, 28 * 256, 320, 2},
-    {5 * 256, 29 * 256, 480, 2},
-    {5 * 256, 29 * 256, 360, 3},
+#define UV_RUNG_N 4u
+/* {hang_slots, warm_slots, warm_hyst_q8} — Take 10 ladder (all +5 dB, 30 dB rel, 25 ms grace):
+   Decouples RF PA mute (0x0040 at 70-80 ms, beating IC-7100 AGC climb on APC=45 so hiss stays
+   ~5 ms) from cold-gate +3 dB hysteresis (waits 200-250 ms so soft words after 70-100 ms gaps
+   like "meters"/"eight"/"is" still wake easily at +5..+6 dB):
+   0: short mute (70 ms PA mute, 200 ms warm window, +5 dB warm reopen)
+   1: anti-chatter guard (70 ms PA mute, 200 ms warm window, +6 dB warm reopen)
+   2: default (80 ms PA mute, 250 ms warm window, +5 dB warm reopen): wider cushion
+   3: Take 9 R2 control (110 ms coupled PA mute + cold lock, direct A/B baseline) */
+static const int32_t UV_RUNGS[UV_RUNG_N][3] = {
+    {280, 800, 0},
+    {280, 800, 1 * 256},
+    {320, 1000, 0},
+    {440, 440, 0},
 };
 #else
-#ifndef SL_QUIET
-#define SL_QUIET 27648           /* 108 dB Q8: right at 16 kHz + 5/8 noise floor; spares word ends */
-#endif
 #ifndef SL_PEAK_MIN
 #define SL_PEAK_MIN 134          /* matches K6 GP0 speech peaks (-33..-18 dBFS -> 137..152 dB) */
 #endif
@@ -214,8 +232,35 @@ static const int16_t UV_SIN[33] = {
 
 static const uint32_t UV_CW_UNITS[2] = {0x5771771Du, 0x0001DD11u};
 
+#ifndef UV_GATE_UI
+#ifdef UV_LADDER
+#define UV_GATE_UI 0             /* the ladder sets the gate itself */
+#else
+#define UV_GATE_UI 1             /* the settings screen (gateui.h) */
+#endif
+#endif
+
 #define UV_BLK 32u               /* 8 kHz mic samples a read: 16 slots, 4 ms */
 #define UV_BLK_16K 64u           /* 16 kHz mic samples a read: 16 slots, 4 ms */
+
+/* the talk gate's values, as gateui.h changes and keeps them: the mute and the easy window's end in
+   5 ms steps after the last talk (win = mute: no window), the level over the floor that reopens it
+   inside the window, in dB */
+typedef struct {
+  uint8_t mute, win, open;
+} uv_gate_t;
+#define UV_GATE_HOME {UV_HUSH_HANG / 20u, UV_HUSH_WARM / 20u, (UV_HUSH_MARGIN + UV_HUSH_WARM_HYST) / 256}
+
+#if UV_GATE_UI
+/* the level each 4 ms of the over, for gateui.h: at the scratch's end, behind it the picture's
+   rows, so it outlives the over */
+#define UV_GATE_LV 512u              /* 2 s; a power of two */
+typedef struct {
+  uint32_t n;                        /* levels noted this over; lv is a ring */
+  uint8_t lv[UV_GATE_LV];            /* dB over the floor, 0-24 */
+} uv_gate_log_t;
+#define UV_GATE_ROOM ((uint32_t)sizeof(uv_gate_log_t) + 480u)
+#endif
 
 typedef struct {
   sl_t sl;
@@ -239,8 +284,30 @@ typedef struct {
   uint8_t rk;
   uint8_t mic_16k;             /* 1: level 22 KM_MIC_OPEN_16K active; 0: 8 kHz KM_MIC_OPEN fallback */
   uint8_t hush_on;             /* 1: gate closing/closed (uses +UV_HUSH_HYST open threshold) */
+#if UV_GATE_UI
+  uv_gate_log_t *log;          /* gateui.h's levels (0: none) */
+#endif
   ssbtx_ring_t ring;           /* last: its UV_TX_RING words follow */
 } uv_tx_t;
+
+#if UV_GATE_UI
+/* the log, or 0 without the room for it; *left: the scratch in front of it, the over's */
+static uv_gate_log_t *uv_gate_log(const k6_api_t *api, uint32_t *left) {
+  uint8_t *b = (uint8_t *)api->scratch(left);
+  if (*left < sizeof(uv_tx_t) + 4u * UV_TX_RING + UV_GATE_ROOM) return 0;
+  *left = (*left - UV_GATE_ROOM) & ~3u;
+  return (uv_gate_log_t *)(b + *left);
+}
+
+/* the level the gate decides by: over the room floor, or over what the talk's peak asks (rel under
+   it closes) if that is more. So 5 dB closes, 8 opens again, whichever rules */
+static __attribute__((noinline)) void uv_gate_note(uv_tx_t *t, int32_t peak) {
+  int32_t a = t->hush_lv - t->hush_floor, b = t->hush_lv - peak + t->k.rel + t->k.margin;
+  if (b < a) a = b;
+  a >>= 8;
+  t->log->lv[t->log->n++ & (UV_GATE_LV - 1u)] = (uint8_t)(a < 0 ? 0 : a > 24 ? 24 : a);
+}
+#endif
 
 /* a driver code cut to the low power word's fields (driver and PA gains, bit 6), PACTL kept */
 static uint8_t uv_cut(uint8_t c, uint8_t low) {
@@ -304,39 +371,81 @@ static int uv_slot4(const k6_api_t *api, uv_tx_t *t, const int16_t in[4]) {
       slot_lv = peak + raw_rel;
       if (slot_lv < 96 * 256) slot_lv = 96 * 256;
     }
-    t->hush_lv += (slot_lv - t->hush_lv) >> 4;
-    /* Adaptive noise floor tracker (100..118 dB): follows quiet downward (~32 ms), drifts up
-       slowly (~4 dB/s) only when within 6 dB of floor so speech never drags it up. */
-    if (t->hush_lv < t->hush_floor) {
-      t->hush_floor += (t->hush_lv - t->hush_floor) >> 7;
-      if (t->hush_floor < 100 * 256) t->hush_floor = 100 * 256;
-    } else if (t->hush_lv < t->hush_floor + (6 * 256) && !(s->n & 3u)) {
-      if (t->hush_floor < 118 * 256) t->hush_floor++;
+    t->hush_lv += (slot_lv - t->hush_lv + 8) >> 4;
+    /* Adaptive noise floor tracker (100..118 dB): tracks ambient noise symmetrically (>>8, ~64 ms,
+       rounded to eliminate two's-complement downward valley bias) while cold-muted (< thr_close);
+       while open/warm, tracks down gently (>>8) and drifts up only ~4 dB/s so speech never pulls it. */
+    {
+      int32_t df = t->hush_lv - t->hush_floor;
+      if (df < 0) {
+        t->hush_floor += (df + 128) >> 8;
+        if (t->hush_floor < 100 * 256) t->hush_floor = 100 * 256;
+      } else if (t->hush_on == 2u && df < t->k.margin) {
+        t->hush_floor += (df + 128) >> 8;
+        if (t->hush_floor > 118 * 256) t->hush_floor = 118 * 256;
+      } else if (df < (6 * 256) && !(s->n & 3u)) {
+        if (t->hush_floor < 118 * 256) t->hush_floor++;
+      }
     }
+    /* Keep sl_step()'s expander knee right above the room floor (+2 dB, clamped 106..120 dB) so
+       SL_BOOST does not pump room noise by +15 dB during the hang window. */
+    {
+      int32_t q = t->hush_floor + (2 * 256);
+      if (q < 106 * 256) q = 106 * 256;
+      if (q > 120 * 256) q = 120 * 256;
+      t->k.quiet = q;
+    }
+#if UV_GATE_UI
+    if (t->log && !(s->n & 15u)) uv_gate_note(t, peak);
+#endif
     thr_close = t->hush_floor + t->k.margin;
-    if (t->hush_on) {
-      /* Closing or muted: require +UV_HUSH_HYST above close threshold to re-open (no chatter). */
-      if (t->hush_lv >= thr_close + UV_HUSH_HYST && t->hush_lv >= peak - (t->k.rel - UV_HUSH_HYST)) {
-        t->hush_on = 0;
-        t->hush_n = 0;
-      }
-    } else {
-      /* Open: leaky quiet counter reaches k.hang deterministically despite noise spikes, while
-         real speech drains it at 4x speed so stop consonants and soft word ends stay intact. */
+    {
+      int loud = (t->hush_lv >= thr_close + UV_HUSH_HYST) &&
+                 (t->hush_lv >= peak - (t->k.rel - UV_HUSH_HYST));
       int quiet = (t->hush_lv < thr_close) || (t->hush_lv < peak - t->k.rel);
-      if (!quiet) {
-        t->hush_n = t->hush_n > 4u ? (uint16_t)(t->hush_n - 4u) : 0u;
-      } else if (t->hush_n < (uint16_t)t->k.hang) {
-        t->hush_n++;
+      if (t->hush_on == 2u) {
+        /* Cold-muted: require full +UV_HUSH_HYST above close threshold to re-open (no chatter). */
+        if (loud) {
+          t->hush_on = 0u;
+          t->hush_n = 0u;
+        }
+      } else if (t->hush_on == 1u) {
+        /* Warm-muted: PA is already off (0x0040, zero hiss), but soft connected words reopen easily
+           at thr_close + warm_hyst until k.warm elapses and latches full cold hysteresis. */
+        int warm_open = (t->hush_lv >= thr_close + t->k.warm_hyst) &&
+                        (t->hush_lv >= peak - (t->k.rel - t->k.warm_hyst));
+        if (warm_open) {
+          t->hush_on = 0u;
+          t->hush_n = 0u;
+        } else if (t->hush_n < (uint16_t)t->k.warm) {
+          t->hush_n++;
+        } else {
+          t->hush_on = 2u;
+        }
       } else {
-        t->hush_on = 1;
+        /* Open: loud speech drains hush_n at 4x; hysteresis-band speech drains gently at 1x (so
+           soft unstressed words stay open and refresh hang, while brief 10 ms room bumps cannot
+           reset a closing tail); quiet counts to k.hang, cutting 0x0040 before RX AGC climbs. */
+        if (loud) {
+          t->hush_n = t->hush_n > 4u ? (uint16_t)(t->hush_n - 4u) : 0u;
+        } else if (!quiet) {
+          if (t->hush_n) t->hush_n--;
+        } else if (t->hush_n < (uint16_t)t->k.hang) {
+          t->hush_n++;
+        } else {
+          t->hush_on = t->hush_n < (uint16_t)t->k.warm ? 1u : 2u;
+        }
       }
-    }
-    if (t->hush_on) {
-      t->hush_env = t->hush_env > UV_HUSH_REL_STEP ? (uint16_t)(t->hush_env - UV_HUSH_REL_STEP) : 0u;
-    } else if (t->hush_env < 256u) {
-      uint32_t e = (uint32_t)t->hush_env + UV_HUSH_ATK_STEP;
-      t->hush_env = (uint16_t)(e > 256u ? 256u : e);
+      if (t->hush_on) {
+        t->hush_env = t->hush_env > UV_HUSH_REL_STEP ? (uint16_t)(t->hush_env - UV_HUSH_REL_STEP) : 0u;
+      } else if (quiet && t->hush_n > (uint16_t)t->k.grace) {
+        /* Past k.grace of quiet during hang: smoothly taper APC down toward cutoff (APC ~45). */
+        if (t->hush_env > UV_HUSH_TAPER_MIN)
+          t->hush_env = t->hush_env > UV_HUSH_TAPER_MIN + 2u ? (uint16_t)(t->hush_env - 2u) : (uint16_t)UV_HUSH_TAPER_MIN;
+      } else if (t->hush_env < 256u) {
+        uint32_t e = (uint32_t)t->hush_env + UV_HUSH_ATK_STEP;
+        t->hush_env = (uint16_t)(e > 256u ? 256u : e);
+      }
     }
     if (t->hush_env == 0u) {
       next = UV_HUSH_WORD;              /* 0x0040: PACTL off (-78 dB) */
@@ -664,12 +773,16 @@ static void uv_mic_say(const k6_api_t *api) {
 }
 
 static const char *uv_tx(const k6_api_t *api, uint32_t dial, int (*held)(void *), void *ctx, uint32_t test,
-                         uint32_t rung) {
+                         uint32_t rung, const uv_gate_t *gate) {
   uint32_t bytes, got = 0, i, t_end, blk_n, shift;
   uv_tx_t *t = (uv_tx_t *)api->scratch(&bytes);
   const char *why = 0;
   int r, live_mic = !test || UV_TX_TEST_MIC;
   if (bytes < sizeof *t + 4u * UV_TX_RING) return "TX: NO ROOM";
+#if UV_GATE_UI
+  t->log = live_mic ? uv_gate_log(api, &bytes) : 0;
+  if (t->log) t->log->n = 0;
+#endif
   if (api->tx_hz(dial - UV_TX_DIAL_HZ)) return "TX: NOT THIS BAND";
   for (i = 0; i < 11u; i++) t->keep[i] = api->fd_read(UV_TX_REGS[i]);
   if (api->tx_on(UV_TX_MAX_MS + 3000u)) return "TX REFUSED";
@@ -683,33 +796,41 @@ static const char *uv_tx(const k6_api_t *api, uint32_t dial, int (*held)(void *)
   {
     sl_t *s = &t->sl;                   /* the tables' band macros read s->vhf and s->cap */
 #ifdef UV_LADDER
-    t->k.quiet = 27648;
+    t->k.quiet = UV_QUIET_INIT;
     t->k.peak_min = 134;
     t->k.mic_gain = UV_MIC_GAIN;
     t->k.hush = UV_HUSH;
-    t->k.margin = UV_RUNGS[rung][0];
-    t->k.rel = UV_RUNGS[rung][1];
-    t->k.hang = UV_RUNGS[rung][2];
-    t->k.preemph = UV_RUNGS[rung][3];
+    t->k.margin = UV_HUSH_MARGIN;
+    t->k.rel = UV_HUSH_REL;
+    t->k.hang = UV_RUNGS[rung][0];
+    t->k.warm = UV_RUNGS[rung][1];
+    t->k.warm_hyst = UV_RUNGS[rung][2];
+    t->k.grace = (int32_t)UV_HUSH_GRACE;
+    t->k.preemph = UV_PREEMPH;
+    (void)gate;
     t->k.boost = 3840;
     t->k.mic_pga = (int32_t)UV_MIC_PGA;
 #else
     (void)rung;
-    t->k.quiet = SL_QUIET;
+    t->k.quiet = UV_QUIET_INIT;
     t->k.peak_min = SL_PEAK_MIN;
     t->k.mic_gain = UV_MIC_GAIN;
     t->k.hush = UV_HUSH;
     t->k.margin = UV_HUSH_MARGIN;
     t->k.rel = UV_HUSH_REL;
-    t->k.hang = (int32_t)UV_HUSH_HANG;
+    t->k.hang = 20 * gate->mute;
+    t->k.warm = 20 * gate->win;
+    t->k.warm_hyst = 256 * gate->open - UV_HUSH_MARGIN;
+    t->k.grace = (int32_t)UV_HUSH_GRACE;
     t->k.preemph = UV_PREEMPH;
     t->k.boost = SL_BOOST;
     t->k.mic_pga = (int32_t)UV_MIC_PGA;
 #endif
     t->hush_floor = t->k.hush ? t->k.hush : 28160;
+    if (t->k.hush) t->k.quiet = t->hush_floor + (2 * 256);
     if (live_mic && t->k.hush) {
-      t->hush_on = 1;
-      t->hush_n = (uint16_t)t->k.hang;
+      t->hush_on = 2u;
+      t->hush_n = (uint16_t)t->k.warm;
       t->hush_env = 0;
       t->hush_lv = t->hush_floor - (4 * 256);
     } else {

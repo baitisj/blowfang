@@ -39,7 +39,8 @@ instead. The Quansheng UV-K5 and UV-K6 are different radios: this won't run on t
 
 **You need an amateur radio licence to transmit.** blowfang listens far more than it talks. The
 few modules that transmit (FT8 TX, WSPR TX, WSPR BEACON, RANGE TX, CW KEY and GROUNDWAVE) do it
-only on 440.850 MHz, and only when you run them. In the US, the 70 cm band and that frequency are for
+only on 440.850 MHz, and only when you run them. USB TRX is the exception: it transmits on its own
+dial, on 144-148, 222-225 and 430-450 MHz, when you press PTT. In the US, those bands are for
 licensed amateurs only. The install itself never transmits.
 
 **What you need**
@@ -203,7 +204,7 @@ module again. After a quiet minute it goes back to EXPLORE.
 | 20 | FT8 RX | an FT8 receiver |
 | 21 | RANGE RX | the range test receiver |
 | 22 | PIG 16FSK | PigAlarm's 16-FSK alarm receiver on 145.750 MHz |
-| 23 | WSPR IQ | streams the receiver to a computer that decodes WSPR |
+| 23 | USB TRX | an upper sideband transceiver with a VFO, from 144.200 MHz (PTT transmits; identify by voice) |
 | 24 | STATION LIST | lists EXPLORE's station table on the cable |
 | 25 | (left alone) | the release doesn't write it: the PigAlarm project keeps its AFSK receiver there |
 | 26 | FT8 TX | one FT8 frame on 440.850 (transmits, with a Morse ID) |

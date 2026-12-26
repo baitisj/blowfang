@@ -35,6 +35,7 @@
      PTT             (PA10 low for 50 ms; the cable's own bytes are shorter) usbtrx: an over in
                      USB at the dial until PTT is let go, AG7EW in CW at its end; usbvfo: line 5
                      says "RECEIVE ONLY"
+     V/M             usbtrx: the talk gate's settings, on the last words sent (gateui.h)
      EXIT            leave (after the key's release, so the pager doesn't see it)
    The keypad's auto-lock (SETTINGS AUTO LOCK, level 18) works here as everywhere: line 5 then
    says LOCKED: HOLD * 3S (level 19's key_locked), and holding * for 3 s unlocks it.
@@ -159,6 +160,9 @@ typedef struct {
                                   (the cable is out while talking; the logger hears them after) */
   uint8_t mic_n;
   uint8_t rung;                /* UV_LADDER: the next over's rung (UV_RUNGS) */
+#ifdef UV_TX
+  uv_gate_t gate;              /* the talk gate (gateui.h) */
+#endif
   int lock;                    /* UV_ARM: the keypad's auto-lock as found, put back at the end */
 #if defined(UV_TX) && defined(UV_TX_TEST)
   uint8_t tested;              /* the bench build's over went (once, even if it was cut short) */
@@ -315,6 +319,10 @@ static uint32_t typed_hz(const uv_t *s) {
   return mhz * 1000000u + 10u * frac;
 }
 
+#if defined(UV_TX) && UV_GATE_UI
+#include "gateui.h"
+#endif
+
 static void on_key(uv_t *s, int k) {
   if (s->ned) {                          /* typing */
     if ((k >= '0' && k <= '9') || k == '*') {
@@ -367,6 +375,11 @@ static void on_key(uv_t *s, int k) {
     s->gain = (uint8_t)(s->gain == 8 ? 0 : s->gain + 1);
     bk_rx_gain(s->api, 0, s->gain, s->r13, s->r7e);
     break;
+#if defined(UV_TX) && UV_GATE_UI
+  case 'V':
+    gate_ui(s);
+    break;
+#endif
   case 'M':
     say(s, 1);
     note(s, "SAID ON SERIAL");
@@ -453,7 +466,7 @@ static void transmit(uv_t *s, uint32_t test) {
                                            chose (enter_tx writes REG_43 from it), and narrow halves
                                            the transmitter's deviation, so every held-FSK offset
                                            (k6-ssbhold-a..d, docs/k6-usbvfo.md) */
-  why = uv_tx(api, s->hz, uv_held, &h, test, s->rung);
+  why = uv_tx(api, s->hz, uv_held, &h, test, s->rung, &s->gate);
 #ifdef UV_LADDER
   s->rung = s->rung + 1u >= UV_RUNG_N ? 0u : (uint8_t)(s->rung + 1u);
 #endif
@@ -533,6 +546,15 @@ int k6_main(const k6_api_t *api) {
   }
 #endif
   s->odr = (uint16_t)(rd(GPIOB + ODR) & SPK);
+#ifdef UV_TX
+  {
+    static const uv_gate_t home = UV_GATE_HOME;
+    s->gate.mute = home.mute, s->gate.win = home.win, s->gate.open = home.open;
+  }
+#if UV_GATE_UI
+  gate_scan(api, &s->gate);
+#endif
+#endif
   s->st = STEP_HOME;
   s->md = MD_USB;
   s->hz = UV_HOME_HZ;
@@ -544,6 +566,9 @@ int k6_main(const k6_api_t *api) {
   s->t_ptt = api->ms();
   s->dbm = KM_RSSI_DBM(api->fd_read(0x67));
   say(s, 0);
+#if defined(UV_TX) && UV_GATE_UI
+  gate_say(api, &s->gate, "");
+#endif
 #ifdef UV_ARM
   ui_text(&s->u, 5, "PULL CABLE,PTT TALK");
   s->note = 2;                          /* until the first over */

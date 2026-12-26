@@ -5,8 +5,8 @@ USB VFO). Asked for on 2026-12-25: "a K6 USB TRX module ... a simple traditional
 up at 144.2 by default". USB VFO receives; USB TRX (`usbtrx.c`) is the same VFO with the transmit
 half, on API level 21 (see [Transmit](#transmit)).
 
-USB VFO is in the release library at slot 23, so MENU starts it with no cable. It took WSPR IQ's
-slot (2026-12-25), and `wspriq.c` still runs over the cable.
+USB TRX is in the release library at slot 23, so MENU starts it with no cable. The slot was WSPR
+IQ's, then USB VFO's (both 2026-12-25). `wspriq.c` and `usbvfo.c` still run over the cable.
 
 ## What it does
 
@@ -47,6 +47,7 @@ S7 -105dBm  ######        S-meter (S9 = -93 dBm, 6 dB an S-unit) and its bar
 | * | receiver gain: AGC, then fixed 0, -7, -12, -17, -22, -27, -33, -45 dB, then AGC |
 | MENU | says the dial, mode and level on the serial port |
 | PTT | "RECEIVE ONLY" (PA10 low for 50 ms). The transmitting build is USB TRX (`usbtrx.c`) |
+| V/M | USB TRX only: the talk gate's settings, [below](#the-talk-gates-settings) |
 | EXIT | leave |
 
 Everything it changes (REG_47, 3D, 73, 43, 13, 7E, the squelch words, the speaker amp) is put
@@ -60,6 +61,50 @@ the 18-630 MHz check, modes (CW tuned 700 Hz under), the gain key, PTT (and the 
 bytes not counting as PTT), a level-6 image's plain text, the stack, and putting every register
 back.
 
+## The talk gate's settings
+
+V/M in USB TRX opens the settings screen the operator picked from three mock-ups (2026-12-26,
+`c/k6/mod/gateui.h`). It draws the last second of the last over: the voice over the room's noise, 1
+dB a pixel and 8 ms a column, and a bar under it while the transmitter was on. Talk the gate drops
+is dotted, and line 5 says how much, in ms. Changing a value runs the same words through the gate
+again, so the cut shows at once.
+
+| Key | |
+| --- | --- |
+| UP / DOWN | change the value on line 1 |
+| # | the next value: mute, easy reopening, reopen level |
+| * | setting 1, 2, 3 and 1 again; 1 from CUSTOM. Let go within a second: held for 3 s it locks the keypad |
+| PTT | an over with the values on the screen, then its words |
+| MENU | save and leave |
+| EXIT | the old values back, and leave |
+
+The settings `*` steps through are [take 10's rungs](#ladder-take-10-on-the-two-stage-gate-2026-12-26).
+Setting 2 is the home one, the operator's pick after that take:
+
+| Setting | Mute | Easy reopening | Reopen level |
+| --- | --- | --- | --- |
+| 1 | 70 ms | until 200 ms | +6 dB |
+| 2 (home) | 80 ms | until 250 ms | +5 dB |
+| 3 | 110 ms | none | (+8 dB) |
+
+Setting 0 (70 ms, 200 ms, +5 dB) keeps its name on the screen, but `*` skips it.
+
+- **Mute:** 40 to 150 ms after a word, in 5 ms steps (home 80).
+- **Easy reopening:** until 25 to 400 ms after the word, in 25 ms steps, or none (home 250).
+- **Reopen level:** +5 to +8 dB over the room's noise inside that window (home +5); +8 after it.
+- **Not live:** a screen redraw takes 20-40 ms and the voice needs its next slots every 4 ms. The
+  levels are noted during the over and drawn after it. The pairs sent are the same with and without
+  it (`tests/test_k6_gateui.py`).
+- **Saved** in the last 416 bytes of the FuSotto outbox (0x19FE60), as 8-byte records. A save only
+  programs the next blank one, so losing power during it leaves the save before it. The calibration
+  record isn't touched. FUSOTX sending a recording over 74 s erases them, and so does a save after 52
+  others; the first puts the gate back to its home values.
+- **Room:** the module is 12,366 bytes and wants 4,152 bytes of scratch, so about 140 bytes of level
+  21's 16,688-byte block are left.
+- **On the radio:** loaded from the library on 2026-12-26 (k6-usbtrx-gate-install-c, 1,740 bytes of
+  stack never used). The operator passed it the same morning ("Sounds good enough"). The keys, the
+  saving and the lock are tested one by one only in the emulator (`tests/test_k6_gateui.py`).
+
 ## Transmit
 
 Jeff's choice on 2026-12-25: the USB transmitter may key on 144-148, 222-225 and 430-450 MHz at
@@ -69,7 +114,7 @@ the radio's low power. Automated bench tests stay on 145.750 and 70 cm. 6 m stay
 Once Jeff fits an outboard one, a short low-power 50.2 MHz carrier into a dummy load, measured on
 the Pluto, decides whether 6 m opens.
 
-Today's base can't do it, for three reasons:
+The base before level 21 couldn't do it, for three reasons:
 
 - A module can't write REG_36, the PA's level. SSB from this chip is polar: the frequency
   follows the speech's analytic signal (the FSK modulator held on its "one" side, with REG_70's
@@ -79,7 +124,7 @@ Today's base can't do it, for three reasons:
   channels.
 - The module transmitter's band lock is 144-148 and 420-450 MHz, so 222-225 MHz is refused.
 
-API level 21 (this PR, not yet on the radio) lifts all three, with the gate written in C
+API level 21 (on the K6 since 2026-12-25) lifts all three, with the gate written in C
 (`c/common/mic.c`):
 
 - `mic_air_ok` takes 144-148, 222-225 and 430-450 MHz, each 10 kHz in from the band edge. 50-54
@@ -154,7 +199,7 @@ to 31 and 40 above.
 ### The transmit half
 
 `c/k6/mod/usbtrx.c` is `usbvfo.c` built with `usbtx.h` at level 21 (menu name USB TRX, about
-7.3 KB). On PTT, in USB only:
+12.3 KB with the talk gate's screen). On PTT, in USB only:
 
 1. The pager's receiver settings back and a wide `tune`: the core keys in the bandwidth of the
    last tune (its `enter_tx` writes REG_43 from it), and narrow halves the transmitter's deviation,
@@ -174,11 +219,12 @@ to 31 and 40 above.
    loop is steady) is smoothed with 2 ms of lookahead and the loop's lag undone, and the driver
    code is the one the modelled gate bias needs. REG_36 goes out 8 slots (2 ms) after the phase it
    belongs to, since REG_70 takes about 1.86 ms longer to reach the air. His DSP runs at 16 kHz,
-   so each 8 kHz sample goes in twice. Each slot becomes two player pairs: the slot's gain in both,
-   REG_36 changing in the second, half a slot after the gain (his module writes it 0.44 of a slot
+   so each 8 kHz sample goes in twice; on a level-22 base the mic itself runs at 16 kHz. Each slot
+   becomes two player pairs: the slot's gain in both, REG_36 changing in the second, half a slot after the gain (his module writes it 0.44 of a slot
    after). Every REG_36 word is cut to the radio's own low-power word read after `tx_on`, so no
    pair can fail the player's check.
-5. On release, AG7EW in CW (a 700 Hz tone keyed by the envelope at the voice's loudest word,
+5. On release, in a bench build only, AG7EW in CW (from the library the operator identifies by
+   voice; a 700 Hz tone keyed by the envelope at the voice's loudest word,
    APC 88), the ring drained, everything closed and put back, and the receiver set up again.
 
 Until 2026-12-25 the voice went through the Mini's live SSB core (`radios/uv5rmini/mod/ssblive_core.h`)
@@ -857,3 +903,250 @@ and the K6 confirmed `16k`. The recording is
 - Take 7 fragments less than take 6, but it is still behind take 5 on every measure here.
 - The mic ran quieter on the last over (top -27 dB FS against take 5's -18), so part of the gap
   may be how loudly the operator spoke. The rungs aren't mapped here.
+
+### Ladder take 8 on the tapered gate (2026-12-26)
+
+Job `k6-usbtrx-ladder-soft-d` ran the module from `2351af5` on the
+level-22 base, with `voice.take`. The trigger came at 16:41:46Z, the
+recording is 283 s long, and the K6 confirmed `16k`. The recording is
+`results/k6-usbtrx-ladder-soft-d/files/take7100.flac` on the jobs branch.
+
+The operator listened to all twelve overs and called some of these among the most promising
+results so far: five overs were satisfactory or good, and seven had clipped speech.
+
+**The operator's notes, over by over.** The rung column is inferred: the module starts at rung 0
+and moves up one with each over, and the recording holds twelve overs, so test *n* is rung *n* mod
+5. The K6's log can't confirm it, because its cable was out. Only an over keyed before the
+recording triggered would shift the column. "Cuts" are gate closures inside speech, 15-200 ms
+long, measured in that over; many are ordinary gaps at stop consonants or between words.
+
+| Test | At | Rung (inferred) | Operator's note | Cuts | Longest | Cuts of 100 ms or more |
+| --- | --- | --- | --- | --- | --- | --- |
+| 0 | 0:30 | 0 | clipped a word | 10 | 90 ms | 0 |
+| 1 | 1:00 | 1 | satisfactory | 10 | 130 ms | 2 |
+| 2 | 1:10 | 2 | clipped the beginning of words | 9 | 105 ms | 2 |
+| 3 | 1:20 | 3 | satisfactory | 9 | 65 ms | 0 |
+| 4 | 1:35 | 4 | clipped away "is" in "this is station" | 16 | 105 ms | 1 |
+| 5 | 1:47 | 0 | good | 11 | 70 ms | 0 |
+| 6 | 1:59 | 1 | clipped "is" again, and the tail end of "seven" | 11 | 135 ms | 2 |
+| 7 | 2:12 | 2 | clipped the word "number" | 12 | 105 ms | 1 |
+| 8 | 2:25 | 3 | satisfactory | 12 | 75 ms | 0 |
+| 9 | 2:40 | 4 | clipped "echo" in the callsign | 15 | 120 ms | 2 |
+| 10 | 2:48 | 0 | satisfactory | 15 | 100 ms | 1 |
+| 11 | 3:02 | 1 | multiple words clipped | 19 | 105 ms | 1 |
+
+By rung, if the order holds:
+
+| Rung | Margin, rel, hang, release | Overs without clipping |
+| --- | --- | --- |
+| 0 | +6 dB, 29 dB, 60 ms, 8 ms | 2 of 3 |
+| 1 | +6 dB, 28 dB, 40 ms, 6.4 ms | 1 of 3 |
+| 2 | +7 dB, 28 dB, 50 ms, 8 ms | 0 of 2 |
+| 3 | +6 dB, 29 dB, 70 ms, 8 ms | 2 of 2 |
+| 4 | +6 dB, 29 dB, 60 ms, 8 ms, 2x count on deep nulls | 0 of 2 |
+
+- Rung 3, the longest hang, is the only one with no clipping in any over. Rung 0 differs from it
+  only in its hang (60 against 70 ms) and clipped once in three. Two or three overs a rung is a
+  small sample, so this is a lead and not a result.
+- Rung 4 is rung 0 plus the fast close on deep nulls, and both its overs clipped.
+- The number of cuts doesn't separate the good overs from the clipped ones, but the long ones
+  mostly do: 6 of the 7 clipped overs have a cut of 100 ms or more, against 2 of the 5 good ones.
+  Rung 3 had none. The 100 ms line was picked after seeing the notes, and test 0 (clipped, longest
+  90 ms) and test 1 (satisfactory, longest 130 ms) go against it.
+- The clipped words weren't matched to single cuts: that needs a transcript with word times.
+
+**Against takes 5 to 7**, talk over pause from 48 s on:
+
+| Band (Hz) | Take 5 | Take 6 | Take 7 | Take 8 |
+| --- | --- | --- | --- | --- |
+| 250-400 | 16.3 dB | 12.8 dB | 12.3 dB | 12.9 dB |
+| 400-630 | 18.3 dB | 16.7 dB | 15.2 dB | 16.4 dB |
+| 630-1000 | 13.9 dB | 12.7 dB | 10.9 dB | 15.1 dB |
+| 1000-1250 | 11.6 dB | 9.7 dB | 10.3 dB | 8.9 dB |
+| 1250-1600 | 13.7 dB | 10.7 dB | 12.0 dB | 11.9 dB |
+| 1600-2000 | 13.6 dB | 11.7 dB | 12.3 dB | 12.2 dB |
+| 2000-2250 | 13.3 dB | 11.3 dB | 10.5 dB | 10.1 dB |
+| 2250-2500 | 13.6 dB | 11.1 dB | 11.0 dB | 11.7 dB |
+| 2500-2800 | 12.3 dB | 8.9 dB | 10.1 dB | 6.3 dB |
+| 2800-3150 | 11.5 dB | 10.9 dB | 10.4 dB | 9.8 dB |
+
+Levels, jumps and fragments as in take 7's table, then two new measures, from 58 s on for all four:
+
+| | Take 5 | Take 6 | Take 7 | Take 8 |
+| --- | --- | --- | --- | --- |
+| 5th percentile | -42.6 dB FS | -61.4 dB FS | -49.6 dB FS | -58.7 dB FS |
+| 15th percentile | -39.3 dB FS | -37.5 dB FS | -37.2 dB FS | -37.3 dB FS |
+| Median | -37.6 dB FS | -35.5 dB FS | -35.2 dB FS | -35.1 dB FS |
+| Jumps up, per second | 0.40 | 0.64 | 0.41 | 0.75 |
+| Falls, per second | 0.58 | 1.47 | 1.10 | 1.34 |
+| Voice stretches (wavstats) | 44 | 75 | 99 | 90 |
+| Fragments under 0.7 s after 48 s (`voice.take`) | 0 | 19 | 10 | 19 |
+| Hiss after a word, median (new) | 125 ms | 10 ms | 70 ms | 5 ms |
+| Cuts per second of connected speech (new) | 0.44 | 1.90 | 1.22 | 3.08 |
+
+- The hiss tail is gone: about 5 ms after a word, against take 5's 125 ms.
+- By these measures take 5 still has the fuller speech: take 8 is behind it in 9 of the 10 bands
+  and has about seven times the cuts. That is over all five rungs together, so the clipping rungs
+  weigh on it.
+- The operator left longer gaps between words than in take 5, with short single words about a
+  second apart. That raises the fragments, jumps and falls whatever the gate does, so those rows
+  don't compare cleanly.
+- The two new measures: a cut is a stretch under -50 dB FS (5 ms blocks) with speech over
+  -27 dB FS straight after it. Connected speech is 1.5 s or more with no gap over 300 ms. The hiss
+  is the flat-spectrum stretch right before the gate closes at a word's end.
+
+**For the next build:** rung 3's 70 ms hang is the best starting point here, with rungs around and
+above it (take 7's shortest was 80 ms), and the fast close on deep nulls left off. More overs per
+rung, with the same sentence each time, would tell the rungs apart.
+
+### Ladder take 9 on the longer hold (2026-12-26)
+
+Job `k6-usbtrx-ladder-soft-e` ran the module from `7a6a7d6` on the
+level-22 base, with `voice.take`. The trigger came at 17:34:00Z, the
+recording is 335 s long, and the K6 confirmed `16k`. The recording is
+`results/k6-usbtrx-ladder-soft-e/files/take7100.flac` on the jobs branch. The ladder has four rungs:
+
+| Rung | Margin, rel, hang, grace |
+| --- | --- |
+| 0 | +5 dB, 30 dB, 90 ms, 25 ms |
+| 1 | +6 dB, 29 dB, 70 ms, 25 ms |
+| 2 | +5 dB, 30 dB, 110 ms, 25 ms |
+| 3 | +5 dB, 30 dB, 135 ms, 30 ms |
+
+**The operator's notes, over by over.** Overs are numbered from 0, as the operator did, so over *n*
+is rung *n* mod 4. Cuts and hiss are measured as in take 8; "last" is the hiss after the over's
+last measured word.
+
+| Over | At | Rung | Operator's note | Cuts | Longest | All cuts | Hiss, median | Hiss, longest | Hiss, last |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 0 | 0:29 | 0 | good | 8 | 50 ms | 240 ms | 25 ms | 45 ms | 5 ms |
+| 1 | 0:56 | 1 | bad | 9 | 80 ms | 325 ms | 0 ms | 60 ms | 0 ms |
+| 2 | 1:09 | 2 | a bit of trailing noise | 2 | 65 ms | 85 ms | 45 ms | 55 ms | 50 ms |
+| 3 | 1:23 | 3 | good | 3 | 25 ms | 65 ms | 15 ms | 55 ms | 30 ms |
+| 4 | 1:37 | 0 | harsh and clipped | 3 | 55 ms | 120 ms | 5 ms | 85 ms | 85 ms |
+| 5 | 1:51 | 1 | harsh and clipped | 7 | 65 ms | 280 ms | 5 ms | 10 ms | 5 ms |
+| 6 | 2:04 | 2 | very good | 2 | 30 ms | 60 ms | 38 ms | 90 ms | 0 ms |
+| 7 | 2:18 | 3 | good, a bit noisy on the tail | 3 | 25 ms | 70 ms | 75 ms | 145 ms | 130 ms |
+| 8 | 2:32 | 0 | multiple clips | 7 | 80 ms | 245 ms | 22 ms | 80 ms | 40 ms |
+| 9 | 2:45 | 1 | multiple clips | 8 | 50 ms | 265 ms | 0 ms | 15 ms | 15 ms |
+| 10 | 2:59 | 2 | good; "okay again" | 3 | 35 ms | 80 ms | 50 ms | 110 ms | 110 ms |
+| 11 | 3:13 | 3 | good; "okay again" | 1 | 55 ms | 55 ms | 55 ms | 65 ms | 60 ms |
+| 12 | 3:28 | 0 | good; "very good" | 3 | 55 ms | 110 ms | 25 ms | 35 ms | 5 ms |
+| 13 | 3:42 | 1 | clipped | 7 | 70 ms | 285 ms | 15 ms | 65 ms | 0 ms |
+| 14 | 3:55 | 2 | unclear: listed with the good overs, then "mildly unpleasant" | 5 | 75 ms | 265 ms | 5 ms | 45 ms | 45 ms |
+| 15 | 4:10 | 3 | unclear: listed with the good overs, then "clipped on end" | 1 | 30 ms | 30 ms | 35 ms | 85 ms | 35 ms |
+| 16 | 4:23 | 0 | none | 3 | 50 ms | 100 ms | 15 ms | 70 ms | 70 ms |
+| 17 | 4:38 | 1 | none | 14 | 60 ms | 440 ms | 0 ms | 45 ms | 20 ms |
+| 18 | 4:54 | 2 | none | 5 | 35 ms | 145 ms | 60 ms | 115 ms | 115 ms |
+
+Overs 14 and 15 appear twice in the notes, once good and once not, so they are left unclear. Over 0
+stops for 2.4 s and goes on at 0:37 under the Pluto's ident.
+
+**The pattern by rung:**
+
+| Rung | Hang | Overs with a note | By ear | Cuts per second | Hiss, median |
+| --- | --- | --- | --- | --- | --- |
+| 0 | 90 ms | 0, 4, 8, 12 | 2 good, 2 clipped | 1.09 | 15 ms |
+| 1 | 70 ms | 1, 5, 9, 13 | 0 good, 4 bad (3 of them called clipped) | 2.04 | 5 ms |
+| 2 | 110 ms | 2, 6, 10, 14 | 2 good, 1 with trailing noise, 1 unclear | 0.49 | 35 ms |
+| 3 | 135 ms | 3, 7, 11, 15 | 3 good (1 with a noisy tail), 1 unclear | 0.40 | 35 ms |
+
+- The rung order is still inferred from the module's code, but the recording now backs it. After a
+  word the receiver's hiss takes longer to come back on every fourth over from over 1 than on the
+  overs beside it, which fits the shortest hang. The same check fits the order assumed for take 8.
+- **Clipping, measures and ear mostly agree.** Of the six overs with 7 or more cuts and a note, five
+  were bad by ear (1, 5, 8, 9, 13) and one was good (0). Of the eight with 5 or fewer and a clear
+  note, one was clipped (4) and seven weren't. Overs 0 and 4, both rung 0, are the misses.
+- **Tail noise, partly.** Over 7, "noisy on the tail", has the longest hiss of all (75 ms median,
+  145 ms at most). Over 2, "trailing noise", doesn't stand out: 45 ms, less than overs 10 and 11,
+  which had no such note. Both noted tails are on the two longest hangs.
+- **Over 15's clipped end isn't in the measures.** It has one 30 ms cut. A last word cut short with
+  nothing after it isn't counted as a cut, and the recording can't tell the gate closing from the
+  PTT being let go.
+- **Take 8's 100 ms lead didn't hold.** No cut in take 9 reached 100 ms, and overs were still
+  clipped. Here the number of cuts goes with the ear better than the longest one does.
+- **Take 8's rung 3 lead didn't hold either.** Rung 1 here has the same hang, margin and rel (70 ms,
+  +6 dB, 29 dB), with a longer grace and the new counter. That setting was satisfactory in 2 of 2
+  overs in take 8, and bad in 4 of 4 here.
+
+**Against takes 5 to 8**, talk over pause from 48 s on:
+
+| Band (Hz) | Take 5 | Take 8 | Take 9 |
+| --- | --- | --- | --- |
+| 250-400 | 16.3 dB | 12.9 dB | 11.9 dB |
+| 400-630 | 18.3 dB | 16.4 dB | 15.8 dB |
+| 630-1000 | 13.9 dB | 15.1 dB | 12.6 dB |
+| 1000-1250 | 11.6 dB | 8.9 dB | 9.8 dB |
+| 1250-1600 | 13.7 dB | 11.9 dB | 12.6 dB |
+| 1600-2000 | 13.6 dB | 12.2 dB | 12.8 dB |
+| 2000-2250 | 13.3 dB | 10.1 dB | 10.6 dB |
+| 2250-2500 | 13.6 dB | 11.7 dB | 12.7 dB |
+| 2500-2800 | 12.3 dB | 6.3 dB | 9.4 dB |
+| 2800-3150 | 11.5 dB | 9.8 dB | 11.9 dB |
+
+| | Take 5 | Take 6 | Take 7 | Take 8 | Take 9 |
+| --- | --- | --- | --- | --- | --- |
+| Hiss after a word, median | 125 ms | 10 ms | 70 ms | 5 ms | 15 ms |
+| Cuts per second of connected speech | 0.44 | 1.90 | 1.22 | 3.08 | 0.82 |
+
+- Rungs 2 and 3 cut into speech about as rarely as take 5, with about 35 ms of hiss after a word
+  against its 125 ms.
+- Take 5 still has more talk over pause in 9 of the 10 bands, by up to 4.4 dB.
+
+**What this supports for the next build:**
+
+- Dropping the 70 ms hang, and holding for 110 ms or more. None of the six clearly noted overs on
+  rungs 2 and 3 was called clipped.
+- It doesn't choose between 110 and 135 ms. Each has one unclear over and one note about noise.
+- It doesn't show that the hang alone made the difference between rung 1 and the rest, because its
+  margin and rel differ too. Rungs 0, 2 and 3 share theirs, and among those the cuts fall as the
+  hang grows.
+- It doesn't show why the longer hangs leave more hiss, or that 35 ms is the least they can reach.
+
+### Ladder take 10 on the two-stage gate (2026-12-26)
+
+Job `k6-usbtrx-ladder-soft-f` ran the module from `9f6a166` on the
+level-22 base, with `voice.take`. The trigger came at 18:31:01Z, the
+recording is 295 s long, and the K6 confirmed `16k`. The recording is
+`results/k6-usbtrx-ladder-soft-f/files/take7100.flac` on the jobs branch. The gate now has two
+stages: the transmitter mutes first, and only later does it take 3 dB more to open again. The
+twenty overs are rung *n* mod 4, five a rung:
+
+| Rung | Mute, warm window, warm reopen | Cuts per second | Cuts per over | Hiss, median |
+| --- | --- | --- | --- | --- |
+| 0 | 70 ms, 200 ms, +5 dB | 1.11 | 6.6 | 10 ms |
+| 1 | 70 ms, 200 ms, +6 dB | 1.40 | 8.0 | 15 ms |
+| 2 | 80 ms, 250 ms, +5 dB | 0.70 | 4.2 | 10 ms |
+| 3 (take 9's rung 2) | 110 ms, no warm window | 0.39 | 2.2 | 40 ms |
+
+**The operator's notes.** Given for the take as a whole, not over by over: rung 2 sounds good, all
+of the rungs do at different times, and they couldn't tell which one cut speech more. They picked
+rung 2 as the default, and it is since `7fda71c`; the [settings screen](#the-talk-gates-settings)
+puts rungs 1 to 3 on one key.
+
+- Rung 3 repeats take 9's rung 2 and came out about the same (0.39 against 0.49 cuts per second,
+  40 against 35 ms of hiss), so the two measures hold from one take to the next.
+- Of the new rungs, 2 cuts least. All three leave less hiss (10-15 ms against the control's 40), and
+  all three cut more often than it does.
+- The ear doesn't back a ranking by cuts here. The new gate goes silent sooner in short gaps by
+  design, so a cut in this table may not sound like a clipped word.
+- The rung order is inferred from the module's code. Rung 3's overs have the fewest cuts of each
+  round of four, or tie for it, which fits.
+
+**Against takes 5 and 9**, talk over pause from 48 s on:
+
+| Band (Hz) | Take 5 | Take 9 | Take 10 |
+| --- | --- | --- | --- |
+| 250-400 | 16.3 dB | 11.9 dB | 11.7 dB |
+| 400-630 | 18.3 dB | 15.8 dB | 16.1 dB |
+| 630-1000 | 13.9 dB | 12.6 dB | 13.3 dB |
+| 1000-1250 | 11.6 dB | 9.8 dB | 8.5 dB |
+| 1250-1600 | 13.7 dB | 12.6 dB | 11.0 dB |
+| 1600-2000 | 13.6 dB | 12.8 dB | 11.6 dB |
+| 2000-2250 | 13.3 dB | 10.6 dB | 10.8 dB |
+| 2250-2500 | 13.6 dB | 12.7 dB | 14.8 dB |
+| 2500-2800 | 12.3 dB | 9.4 dB | 10.3 dB |
+| 2800-3150 | 11.5 dB | 11.9 dB | 12.7 dB |
+
+Whole take: 0.87 cuts per second of connected speech and 15 ms of hiss after a word, against take
+5's 0.44 and 125 ms.
