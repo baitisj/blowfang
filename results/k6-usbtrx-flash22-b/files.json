@@ -1,0 +1,16 @@
+[
+ {
+  "name": "logger.out",
+  "bytes": 927,
+  "sha256": "f3e906da1e7a7994e48db6bea1bea16454c39f2d0429fdcb92b7ecc0296a30fd",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-flash22-b/logger.out"
+ },
+ {
+  "name": "k6batt.log",
+  "bytes": 969,
+  "sha256": "65474ff58c72d878d5d243e9f8b53ff94d3c7ed9c590d5ee3161a9a424f0d1bc",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-flash22-b/k6batt.log"
+ }
+]

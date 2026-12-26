@@ -1,7 +1,38 @@
 {
  "id": "k6-usbtrx-flash22-b",
- "status": "running",
- "since": "2026-12-26T05:08:54Z",
+ "who": "usbvfo",
+ "started": "2026-12-26T05:09:08Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "logger",
+   "started": "2026-12-26T05:09:08Z",
+   "ended": "2026-12-26T05:09:10Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "wait",
+   "started": "2026-12-26T05:09:10Z",
+   "ended": "2026-12-26T05:09:45Z",
+   "rc": 1,
+   "why": "no /K6 BATT mv=(7[3-9][0-9][0-9]|8[0-9][0-9][0-9])/ in /home/baitisj/blowfang-work/runs/queue/k6-usbtrx-flash22-b/k6batt.log"
+  }
+ ],
+ "status": "failed",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-523980d10428",
+ "head": "523980d1042836e68bb5053b1c0a6c95579c5150",
+ "sources": "/home/baitisj/blowfang-work/worktrees/src-516b87d59388",
+ "sources_head": "516b87d593883f1ee146cd6523f3e9ac46a93e8d",
+ "reason": "step 2 (wait): no /K6 BATT mv=(7[3-9][0-9][0-9]|8[0-9][0-9][0-9])/ in /home/baitisj/blowfang-work/runs/queue/k6-usbtrx-flash22-b/k6batt.log",
+ "ended": "2026-12-26T05:09:45Z",
+ "battery": {
+  "k6": {
+   "state": "CHARGER",
+   "why": "8560 mV: on the charger or just off it",
+   "mv": 8560
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "9a4fd64b2cfa2dd54748e28ed127972ad4081c3b",
@@ -19,5 +50,5 @@
   ]
  },
  "runner_commit": "523980d1042836e68bb5053b1c0a6c95579c5150",
- "updated": "2026-12-26T05:08:54Z"
+ "updated": "2026-12-26T05:09:56Z"
 }

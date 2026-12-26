@@ -1,0 +1,6 @@
+2026-12-26T05:09:08Z job k6-usbtrx-flash22-b by usbvfo, checkout /home/baitisj/blowfang-work/worktrees/inbox-523980d10428 at 523980d1042836e68bb5053b1c0a6c95579c5150, module sources /home/baitisj/blowfang-work/worktrees/src-516b87d59388 at 516b87d593883f1ee146cd6523f3e9ac46a93e8d
+2026-12-26T05:09:08Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/bin/k6_bench.py serial-hold usbvfo -- timeout -s INT --kill-after=10 40 /usr/bin/python3 -m modem.k6_harness listen --k6 /dev/ttyUSB2 --log /home/baitisj/blowfang-work/runs/queue/k6-usbtrx-flash22-b/k6batt.log
+2026-12-26T05:09:10Z step 1 (logger) rc=0
+2026-12-26T05:09:45Z step 2 (wait) rc=1 (no /K6 BATT mv=(7[3-9][0-9][0-9]|8[0-9][0-9][0-9])/ in /home/baitisj/blowfang-work/runs/queue/k6-usbtrx-flash22-b/k6batt.log)
+2026-12-26T05:09:45Z stopping the job's background logger still running at its end
+2026-12-26T05:09:45Z job k6-usbtrx-flash22-b failed: step 2 (wait): no /K6 BATT mv=(7[3-9][0-9][0-9]|8[0-9][0-9][0-9])/ in /home/baitisj/blowfang-work/runs/queue/k6-usbtrx-flash22-b/k6batt.log
