@@ -46,6 +46,7 @@
 #include "../../../c/common/mod_core.h"
 #include "../../../c/common/mod_rx.h"
 #include "loud.h"
+#include "tts_cut.h"
 #include "uv21_tts.h"
 
 #define REG(a) (*(volatile uint32_t *)(a))
@@ -350,14 +351,14 @@ int uv21_say(const um_api_t *api, uint8_t *ram, uint32_t ram_len, const uint8_t 
   uint16_t af0 = api->fd_read(REG_AF_OUT);
   api->fd_write(REG_AF_OUT, AF_MUTE);                 /* the receiver quiet while it speaks */
   uint32_t cfgr0 = GPIOA_CFGR, muxh0 = GPIOA_MUXH;
-  loud_env = 0;
+  tts_cut_t tc = {0, 0, 0, 0, 0};       /* the 300 Hz cut and 18 dB compressor Jeff picked */
   int played = 0, late = 0, done = 0, fill = 0;
   /* both halves filled before the DMA starts, then each half as the DMA leaves it */
   for (int h = 0; h < 2; h++) {
     int16_t *pcm = (int16_t *)(ring + h * HALF);
     int r = !done && uv21_tts_frame(ram, pcm);
     for (int i = 0; i < HALF; i++) {
-      int32_t y = r ? loud(pcm[i], &loud_env) : 0;
+      int32_t y = r ? tts_cut(&tc, pcm[i]) : 0;
       ring[h * HALF + i] = (uint16_t)((int32_t)(TOP / 2) + ((y * (int32_t)(TOP / 2)) >> 15));
     }
     played += r, done = !r;
@@ -371,7 +372,7 @@ int uv21_say(const um_api_t *api, uint8_t *ram, uint32_t ram_len, const uint8_t 
       int r = !done && uv21_tts_frame(ram, pcm);
       if (pwm_half() == fill) late++;
       for (int i = 0; i < HALF; i++) {
-        int32_t y = r ? loud(pcm[i], &loud_env) : 0;
+        int32_t y = r ? tts_cut(&tc, pcm[i]) : 0;
         ring[fill * HALF + i] = (uint16_t)((int32_t)(TOP / 2) + ((y * (int32_t)(TOP / 2)) >> 15));
       }
       played += r;
