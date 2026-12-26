@@ -1467,7 +1467,8 @@ def arm_text(res):
             f"{res.get('id')}: {st}, no ARM line from the radio yet"]
     out = [f"{res.get('id')}: {st}, {a.get('name', '?')} {a['phase']}"]
     if a.get("armed_utc"):
-        how = f"go = key {a.get('go_key')}" + (f" or DTMF {a['dtmf']}" if a.get("dtmf") not in (None, "-1") else "")
+        how = a.get("how") or (f"go = key {a.get('go_key')}"
+                               + (f" or DTMF {a['dtmf']}" if a.get("dtmf") not in (None, "-1") else ""))
         if a.get("cue") == "1":
             how += "; the radio sends its cue (AG7EW) and the Pluto starts on it"
         out.append(f"  armed  {arm_when(a['armed_utc'])}: {how}")

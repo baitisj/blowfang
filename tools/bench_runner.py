@@ -302,6 +302,12 @@ IC7100_REC_DEVICE = "alsa_input.usb-Burr-Brown_from_TI_USB_Audio_CODEC-00.analog
 # ident. A plain ic7100.rec must say "no_operator": true, so that a talk take can't use it
 VOICE_TAKE_MAX_S = 1800
 VOICE_TAKE_IDLE_S = (10, 600)
+# a take counts as armed only once the radio has said its module runs (module_ready in
+# module_log), and stops with a reason the moment the module's end line (module_exit) shows: on
+# 2026-12-25 a take sat "armed" while its module had never loaded ("no cable session" in a
+# background mod.run), and the operator was told to talk to nothing
+VOICE_TAKE_READY_S = (10, 600)
+VOICE_TAKE_EXIT = r"K6 MOD ret="
 WAIT_MAX_S = 3600
 JOB_MAX_MIN = 240
 # the `arm` step (docs/armed-tests.md, Jeff 2026-12-14: one way to arm a hands-on test): the
@@ -1230,6 +1236,21 @@ def check_voice_take(job, i, step, rs, what, problems):
         sub = []
         check_step(job, i, {"do": "pluto", "args": voice_take_ident(step)}, rs, sub)
         problems += [p.replace("(pluto)", "(voice.take's ident)") for p in sub]
+    f = step.get("module_log", "k6mod.log")
+    if not isinstance(f, str) or "/" in f or f.startswith("."):
+        problems.append(f"{what}: module_log is a plain name in the job's run folder")
+    for k in ("module_ready", "module_exit"):
+        if k == "module_ready" and not isinstance(step.get(k), str):
+            problems.append(f"{what}: module_ready: the radio's line that its module runs (a regex);"
+                            " the take is armed only once it shows")
+            continue
+        try:
+            re.compile(step.get(k, VOICE_TAKE_EXIT))
+        except (re.error, TypeError):
+            problems.append(f"{what}: {k} is not a regex")
+    r = step.get("ready_s", 90)
+    if isinstance(r, bool) or not isinstance(r, (int, float)) or not VOICE_TAKE_READY_S[0] <= r <= VOICE_TAKE_READY_S[1]:
+        problems.append(f"{what}: ready_s {VOICE_TAKE_READY_S[0]}..{VOICE_TAKE_READY_S[1]}")
     if step.get("args"):
         problems.append(f"{what}: takes no args")
     if step.get("background"):
@@ -4200,6 +4221,65 @@ def run_proc(ctx, argv, cwd, timeout, env):
     return p.returncode, why
 
 
+def voice_take_step(ctx, step, env, timeout):
+    """voice.take: wait for the radio to say its module runs, then ARMED (arm.json, which the inbox
+    pushes at once); the recorder runs while the module's end line stays away"""
+    f = os.path.join(ctx.rd, step.get("module_log", "k6mod.log"))
+    ready, gone = re.compile(step["module_ready"]), re.compile(step.get("module_exit", VOICE_TAKE_EXIT))
+    a = {"name": "VOICE TAKE", "phase": "arming", "file": os.path.basename(f), "start_utc": utcnow(),
+         "how": "talk: the level starts the recording; the Pluto sends AG7EW in the first pause"}
+    arm_save(ctx, a)
+    end = time.monotonic() + float(step.get("ready_s", 90))
+    at = None
+    while at is None:
+        txt = open(f, errors="replace").read() if os.path.exists(f) else ""
+        m = ready.search(txt)
+        if m:
+            at = m.end()
+        elif ctx.cancelled():
+            return 1, "cancelled"
+        elif time.monotonic() > end:
+            a.update(phase="failed", failed_utc=utcnow())
+            arm_save(ctx, a, f"NOT ARMED: no /{step['module_ready']}/ in {os.path.basename(f)} in"
+                             f" {step.get('ready_s', 90)} s: the module never said it runs")
+            return 1, "the module never said it runs: not armed"
+        else:
+            time.sleep(0.5)
+    if gone.search(txt, at):
+        a.update(phase="failed", failed_utc=utcnow())
+        arm_save(ctx, a, "NOT ARMED: the module had already ended")
+        return 1, "the module had already ended: not armed"
+    a.update(phase="armed", armed_utc=utcnow())
+    argv, cwd, _ = command(ctx.job, step, ctx.rd)
+    arm_save(ctx, a, f"ARMED {a['armed_utc']}: the module runs; voice.take listens")
+    ctx.say("$ " + " ".join(argv))
+    p = subprocess.Popen(argv, cwd=cwd, env=env, stdin=subprocess.DEVNULL, stdout=ctx.log,
+                         stderr=subprocess.STDOUT, start_new_session=True)
+    end = time.monotonic() + timeout
+    why = None
+    while p.poll() is None:
+        txt = open(f, errors="replace").read() if os.path.exists(f) else ""
+        if ctx.cancelled():
+            why = "cancelled"
+        elif time.monotonic() > end:
+            why = f"timeout {timeout:.0f} s"
+        elif gone.search(txt, at):
+            why = "the module ended during the take"
+            a.update(phase="failed", failed_utc=utcnow())
+            arm_save(ctx, a, f"MODULE ENDED {a['failed_utc']}: the take stops")
+        if why:
+            try:
+                os.killpg(p.pid, signal.SIGINT)      # the recorder closes its WAV and writes its JSON
+                p.wait(15)
+            except (ProcessLookupError, subprocess.TimeoutExpired):
+                stop_group(p)
+            return 1, why
+        time.sleep(0.5)
+    a.update(phase="done", done_utc=utcnow())
+    arm_save(ctx, a)
+    return p.returncode, None
+
+
 def stop_group(p, grace=20.0):
     try:
         os.killpg(p.pid, signal.SIGTERM)
@@ -4980,6 +5060,8 @@ def run_job(job, rd, rig=None, cancelled=lambda: False, now=time.time):
                 rc, why = serial_list_step(ctx)
             elif step["do"] == "decode":
                 rc, why = decode_step(ctx, step, env, timeout)
+            elif step["do"] == "voice.take":
+                rc, why = voice_take_step(ctx, step, env, timeout)
             elif step["do"] == "serial.identify":
                 rc, why = serial_identify_step(ctx, step)
             elif step["do"] == "rt950.listen" and step.get("background"):

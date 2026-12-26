@@ -180,6 +180,9 @@ def main(argv=None):
                 ident.start()
             if "done" in ev:
                 print("DONE", flush=True)
+    except KeyboardInterrupt:                # the runner stops the take (the module ended, a cancel)
+        out["stopped"] = "interrupted"
+        print("STOPPED", flush=True)
     finally:
         if p:
             p.terminate()
