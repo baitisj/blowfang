@@ -1,0 +1,30 @@
+[
+ {
+  "name": "uv21.log",
+  "bytes": 0,
+  "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/uv21-voicecut-a/uv21.log"
+ },
+ {
+  "name": "logger.out",
+  "bytes": 31,
+  "sha256": "0d111125c50df08ac1aec155524f8ee86b3fb47ae04f0912acfe4b0ae69eefed",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/uv21-voicecut-a/logger.out"
+ },
+ {
+  "name": "uv21mod.log",
+  "bytes": 80,
+  "sha256": "2ea1bc4f947a096473602dddcd229a57ec30146c34e78d23ec2352dae31b3f9d",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/uv21-voicecut-a/uv21mod.log"
+ },
+ {
+  "name": "arm.json",
+  "bytes": 250,
+  "sha256": "7dd5248e84eff7aab796054c614881dd8c05f3ce42c3b9e152d2a42b60766485",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/uv21-voicecut-a/arm.json"
+ }
+]

@@ -1,0 +1,2 @@
+vc ready 30=bff1
+ARM ready name=UV21_VOICE_CUT go=PTT dtmf=-1 cue=0 wait_s=7200

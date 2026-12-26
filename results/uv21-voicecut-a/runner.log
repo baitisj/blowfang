@@ -19,3 +19,9 @@ Failed: no 'um end' in 30.0 s
 2026-12-26T05:01:48Z step 2 (logger) rc=0
 2026-12-26T05:01:48Z ARMED 2026-12-26T05:01:48Z: UV21 VOICE CUT waits for its go (key PTT)
 2026-12-26T05:01:48Z step 3 (arm) rc=0
+2026-12-26T05:08:27Z step 4 (wait) rc=1 (cancelled)
+2026-12-26T05:08:27Z step 5 (wait) rc=1 (refused: cancelled)
+2026-12-26T05:08:27Z step 6 (wait) rc=1 (refused: cancelled)
+2026-12-26T05:08:27Z step 7 (wait) rc=1 (refused: cancelled)
+2026-12-26T05:08:27Z stopping the job's background logger still running at its end
+2026-12-26T05:08:27Z job uv21-voicecut-a cancelled: step 7 (wait): refused: cancelled
