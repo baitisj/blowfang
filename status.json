@@ -10,22 +10,22 @@
   "since": "2026-12-26T03:33:20Z"
  },
  "waiting": [],
- "last_poll": "2026-12-26T03:33:10Z",
+ "last_poll": "2026-12-26T03:35:24Z",
  "error": null,
  "update": null,
  "battery": {
   "k6": {
-   "utc": "2026-12-26T03:26:48Z",
+   "utc": "2026-12-26T03:33:31Z",
    "state": "CHARGER",
    "why": "8560 mV: on the charger or just off it",
    "mv": 8560,
-   "seen": "2026-12-26T03:26:48Z"
+   "seen": "2026-12-26T03:33:31Z"
   },
   "uv21": {
-   "utc": "2026-12-26T03:28:57Z",
+   "utc": "2026-12-26T03:33:56Z",
    "state": "SILENT",
    "why": "no line from the UV-21 at all: off, browned out or not in SURF",
-   "seen": "2026-12-26T03:28:57Z"
+   "seen": "2026-12-26T03:33:56Z"
   },
   "rt950": {
    "utc": "2026-12-26T03:27:38Z",
@@ -65,5 +65,5 @@
   "since": null
  },
  "k6_resident": null,
- "updated": "2026-12-26T03:33:20Z"
+ "updated": "2026-12-26T03:35:24Z"
 }
