@@ -1,12 +1,12 @@
 {
  "id": "k6-usbtrx-ladder-gemini-b",
- "status": "queued",
- "queued": "2026-12-26T01:57:53Z",
+ "status": "running",
+ "since": "2026-12-26T01:58:01Z",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "6764545d78245a61bcfe7e683804f4caa7e2c12c",
   "path": "jobs/k6-usbtrx-ladder-gemini-b"
  },
  "runner_commit": "fe2d072514f3ea6a7144674b6e6b2417e21b130c",
- "updated": "2026-12-26T01:57:53Z"
+ "updated": "2026-12-26T01:58:01Z"
 }
