@@ -216,3 +216,38 @@ def test_it_skips_the_voices_learnt_silence(host):
         first = next(i // 2 for i in range(0, len(pcm), 2)
                      if abs(int.from_bytes(pcm[i:i + 2], "little", signed=True)) > 300)
         assert first < 8 * 160, (hz, first)                 # speech within 160 ms (was ~380 ms)
+
+
+def test_it_plays_louder_than_the_receivers_compressor(host, tmp_path):
+    """tts_loud.h (Jeff 12-25: "very quiet -- at least 9 dB down" from MON's static): in the speaker's
+    band (here: the difference signal, +6 dB/octave, so the low end the speaker can't give back counts
+    little), at least 8 dB louder than loud.h, and never past full scale"""
+    _, pcm = host(HZ)
+    src = tmp_path / "tl.c"
+    src.write_text("""
+#include <stdio.h>
+#include "loud.h"
+#include "tts_loud.h"
+int main(void) {
+  short s; int32_t env = 0; tts_loud_t st = {0, 0, 0};
+  while (fread(&s, 2, 1, stdin) == 1) {
+    int32_t a = loud(s, &env), b = tts_loud(s, &st);
+    if (b > 32767 || b < -32767) return 3;
+    short o[2] = {(short)a, (short)b};
+    fwrite(o, 2, 2, stdout);
+  }
+  return 0;
+}
+""")
+    exe = tmp_path / "tl"
+    subprocess.run(["cc", "-O1", "-I" + os.path.join(UV21, "sotto"), str(src), "-o", str(exe)], check=True)
+    out = subprocess.run([str(exe)], input=pcm, capture_output=True, check=True).stdout
+    v = [int.from_bytes(out[i:i + 2], "little", signed=True) for i in range(0, len(out), 2)]
+    a, b = v[0::2], v[1::2]
+
+    def level(x):
+        d = [x[i] - x[i - 1] for i in range(1, len(x))]
+        return sum(t * t for t in d) / len(d)
+    import math
+    gain_db = 10 * math.log10(level(b) / level(a))
+    assert gain_db >= 8, gain_db
