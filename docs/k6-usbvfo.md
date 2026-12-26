@@ -467,9 +467,14 @@ on the jobs branch.
   pause spectrum is the receiver's hiss under its AGC, rising with frequency up to the
   passband's edge (-13 dBFS at 2-2.5 kHz). So the talk spectrum falls off above 1 kHz while the
   noise rises. Take 2's talk is 2-5 dB lower than take 1's from 0.8 to 2.5 kHz.
-- **The operator's verdict:** the best stretch was early in the recording, "but it all sounds
-  pretty horrible." Intelligibility is still the problem, so the hiss and tail fixes are not
-  enough.
+- **The operator's verdict:** the best stretch was at 45 s in the recording, "but it all sounds
+  pretty horrible." The overs map onto the recording like this. The first voice is the
+  trigger at 29.5 s (over 1, rung 0). The stretch at 37.3 s is the Pluto's ident, a single tone
+  at about 620 Hz carrying 84% of the energy. The next voice is 45.5-54.0 s (over 2), so the
+  best one is most likely **rung 1**: Gemini's rung 0 settings (gate 118 dB, gain floor 134,
+  hush 116 dB, `SL_BOOST` 15 dB) with the REG_18 preamp on. The rungs with the gentler boost
+  (2-4) did not sound better. Intelligibility is still the problem, so the hiss and tail fixes
+  are not enough.
 
 **Questions for the next round:**
 - Where does the 1-3 kHz loss come from: the mic and converter path, the DSP's 13107 window and
