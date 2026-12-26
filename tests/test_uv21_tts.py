@@ -134,6 +134,19 @@ def test_the_radio_says_what_the_host_build_says(built, host):
     assert len(duty) >= int(st["n"]) and max(duty) - min(duty) > 500, (len(duty), min(duty), max(duty))
 
 
+def test_it_speaks_again_and_again(built, host):
+    """each `um t` starts afresh: the decoder's pool is given back after playback (on the radio,
+    12-25, the second `um t` of one boot failed with -2, the pool still holding the first's decoder)"""
+    b = radio(built, True)
+    for hz in (HZ, 146_520_000, HZ):
+        st, _ = host(hz)
+        out = say(b, hz)
+        m = re.search(r"tt start frames=(-?\d+) ids=(\d+)", out)
+        assert m and m.group(1) == st["frames"], out[-800:]
+        m = re.search(r"tt pcm=([0-9a-f]{8})", out)
+        assert m and m.group(1) == st["pcm"], (hz, m and m.group(0), st)
+
+
 def test_without_part_a_it_says_nothing(built):
     b = radio(built, False)
     out = say(b, HZ)
