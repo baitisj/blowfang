@@ -6,7 +6,7 @@
  "ic7100_held": null,
  "running": null,
  "waiting": [],
- "last_poll": "2026-12-26T03:28:57Z",
+ "last_poll": "2026-12-26T03:31:03Z",
  "error": null,
  "update": null,
  "battery": {
@@ -61,5 +61,5 @@
   "since": null
  },
  "k6_resident": null,
- "updated": "2026-12-26T03:28:57Z"
+ "updated": "2026-12-26T03:31:05Z"
 }
