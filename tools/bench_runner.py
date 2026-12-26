@@ -39,6 +39,7 @@ branches adding steps don't collide), turned into one command of the bench's own
   ic7100.af
   ic7100.tot
   ic7100.rec
+  voice.take
   logger
   logger.stop
   wait
@@ -293,6 +294,14 @@ LOGGER_MAX_S = 6 * 3600
 IC7100_REC_MAX_S = 1800
 IC7100_REC_RATE = 16000
 IC7100_REC_DEVICE = "alsa_input.usb-Burr-Brown_from_TI_USB_Audio_CODEC-00.analog-stereo"
+# voice.take (Jeff 2026-12-25): a take where the operator talks or keys by hand. "Start with a 30
+# second recording ring buffer, with state triggering on a statistically significant increase in
+# signal level over a rolling five second interval. At state transition to 'test recording,' a CW
+# ident is sent by the receiving station to confirm start of recording" (the ident in his first
+# pause, his card). tools/bench_voicetake.py on the IC-7100's receive audio; the Pluto sends the
+# ident. A plain ic7100.rec must say "no_operator": true, so that a talk take can't use it
+VOICE_TAKE_MAX_S = 1800
+VOICE_TAKE_IDLE_S = (10, 600)
 WAIT_MAX_S = 3600
 JOB_MAX_MIN = 240
 # the `arm` step (docs/armed-tests.md, Jeff 2026-12-14: one way to arm a hands-on test): the
@@ -345,6 +354,7 @@ STEP_TIMEOUT = {
     "ic7100.af": 30,
     "ic7100.tot": 30,
     "ic7100.rec": IC7100_REC_MAX_S + 60,
+    "voice.take": VOICE_TAKE_MAX_S + 180,
     "logger": 30,
     "logger.stop": 60,
     "wait": WAIT_MAX_S + 30,
@@ -1201,6 +1211,35 @@ def check_bundle(step, d, what, problems):
     return m
 
 
+def check_voice_take(job, i, step, rs, what, problems):
+    """voice.take: its limits, and its ident checked as the same pluto cw step would be"""
+    sec = step.get("seconds")
+    if isinstance(sec, bool) or not isinstance(sec, (int, float)) or not 0 < sec <= VOICE_TAKE_MAX_S:
+        problems.append(f"{what}: seconds 1..{VOICE_TAKE_MAX_S} (the most, armed included)")
+    f = step.get("file")
+    if not isinstance(f, str) or not re.fullmatch(r"[A-Za-z0-9_.-]+\.wav", f) or f.startswith("."):
+        problems.append(f"{what}: file is a plain NAME.wav in the job's run folder")
+    idle = step.get("idle_s", 60)
+    if isinstance(idle, bool) or not isinstance(idle, (int, float)) or not \
+            VOICE_TAKE_IDLE_S[0] <= idle <= VOICE_TAKE_IDLE_S[1]:
+        problems.append(f"{what}: idle_s {VOICE_TAKE_IDLE_S[0]}..{VOICE_TAKE_IDLE_S[1]}")
+    hz, gain = step.get("cw_hz"), step.get("cw_gain", -10)
+    if isinstance(hz, bool) or not isinstance(hz, int) or isinstance(gain, bool) or not isinstance(gain, (int, float)):
+        problems.append(f"{what}: cw_hz (the Pluto's ident, Hz) and cw_gain (dB) are numbers")
+    else:
+        sub = []
+        check_step(job, i, {"do": "pluto", "args": voice_take_ident(step)}, rs, sub)
+        problems += [p.replace("(pluto)", "(voice.take's ident)") for p in sub]
+    if step.get("args"):
+        problems.append(f"{what}: takes no args")
+    if step.get("background"):
+        problems.append(f"{what}: runs in the foreground (the job goes on once the take is DONE)")
+
+
+def voice_take_ident(step):
+    return ["cw", "AG7EW", "--hz", str(step["cw_hz"]), "--gain", f"{step.get('cw_gain', -10):g}"]
+
+
 def check_step(job, i, step, rs, problems):
     what = f"step {i + 1}"
     if not isinstance(step, dict) or step.get("do") not in STEP_TIMEOUT:
@@ -1455,6 +1494,12 @@ def check_step(job, i, step, rs, problems):
             problems.append(f"{what}: file is a plain NAME.wav in the job's run folder")
         if args:
             problems.append(f"{what}: takes no args")
+        if step.get("no_operator") is not True:
+            problems.append(f"{what}: a take where someone talks or keys by hand uses voice.take (the level"
+                            " trigger and the Pluto's ident, Jeff 2026-12-25); a plain recording says"
+                            " \"no_operator\": true")
+    elif do == "voice.take":
+        check_voice_take(job, i, step, rs, what, problems)
     elif do == "ic7100.tot":
         m = step.get("minutes")
         if isinstance(m, bool) or m not in IC7100_TOT_MINUTES:
@@ -3727,6 +3772,10 @@ def command(job, step, rd):
                 f"--device={IC7100_REC_DEVICE}", f"--rate={IC7100_REC_RATE}", "--channels=1",
                 "--format=s16le", "--file-format=wav", os.path.join(rd, step["file"])], co, \
             bool(step.get("background"))
+    if do == "voice.take":          # receive audio; the Pluto's ident through pluto_bench.py cw
+        return [py(), tool("bench_voicetake.py"), os.path.join(rd, step["file"]), "--seconds",
+                str(int(step["seconds"])), "--idle-s", f"{step.get('idle_s', 60):g}", "--cw-hz",
+                str(step["cw_hz"]), "--cw-gain", f"{step.get('cw_gain', -10):g}", "--as", who], co, False
     if do == "pluto.ble":           # receive only: it may run beside the next steps
         return [py(), tool("pluto_ble.py"), "--as", who, "rx", os.path.realpath(os.path.expanduser(args[1]))] \
             + args[2:], co, bool(step.get("background"))
