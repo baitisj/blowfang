@@ -1,0 +1,8 @@
+{
+ "radio": "k6",
+ "ok": true,
+ "how": "its own answer",
+ "evidence": "K6 CFG why=tick chip=4819 freq=440850000 phy=F frames=XL baud=1800 rates=F12,F18,D24 stream=0 reg58=3f01 reg2b=8000 inv=",
+ "port": "/dev/ttyUSB2",
+ "at": 1798262140.769
+}
