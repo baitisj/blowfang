@@ -98,6 +98,7 @@ class UV21Board(tp.Port):
         super().__init__(image, syms)
         self.cycles = 0                         # the virtual clock, in 120 MHz cycles
         self.dma5_on, self.dma5_t0, self.dma5_done, self.dma5_cnt, self.dma5_maddr = False, 0, 0, 0, 0
+        self.dma5_r30 = []
         self.pwm = []                           # the PWM player's samples (dma5_take)
         self.syst_due = 0
         self.regs = {}
@@ -151,6 +152,7 @@ class UV21Board(tp.Port):
             if addr == DMA1_C5CTRL:
                 if value & 1 and not self.dma5_on:
                     self.dma5_on, self.dma5_t0, self.dma5_done = True, self.cycles, 0
+                    self.dma5_r30.append(self.regs.get(0x30, 0))    # the receiver's state as it plays
                 elif not value & 1:
                     self.dma5_take()
                     self.dma5_on = False

@@ -147,6 +147,21 @@ def test_it_speaks_again_and_again(built, host):
         assert m and m.group(1) == st["pcm"], (hz, m and m.group(0), st)
 
 
+def test_the_receiver_is_off_while_it_speaks(built, host):
+    """the RF chip's AF output loads the speaker amplifier's input even muted: with
+    radios/uv21/mod/afload.c Jeff heard REG_30 = 0 louder than muted (12-26, "3=5 < 6=7"), so the
+    receiver is off from before the PWM starts, and on again before SURF comes back"""
+    b = radio(built, True)
+    r30 = b.regs.get(0x30)
+    assert r30 and r30 & 0x0001, hex(r30 or 0)                          # SURF was receiving
+    n0 = len(b.tx_watch)
+    say(b, HZ)
+    assert b.dma5_r30 == [0x0000], b.dma5_r30
+    w = [v for r, v in b.tx_watch[n0:] if r == 0x30]
+    assert w[0] == 0x0000 and w[1] == r30, [hex(v) for v in w]          # off, then as it was
+    assert b.regs.get(0x30) & 0x0001                                    # receiving again
+
+
 def test_without_part_a_it_says_nothing(built):
     b = radio(built, False)
     out = say(b, HZ)
