@@ -458,14 +458,15 @@ def test_mic_settle_soft_gate_rides_consonants_and_fades_clicklessly():
     # 3. 60 ms stop consonant AND 150 ms soft -22 dB trailing syllable must stay 100% un-hushed!
     first_wake = next(i for i, (_, _, r36) in enumerate(voice) if r36 != 0x0040)
     assert all(r36 != 0x0040 for _, _, r36 in voice[first_wake:first_wake + 4400]), "hush chopped stop consonant or soft word ending!"
-    # 4. 400 ms NOISY pause after soft word ending MUST taper silently (APC <= 48 in <= 65 ms)
-    #    and close deterministically to 0x0040 in 80..120 ms!
+    # 4. 400 ms NOISY pause after soft word ending MUST taper silently (APC <= 48 in <= 65 ms),
+    #    close deterministically to 0x0040 in 60..95 ms (beating RX AGC hiss climb), and stay
+    #    chatter-free across the 200 ms warm-muted -> cold-muted pause!
     after_word = voice[first_wake + 4400:]
     hushed_pause = [i for i, (_, r70, r36) in enumerate(after_word) if r36 == 0x0040 and (r70 & 0x7F) == 0]
-    assert len(hushed_pause) > 1400, len(hushed_pause)
+    assert len(hushed_pause) > 1600, len(hushed_pause)
     tail_ms = hushed_pause[0] / 8.0
-    assert 80.0 <= tail_ms <= 120.0, f"post-speech 0x0040 tail was {tail_ms:.1f} ms (expected 80..120 ms)"
-    # Progressive hang taper must silence APC to <= 48 within 65 ms so longer hangs add zero hiss
+    assert 60.0 <= tail_ms <= 95.0, f"post-speech 0x0040 tail was {tail_ms:.1f} ms (expected 60..95 ms)"
+    # Progressive hang taper must silence APC to <= 48 within 65 ms so hiss stays ~5 ms
     rel_window = after_word[:hushed_pause[0]]
     silent_idx = next((i for i, (_, _, r36) in enumerate(rel_window) if (r36 >> 8) <= 48), None)
     assert silent_idx is not None and silent_idx / 8.0 <= 65.0, silent_idx
@@ -477,7 +478,9 @@ def test_mic_settle_soft_gate_rides_consonants_and_fades_clicklessly():
     # Zero carrier chirp: during release ramp (r36 != 0x0040), REG_70 must NOT be parked at gain 0!
     assert not any((r70 & 0x7F) == 0 for _, r70, r36 in rel_window if r36 != 0x0040)
     # 5. Soft attack on wake-up after pause: APC glides smoothly from ~44 up rather than slamming to >120
+    #    and zero chatter during the noisy pause between hushed_pause[0] and wake2!
     wake2 = next(i for i in range(hushed_pause[-1], len(after_word)) if after_word[i][2] != 0x0040)
+    assert all(r36 == 0x0040 for _, _, r36 in after_word[hushed_pause[0]:wake2]), "warm/cold pause chattered!"
     atk_apcs = [after_word[wake2 + j][2] >> 8 for j in range(0, 50, 2)]
     assert atk_apcs[0] < 70 and atk_apcs[-1] > 100 and atk_apcs[-1] > atk_apcs[0] + 30, atk_apcs[:15]
     # Every fully hushed slot parks REG_70 at gain 0 (-572 Hz), except at most the single 125 us wake half-slot.

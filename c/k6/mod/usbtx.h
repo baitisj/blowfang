@@ -111,9 +111,11 @@ int __aeabi_idiv(int n, int d) {
 typedef struct {
   int32_t quiet, peak_min, mic_gain;
   int32_t hush;                /* Q8 dB: initial noise floor (0: disable PA hush) */
-  int32_t margin;              /* Q8 dB above adaptive hush_floor to close; opens +UV_HUSH_HYST */
-  int32_t rel;                 /* Q8 dB below peak (smoothed, unboosted) to close; opens +HYST */
-  int32_t hang;                /* slots of quiet before hush_on latches 0x0040 */
+  int32_t margin;              /* Q8 dB above adaptive hush_floor to close; cold opens +UV_HUSH_HYST */
+  int32_t rel;                 /* Q8 dB below peak (smoothed, unboosted) to close; cold opens +HYST */
+  int32_t hang;                /* slots of quiet before 0x0040 PA mute (beats RX AGC hiss climb) */
+  int32_t warm;                /* slots of quiet before cold +UV_HUSH_HYST reopen lock latches */
+  int32_t warm_hyst;           /* Q8 dB extra reopen margin while warm-muted (0..1 dB) */
   int32_t grace;               /* slots of quiet before progressive APC taper starts */
   int32_t mic_pga, preemph, boost;
 } uv_knobs_t;
@@ -124,25 +126,31 @@ typedef struct {
 #define UV_HUSH 28160            /* 110 dB Q8 initial noise floor estimate; 0: disable PA hush */
 #endif
 #ifndef UV_HUSH_MARGIN
-#define UV_HUSH_MARGIN (5 * 256) /* 5 dB Q8 above symmetric room floor to close; opens at +8 dB */
+#define UV_HUSH_MARGIN (5 * 256) /* 5 dB Q8 above symmetric room floor to close; cold opens +8 dB */
 #endif
 #ifndef UV_HUSH_HYST
-#define UV_HUSH_HYST (3 * 256)   /* 3 dB Q8 Schmitt hysteresis between close and open */
+#define UV_HUSH_HYST (3 * 256)   /* 3 dB Q8 cold-pause Schmitt hysteresis between close and open */
 #endif
 #ifndef UV_HUSH_REL
 #define UV_HUSH_REL (30 * 256)   /* Q8 dB below peak to close (spares quiet unstressed words) */
 #endif
 #ifndef UV_HUSH_HANG
-#define UV_HUSH_HANG 360u        /* slots: 90 ms hold (taper silences hiss by 55 ms, zero clip) */
+#define UV_HUSH_HANG 280u        /* slots: 70 ms PA mute (cuts 0x0040 before RX AGC climbs on APC 45) */
+#endif
+#ifndef UV_HUSH_WARM
+#define UV_HUSH_WARM 800u        /* slots: 200 ms warm-muted window (soft words reopen easily) */
+#endif
+#ifndef UV_HUSH_WARM_HYST
+#define UV_HUSH_WARM_HYST 0      /* Q8 dB extra reopen margin while warm-muted (0 = thr_close) */
 #endif
 #ifndef UV_HUSH_GRACE
 #define UV_HUSH_GRACE 100u       /* slots: 25 ms untouched before progressive APC taper starts */
 #endif
 #ifndef UV_HUSH_TAPER_MIN
-#define UV_HUSH_TAPER_MIN 16u    /* hush_env taper floor during hang (APC ~45: silent, open) */
+#define UV_HUSH_TAPER_MIN 16u    /* hush_env taper floor during hang (APC ~45: silent < 75 ms) */
 #endif
 #ifndef UV_HUSH_REL_STEP
-#define UV_HUSH_REL_STEP 8u      /* hush_env step/slot after hush_on latches (finishes to 0x0040) */
+#define UV_HUSH_REL_STEP 8u      /* hush_env step/slot after PA mute triggers (finishes to 0x0040) */
 #endif
 #ifndef UV_HUSH_ATK_STEP
 #define UV_HUSH_ATK_STEP 8u      /* hush_env step/slot on attack (32 slots = 8 ms clickless fade-in) */
@@ -163,19 +171,19 @@ typedef struct {
 #define SL_PEAK_MIN (((const uv_knobs_t *)(const void *)(s + 1))->peak_min)
 #define SL_BOOST (((const uv_knobs_t *)(const void *)(s + 1))->boost)
 #define UV_RUNG_N 4u
-/* {margin_q8, rel_q8, hang_slots, grace_slots} — Take 9 ladder (4 rungs -> 3+ overs/rung):
-   Anchored on Take 8 Rung 3 (70 ms, 2/2 clean) with longer holds (70-135 ms) and deep-null fast
-   close removed. Because the progressive APC taper silences hiss by ~55 ms (APC ~45), longer hangs
-   keep hush_on = 0 across connected speech ("this is", "seven echo") without adding hiss tails:
-   0: default (90 ms hold, +5 dB, 30 dB rel, 25 ms grace): gentler on unstressed words
-   1: Take 8 R3 anchor (70 ms hold, +6 dB, 29 dB rel, 25 ms grace)
-   2: longer hold (110 ms hold, +5 dB, 30 dB rel, 25 ms grace)
-   3: Take 5 continuity (135 ms hold, +5 dB, 30 dB rel, 30 ms grace) */
-static const int32_t UV_RUNGS[UV_RUNG_N][4] = {
-    {5 * 256, 30 * 256, 360, 100},
-    {6 * 256, 29 * 256, 280, 100},
-    {5 * 256, 30 * 256, 440, 100},
-    {5 * 256, 30 * 256, 540, 120},
+/* {hang_slots, warm_slots, warm_hyst_q8} — Take 10 ladder (all +5 dB, 30 dB rel, 25 ms grace):
+   Decouples RF PA mute (0x0040 at 70-80 ms, beating IC-7100 AGC climb on APC=45 so hiss stays
+   ~5 ms) from cold-gate +3 dB hysteresis (waits 200-250 ms so soft words after 70-100 ms gaps
+   like "meters"/"eight"/"is" still wake easily at +5..+6 dB):
+   0: default (70 ms PA mute, 200 ms warm window, +5 dB warm reopen)
+   1: anti-chatter guard (70 ms PA mute, 200 ms warm window, +6 dB warm reopen)
+   2: wider cushion (80 ms PA mute, 250 ms warm window, +5 dB warm reopen)
+   3: Take 9 R2 control (110 ms coupled PA mute + cold lock, direct A/B baseline) */
+static const int32_t UV_RUNGS[UV_RUNG_N][3] = {
+    {280, 800, 0},
+    {280, 800, 1 * 256},
+    {320, 1000, 0},
+    {440, 440, 0},
 };
 #else
 #ifndef SL_PEAK_MIN
@@ -316,14 +324,14 @@ static int uv_slot4(const k6_api_t *api, uv_tx_t *t, const int16_t in[4]) {
     }
     t->hush_lv += (slot_lv - t->hush_lv + 8) >> 4;
     /* Adaptive noise floor tracker (100..118 dB): tracks ambient noise symmetrically (>>8, ~64 ms,
-       rounded to eliminate two's-complement downward valley bias) while muted and below thr_close;
-       while open, tracks down gently (>>8) and drifts up only ~4 dB/s so speech never pulls it. */
+       rounded to eliminate two's-complement downward valley bias) while cold-muted (< thr_close);
+       while open/warm, tracks down gently (>>8) and drifts up only ~4 dB/s so speech never pulls it. */
     {
       int32_t df = t->hush_lv - t->hush_floor;
       if (df < 0) {
         t->hush_floor += (df + 128) >> 8;
         if (t->hush_floor < 100 * 256) t->hush_floor = 100 * 256;
-      } else if (t->hush_on && df < t->k.margin) {
+      } else if (t->hush_on == 2u && df < t->k.margin) {
         t->hush_floor += (df + 128) >> 8;
         if (t->hush_floor > 118 * 256) t->hush_floor = 118 * 256;
       } else if (df < (6 * 256) && !(s->n & 3u)) {
@@ -343,16 +351,29 @@ static int uv_slot4(const k6_api_t *api, uv_tx_t *t, const int16_t in[4]) {
       int loud = (t->hush_lv >= thr_close + UV_HUSH_HYST) &&
                  (t->hush_lv >= peak - (t->k.rel - UV_HUSH_HYST));
       int quiet = (t->hush_lv < thr_close) || (t->hush_lv < peak - t->k.rel);
-      if (t->hush_on) {
-        /* Closing or muted: require +UV_HUSH_HYST above close threshold to re-open (no chatter). */
+      if (t->hush_on == 2u) {
+        /* Cold-muted: require full +UV_HUSH_HYST above close threshold to re-open (no chatter). */
         if (loud) {
-          t->hush_on = 0;
-          t->hush_n = 0;
+          t->hush_on = 0u;
+          t->hush_n = 0u;
+        }
+      } else if (t->hush_on == 1u) {
+        /* Warm-muted: PA is already off (0x0040, zero hiss), but soft connected words reopen easily
+           at thr_close + warm_hyst until k.warm elapses and latches full cold hysteresis. */
+        int warm_open = (t->hush_lv >= thr_close + t->k.warm_hyst) &&
+                        (t->hush_lv >= peak - (t->k.rel - t->k.warm_hyst));
+        if (warm_open) {
+          t->hush_on = 0u;
+          t->hush_n = 0u;
+        } else if (t->hush_n < (uint16_t)t->k.warm) {
+          t->hush_n++;
+        } else {
+          t->hush_on = 2u;
         }
       } else {
         /* Open: loud speech drains hush_n at 4x; hysteresis-band speech drains gently at 1x (so
-           soft unstressed words like "is"/"echo" stay open and refresh hang, while brief 10 ms
-           room bumps cannot reset a closing tail); quiet increments hush_n cleanly toward k.hang. */
+           soft unstressed words stay open and refresh hang, while brief 10 ms room bumps cannot
+           reset a closing tail); quiet counts to k.hang, cutting 0x0040 before RX AGC climbs. */
         if (loud) {
           t->hush_n = t->hush_n > 4u ? (uint16_t)(t->hush_n - 4u) : 0u;
         } else if (!quiet) {
@@ -360,15 +381,13 @@ static int uv_slot4(const k6_api_t *api, uv_tx_t *t, const int16_t in[4]) {
         } else if (t->hush_n < (uint16_t)t->k.hang) {
           t->hush_n++;
         } else {
-          t->hush_on = 1;
+          t->hush_on = t->hush_n < (uint16_t)t->k.warm ? 1u : 2u;
         }
       }
       if (t->hush_on) {
         t->hush_env = t->hush_env > UV_HUSH_REL_STEP ? (uint16_t)(t->hush_env - UV_HUSH_REL_STEP) : 0u;
       } else if (quiet && t->hush_n > (uint16_t)t->k.grace) {
-        /* Past k.grace of quiet during hang: smoothly taper APC down toward cutoff (APC ~45 at
-           UV_HUSH_TAPER_MIN) so hiss is silenced by ~55 ms while hush_on stays 0 across connected
-           speech (weak syllables only need >= thr_close to wake back up immediately). */
+        /* Past k.grace of quiet during hang: smoothly taper APC down toward cutoff (APC ~45). */
         if (t->hush_env > UV_HUSH_TAPER_MIN)
           t->hush_env = t->hush_env > UV_HUSH_TAPER_MIN + 2u ? (uint16_t)(t->hush_env - 2u) : (uint16_t)UV_HUSH_TAPER_MIN;
       } else if (t->hush_env < 256u) {
@@ -725,10 +744,12 @@ static const char *uv_tx(const k6_api_t *api, uint32_t dial, int (*held)(void *)
     t->k.peak_min = 134;
     t->k.mic_gain = UV_MIC_GAIN;
     t->k.hush = UV_HUSH;
-    t->k.margin = UV_RUNGS[rung][0];
-    t->k.rel = UV_RUNGS[rung][1];
-    t->k.hang = UV_RUNGS[rung][2];
-    t->k.grace = UV_RUNGS[rung][3];
+    t->k.margin = UV_HUSH_MARGIN;
+    t->k.rel = UV_HUSH_REL;
+    t->k.hang = UV_RUNGS[rung][0];
+    t->k.warm = UV_RUNGS[rung][1];
+    t->k.warm_hyst = UV_RUNGS[rung][2];
+    t->k.grace = (int32_t)UV_HUSH_GRACE;
     t->k.preemph = UV_PREEMPH;
     t->k.boost = 3840;
     t->k.mic_pga = (int32_t)UV_MIC_PGA;
@@ -741,6 +762,8 @@ static const char *uv_tx(const k6_api_t *api, uint32_t dial, int (*held)(void *)
     t->k.margin = UV_HUSH_MARGIN;
     t->k.rel = UV_HUSH_REL;
     t->k.hang = (int32_t)UV_HUSH_HANG;
+    t->k.warm = (int32_t)UV_HUSH_WARM;
+    t->k.warm_hyst = UV_HUSH_WARM_HYST;
     t->k.grace = (int32_t)UV_HUSH_GRACE;
     t->k.preemph = UV_PREEMPH;
     t->k.boost = SL_BOOST;
@@ -749,8 +772,8 @@ static const char *uv_tx(const k6_api_t *api, uint32_t dial, int (*held)(void *)
     t->hush_floor = t->k.hush ? t->k.hush : 28160;
     if (t->k.hush) t->k.quiet = t->hush_floor + (2 * 256);
     if (live_mic && t->k.hush) {
-      t->hush_on = 1;
-      t->hush_n = (uint16_t)t->k.hang;
+      t->hush_on = 2u;
+      t->hush_n = (uint16_t)t->k.warm;
       t->hush_env = 0;
       t->hush_lv = t->hush_floor - (4 * 256);
     } else {
