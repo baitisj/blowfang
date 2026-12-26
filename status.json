@@ -10,42 +10,42 @@
   "since": "2026-12-26T02:33:18Z"
  },
  "waiting": [],
- "last_poll": "2026-12-26T02:55:43Z",
+ "last_poll": "2026-12-26T03:05:53Z",
  "error": null,
  "update": null,
  "battery": {
   "k6": {
-   "utc": "2026-12-26T02:53:59Z",
+   "utc": "2026-12-26T03:04:27Z",
    "state": "CHARGER",
    "why": "8560 mV: on the charger or just off it",
    "mv": 8560,
-   "seen": "2026-12-26T02:53:59Z"
+   "seen": "2026-12-26T03:04:27Z"
   },
   "uv21": {
-   "utc": "2026-12-26T02:53:59Z",
+   "utc": "2026-12-26T03:04:27Z",
    "state": "UNKNOWN",
    "why": "a job holds its cable, and no battery line reached the job's logs since the last look",
    "seen": "2026-12-26T02:33:27Z"
   },
   "rt950": {
-   "utc": "2026-12-26T02:54:24Z",
+   "utc": "2026-12-26T03:04:52Z",
    "state": "UNKNOWN",
    "why": "no line from the radio",
-   "seen": "2026-12-26T02:54:24Z"
+   "seen": "2026-12-26T03:04:52Z"
   },
   "uv380": {
-   "utc": "2026-12-26T02:54:24Z",
+   "utc": "2026-12-26T03:04:52Z",
    "state": "MISSING",
    "why": "not on USB since its last answer at 2026-12-01T03:45:47Z (the UV-380: 0 ports with USB ids 0483:5740 (want one: is it on and on the probe image? UV380_DEV in the unit overrides)): off, flat or unplugged; a battery that ran down would look like this"
   },
   "uv5rmini": {
-   "utc": "2026-12-26T02:54:25Z",
+   "utc": "2026-12-26T03:04:53Z",
    "state": "OK",
    "why": "8069 mV (reading 742 of 1023, 185 on the stock firmware's scale, 43.5 mV a count, not yet checked with a meter; LOW under 150, WARN under 160)",
    "adc": 742,
    "n8": 185,
    "mv": 8069,
-   "seen": "2026-12-26T02:54:25Z"
+   "seen": "2026-12-26T03:04:53Z"
   }
  },
  "saver": {
@@ -65,5 +65,5 @@
   "since": null
  },
  "k6_resident": null,
- "updated": "2026-12-26T02:55:43Z"
+ "updated": "2026-12-26T03:05:54Z"
 }
