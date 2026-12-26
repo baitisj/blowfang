@@ -1,12 +1,12 @@
 {
  "id": "uv21-afload-b",
- "status": "queued",
- "queued": "2026-12-26T02:29:58Z",
+ "status": "running",
+ "since": "2026-12-26T02:33:18Z",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "d9851dce87604c0935663460377af40077691580",
   "path": "jobs/uv21-afload-b"
  },
  "runner_commit": "fe2d072514f3ea6a7144674b6e6b2417e21b130c",
- "updated": "2026-12-26T02:29:58Z"
+ "updated": "2026-12-26T02:33:18Z"
 }
