@@ -1,0 +1,70 @@
+{
+ "id": "k6-usbtrx-ladder-gemini-b",
+ "who": "usbvfo",
+ "freq_mhz": "bench",
+ "minutes": 45,
+ "sources_commit": "590cc73ef0198eb677935cd2e50294d244ec729f",
+ "steps": [
+  {
+   "do": "wait",
+   "seconds": 40
+  },
+  {
+   "do": "mod.run",
+   "radio": "k6",
+   "args": [
+    "usbtrx",
+    "UV_HOME_HZ=145750000",
+    "UV_RUN_MS=1500000",
+    "UV_LADDER=1"
+   ],
+   "seconds": 20,
+   "background": true
+  },
+  {
+   "do": "wait",
+   "seconds": 22
+  },
+  {
+   "do": "logger",
+   "seconds": 2100,
+   "file": "k6mod.log",
+   "background": true
+  },
+  {
+   "do": "voice.take",
+   "seconds": 1500,
+   "file": "take7100.wav",
+   "idle_s": 90,
+   "cw_hz": 145750700,
+   "cw_gain": -10
+  },
+  {
+   "do": "decode",
+   "args": [
+    "wavstats",
+    "run:take7100.wav",
+    "run:take7100_stats.json"
+   ],
+   "timeout": 600,
+   "continue_on_error": true
+  },
+  {
+   "do": "decode",
+   "args": [
+    "flac",
+    "run:take7100.wav",
+    "run:take7100.flac"
+   ],
+   "timeout": 600,
+   "continue_on_error": true
+  },
+  {
+   "do": "wait",
+   "seconds": 300
+  },
+  {
+   "do": "logger.stop"
+  }
+ ]
+}
