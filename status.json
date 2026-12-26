@@ -10,16 +10,14 @@
   "since": "2026-12-26T16:35:29Z"
  },
  "waiting": [],
- "last_poll": "2026-12-26T16:35:21Z",
+ "last_poll": "2026-12-26T16:45:40Z",
  "error": null,
  "update": null,
  "battery": {
   "k6": {
-   "utc": "2026-12-26T16:35:39Z",
-   "state": "CHARGER",
-   "why": "8560 mV: on the charger or just off it",
-   "mv": 8560,
-   "bars": 4,
+   "utc": "2026-12-26T16:45:39Z",
+   "state": "UNKNOWN",
+   "why": "a job holds its cable, and no battery line reached the job's logs since the last look",
    "seen": "2026-12-26T16:35:39Z"
   },
   "uv21": {
@@ -69,5 +67,5 @@
   "since": null
  },
  "k6_resident": null,
- "updated": "2026-12-26T16:36:10Z"
+ "updated": "2026-12-26T16:45:40Z"
 }
