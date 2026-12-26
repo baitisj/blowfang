@@ -9,8 +9,14 @@
   "who": "voicecut",
   "since": "2026-12-26T05:01:10Z"
  },
- "waiting": [],
- "last_poll": "2026-12-26T05:05:17Z",
+ "waiting": [
+  {
+   "id": "k6-usbtrx-flash22-b",
+   "who": "usbvfo",
+   "not_before": null
+  }
+ ],
+ "last_poll": "2026-12-26T05:07:23Z",
  "error": null,
  "update": null,
  "battery": {
@@ -68,5 +74,5 @@
   "since": null
  },
  "k6_resident": null,
- "updated": "2026-12-26T05:05:18Z"
+ "updated": "2026-12-26T05:07:28Z"
 }
