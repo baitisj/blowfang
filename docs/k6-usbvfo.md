@@ -5,8 +5,8 @@ USB VFO). Asked for on 2026-12-25: "a K6 USB TRX module ... a simple traditional
 up at 144.2 by default". USB VFO receives; USB TRX (`usbtrx.c`) is the same VFO with the transmit
 half, on API level 21 (see [Transmit](#transmit)).
 
-USB VFO is in the release library at slot 23, so MENU starts it with no cable. It took WSPR IQ's
-slot (2026-12-25), and `wspriq.c` still runs over the cable.
+USB TRX is in the release library at slot 23, so MENU starts it with no cable. The slot was WSPR
+IQ's, then USB VFO's (both 2026-12-25). `wspriq.c` and `usbvfo.c` still run over the cable.
 
 ## What it does
 
@@ -78,6 +78,17 @@ again, so the cut shows at once.
 | MENU | save and leave |
 | EXIT | the old values back, and leave |
 
+The settings `*` steps through are [take 10's rungs](#ladder-take-10-on-the-two-stage-gate-2026-12-26).
+Setting 2 is the home one, the operator's pick after that take:
+
+| Setting | Mute | Easy reopening | Reopen level |
+| --- | --- | --- | --- |
+| 1 | 70 ms | until 200 ms | +6 dB |
+| 2 (home) | 80 ms | until 250 ms | +5 dB |
+| 3 | 110 ms | none | (+8 dB) |
+
+Setting 0 (70 ms, 200 ms, +5 dB) keeps its name on the screen, but `*` skips it.
+
 - **Mute:** 40 to 150 ms after a word, in 5 ms steps (home 80).
 - **Easy reopening:** until 25 to 400 ms after the word, in 25 ms steps, or none (home 250).
 - **Reopen level:** +5 to +8 dB over the room's noise inside that window (home +5); +8 after it.
@@ -88,8 +99,11 @@ again, so the cut shows at once.
   programs the next blank one, so losing power during it leaves the save before it. The calibration
   record isn't touched. FUSOTX sending a recording over 74 s erases them, and so does a save after 52
   others; the first puts the gate back to its home values.
-- **Room:** the module is 12.3 KB, which needs the 16,688-byte block of a level-16 base or later. USB
-  TRX needs level 21 anyway.
+- **Room:** the module is 12,366 bytes and wants 4,152 bytes of scratch, so about 140 bytes of level
+  21's 16,688-byte block are left.
+- **On the radio:** loaded from the library on 2026-12-26 (k6-usbtrx-gate-install-c, 1,740 bytes of
+  stack never used). The operator passed it the same morning ("Sounds good enough"). The keys, the
+  saving and the lock are tested one by one only in the emulator (`tests/test_k6_gateui.py`).
 
 ## Transmit
 
@@ -100,7 +114,7 @@ the radio's low power. Automated bench tests stay on 145.750 and 70 cm. 6 m stay
 Once Jeff fits an outboard one, a short low-power 50.2 MHz carrier into a dummy load, measured on
 the Pluto, decides whether 6 m opens.
 
-Today's base can't do it, for three reasons:
+The base before level 21 couldn't do it, for three reasons:
 
 - A module can't write REG_36, the PA's level. SSB from this chip is polar: the frequency
   follows the speech's analytic signal (the FSK modulator held on its "one" side, with REG_70's
@@ -110,7 +124,7 @@ Today's base can't do it, for three reasons:
   channels.
 - The module transmitter's band lock is 144-148 and 420-450 MHz, so 222-225 MHz is refused.
 
-API level 21 (this PR, not yet on the radio) lifts all three, with the gate written in C
+API level 21 (on the K6 since 2026-12-25) lifts all three, with the gate written in C
 (`c/common/mic.c`):
 
 - `mic_air_ok` takes 144-148, 222-225 and 430-450 MHz, each 10 kHz in from the band edge. 50-54
@@ -185,7 +199,7 @@ to 31 and 40 above.
 ### The transmit half
 
 `c/k6/mod/usbtrx.c` is `usbvfo.c` built with `usbtx.h` at level 21 (menu name USB TRX, about
-7.3 KB). On PTT, in USB only:
+12.3 KB with the talk gate's screen). On PTT, in USB only:
 
 1. The pager's receiver settings back and a wide `tune`: the core keys in the bandwidth of the
    last tune (its `enter_tx` writes REG_43 from it), and narrow halves the transmitter's deviation,
@@ -205,11 +219,12 @@ to 31 and 40 above.
    loop is steady) is smoothed with 2 ms of lookahead and the loop's lag undone, and the driver
    code is the one the modelled gate bias needs. REG_36 goes out 8 slots (2 ms) after the phase it
    belongs to, since REG_70 takes about 1.86 ms longer to reach the air. His DSP runs at 16 kHz,
-   so each 8 kHz sample goes in twice. Each slot becomes two player pairs: the slot's gain in both,
-   REG_36 changing in the second, half a slot after the gain (his module writes it 0.44 of a slot
+   so each 8 kHz sample goes in twice; on a level-22 base the mic itself runs at 16 kHz. Each slot
+   becomes two player pairs: the slot's gain in both, REG_36 changing in the second, half a slot after the gain (his module writes it 0.44 of a slot
    after). Every REG_36 word is cut to the radio's own low-power word read after `tx_on`, so no
    pair can fail the player's check.
-5. On release, AG7EW in CW (a 700 Hz tone keyed by the envelope at the voice's loudest word,
+5. On release, in a bench build only, AG7EW in CW (from the library the operator identifies by
+   voice; a 700 Hz tone keyed by the envelope at the voice's loudest word,
    APC 88), the ring drained, everything closed and put back, and the receiver set up again.
 
 Until 2026-12-25 the voice went through the Mini's live SSB core (`radios/uv5rmini/mod/ssblive_core.h`)
@@ -891,8 +906,8 @@ and the K6 confirmed `16k`. The recording is
 
 ### Ladder take 8 on the tapered gate (2026-12-26)
 
-Job `k6-usbtrx-ladder-soft-d` ran the module from `2351af5` (`fix/k6-usbtx-soft-gate`, not
-merged here), on the level-22 base, with `voice.take`. The trigger came at 16:41:46Z, the
+Job `k6-usbtrx-ladder-soft-d` ran the module from `2351af5` on the
+level-22 base, with `voice.take`. The trigger came at 16:41:46Z, the
 recording is 283 s long, and the K6 confirmed `16k`. The recording is
 `results/k6-usbtrx-ladder-soft-d/files/take7100.flac` on the jobs branch.
 
@@ -986,8 +1001,8 @@ rung, with the same sentence each time, would tell the rungs apart.
 
 ### Ladder take 9 on the longer hold (2026-12-26)
 
-Job `k6-usbtrx-ladder-soft-e` ran the module from `7a6a7d6` (`fix/k6-usbtx-soft-gate`, not
-merged here), on the level-22 base, with `voice.take`. The trigger came at 17:34:00Z, the
+Job `k6-usbtrx-ladder-soft-e` ran the module from `7a6a7d6` on the
+level-22 base, with `voice.take`. The trigger came at 17:34:00Z, the
 recording is 335 s long, and the K6 confirmed `16k`. The recording is
 `results/k6-usbtrx-ladder-soft-e/files/take7100.flac` on the jobs branch. The ladder has four rungs:
 
@@ -1090,8 +1105,8 @@ stops for 2.4 s and goes on at 0:37 under the Pluto's ident.
 
 ### Ladder take 10 on the two-stage gate (2026-12-26)
 
-Job `k6-usbtrx-ladder-soft-f` ran the module from `9f6a166` (`fix/k6-usbtx-soft-gate`, not
-merged here), on the level-22 base, with `voice.take`. The trigger came at 18:31:01Z, the
+Job `k6-usbtrx-ladder-soft-f` ran the module from `9f6a166` on the
+level-22 base, with `voice.take`. The trigger came at 18:31:01Z, the
 recording is 295 s long, and the K6 confirmed `16k`. The recording is
 `results/k6-usbtrx-ladder-soft-f/files/take7100.flac` on the jobs branch. The gate now has two
 stages: the transmitter mutes first, and only later does it take 3 dB more to open again. The
@@ -1106,7 +1121,8 @@ twenty overs are rung *n* mod 4, five a rung:
 
 **The operator's notes.** Given for the take as a whole, not over by over: rung 2 sounds good, all
 of the rungs do at different times, and they couldn't tell which one cut speech more. They picked
-rung 2 as the default.
+rung 2 as the default, and it is since `7fda71c`; the [settings screen](#the-talk-gates-settings)
+puts rungs 1 to 3 on one key.
 
 - Rung 3 repeats take 9's rung 2 and came out about the same (0.39 against 0.49 cuts per second,
   40 against 35 ms of hiss), so the two measures hold from one take to the next.
