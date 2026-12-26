@@ -1056,3 +1056,50 @@ stops for 2.4 s and goes on at 0:37 under the Pluto's ident.
   margin and rel differ too. Rungs 0, 2 and 3 share theirs, and among those the cuts fall as the
   hang grows.
 - It doesn't show why the longer hangs leave more hiss, or that 35 ms is the least they can reach.
+
+### Ladder take 10 on the two-stage gate (2026-12-26)
+
+Job `k6-usbtrx-ladder-soft-f` ran the module from `9f6a166` (`fix/k6-usbtx-soft-gate`, not
+merged here), on the level-22 base, with `voice.take`. The trigger came at 18:31:01Z, the
+recording is 295 s long, and the K6 confirmed `16k`. The recording is
+`results/k6-usbtrx-ladder-soft-f/files/take7100.flac` on the jobs branch. The gate now has two
+stages: the transmitter mutes first, and only later does it take 3 dB more to open again. The
+twenty overs are rung *n* mod 4, five a rung:
+
+| Rung | Mute, warm window, warm reopen | Cuts per second | Cuts per over | Hiss, median |
+| --- | --- | --- | --- | --- |
+| 0 | 70 ms, 200 ms, +5 dB | 1.11 | 6.6 | 10 ms |
+| 1 | 70 ms, 200 ms, +6 dB | 1.40 | 8.0 | 15 ms |
+| 2 | 80 ms, 250 ms, +5 dB | 0.70 | 4.2 | 10 ms |
+| 3 (take 9's rung 2) | 110 ms, no warm window | 0.39 | 2.2 | 40 ms |
+
+**The operator's notes.** Given for the take as a whole, not over by over: rung 2 sounds good, all
+of the rungs do at different times, and they couldn't tell which one cut speech more. They picked
+rung 2 as the default.
+
+- Rung 3 repeats take 9's rung 2 and came out about the same (0.39 against 0.49 cuts per second,
+  40 against 35 ms of hiss), so the two measures hold from one take to the next.
+- Of the new rungs, 2 cuts least. All three leave less hiss (10-15 ms against the control's 40), and
+  all three cut more often than it does.
+- The ear doesn't back a ranking by cuts here. The new gate goes silent sooner in short gaps by
+  design, so a cut in this table may not sound like a clipped word.
+- The rung order is inferred from the module's code. Rung 3's overs have the fewest cuts of each
+  round of four, or tie for it, which fits.
+
+**Against takes 5 and 9**, talk over pause from 48 s on:
+
+| Band (Hz) | Take 5 | Take 9 | Take 10 |
+| --- | --- | --- | --- |
+| 250-400 | 16.3 dB | 11.9 dB | 11.7 dB |
+| 400-630 | 18.3 dB | 15.8 dB | 16.1 dB |
+| 630-1000 | 13.9 dB | 12.6 dB | 13.3 dB |
+| 1000-1250 | 11.6 dB | 9.8 dB | 8.5 dB |
+| 1250-1600 | 13.7 dB | 12.6 dB | 11.0 dB |
+| 1600-2000 | 13.6 dB | 12.8 dB | 11.6 dB |
+| 2000-2250 | 13.3 dB | 10.6 dB | 10.8 dB |
+| 2250-2500 | 13.6 dB | 12.7 dB | 14.8 dB |
+| 2500-2800 | 12.3 dB | 9.4 dB | 10.3 dB |
+| 2800-3150 | 11.5 dB | 11.9 dB | 12.7 dB |
+
+Whole take: 0.87 cuts per second of connected speech and 15 ms of hiss after a word, against take
+5's 0.44 and 125 ms.
