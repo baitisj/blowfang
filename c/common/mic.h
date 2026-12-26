@@ -40,6 +40,7 @@
 #include <stdint.h>
 
 #define MIC_HZ 8000u
+#define MIC_HZ_16K 16000u
 #define MIC_FS 24000                 /* a sample's full scale */
 
 /* the source a radio's mic input reads */
@@ -73,8 +74,10 @@ typedef struct {
   volatile uint32_t tail;            /* written by mic_read only */
   volatile uint32_t lost;            /* samples dropped on a full ring */
   uint32_t fills;                    /* reads that covered more than one step */
+  int32_t dc;                        /* Q8 running DC estimate when dc_on is set */
   uint16_t step;                     /* clocks a sample */
   uint16_t t, h;                     /* the last read */
+  uint8_t dc_on;                     /* 1: subtract running DC in mic_feed (16 kHz live SSB) */
 } mic_t;
 
 /* 1 if the mic converter may be on with the PA on, keyed on hz; else 0 */
@@ -87,6 +90,9 @@ int mic_pa_ok(uint16_t value, uint16_t low);
 /* The feed set up on ring (n samples: a power of two, 16 or more), step clocks a sample, the
    counters' first read t (time) and h (high time). 0, or -1 for a ring it can't use. */
 int mic_start(mic_t *m, int16_t *ring, uint32_t n, uint32_t step, uint16_t t, uint16_t h);
+
+/* Enable (on != 0) or disable the running 1-pole DC blocker (alpha = 1/512, ~5 Hz at 16 kHz). */
+void mic_dc_block(mic_t *m, int on);
 
 /* The counters read again (the sample interrupt): the samples since the last read into the
    ring. Returns the steps the read covered (0 if under half a step: it waits for the next). */

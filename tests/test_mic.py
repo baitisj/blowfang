@@ -234,3 +234,23 @@ def test_a_modelled_stream_reads_clean_through_jitter(host):
     a1, s1 = tone(jittery, 8000, 1000)
     assert abs(a0 / FS - 0.1) < 0.005 and abs(a1 / FS - 0.1) < 0.005
     assert s0 > 28 and s1 > s0 - 2, (s0, s1)
+
+
+def test_16khz_stream_with_dc_blocker_removes_offset_and_keeps_tone(host):
+    """16 kHz capture (STEP/2 = 6000) with mic_dc_block(1): a large DC offset (density 0.55 -> +0.10
+    of FS) settles to ~0 while a 1 kHz tone keeps its exact amplitude and clean SINAD through jitter"""
+    step16 = STEP // 2
+
+    def run(jit):
+        lines = host("stream_dc", 1024, step16, 8000, 0.55, 1000.0, 0.05, jit)
+        x = [int(ln.split()[1]) for ln in lines if ln.startswith("s ")]
+        assert lines[-1] == "lost 0 fills 0"
+        return np.array(x[3000:])
+    on_time, jittery = run(0), run(40)
+    assert len(on_time) == len(jittery) == 5000
+    assert abs(on_time.mean() / FS) < 0.002, on_time.mean() / FS
+    assert abs(jittery.mean() / FS) < 0.002, jittery.mean() / FS
+    a0, s0 = tone(on_time, 16000, 1000)
+    a1, s1 = tone(jittery, 16000, 1000)
+    assert abs(a0 / FS - 0.1) < 0.005 and abs(a1 / FS - 0.1) < 0.005, (a0 / FS, a1 / FS)
+    assert s0 > 24 and s1 > s0 - 2, (s0, s1)

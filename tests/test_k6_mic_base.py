@@ -71,9 +71,15 @@ int k6_main(const k6_api_t *api) {
   api->fd_write(0x33, (uint16_t)(r33 & ~0x0100));
   api->fd_write(0x30, (uint16_t)(r30 | 4));
   api->delay_us(20000);
+#ifdef USE_16K
+  ret = mk_open_16k(k, ring, RING);
+  if (ret == 0) {
+    if (mk_open_16k(k, ring, RING) != -2) ret = -20;  /* open twice */
+#else
   ret = mk_open(k, ring, RING);
   if (ret == 0) {
     if (mk_open(k, ring, RING) != -2) ret = -20;      /* open twice */
+#endif
     while (got < NKEEP) {
       while (!(GG_R(GG_TIM15 + 0x10u) & 2u)) {}       /* the interrupt */
       mk_isr(k);
@@ -138,20 +144,23 @@ def mic_world(tim3_busy=False):
     return w, regs, mmio, gpiob, tune, gp0
 
 
-def go(n=N, **kw):
+def go(n=N, use_16k=False, **kw):
     w, regs, mmio, gpiob, tune, gp0 = mic_world(**kw)
     lcd, tx = {}, {}
-    ret, said, regs, writes = run_k6(regs, src=SRC, code=build_src(n), mmio=mmio, gpiob=gpiob, tune=tune,
-                                     model=gp0, level=16, spare=4096, lcd=lcd, tx=tx, count=2_000_000_000)
+    ret, said, regs, writes = run_k6(regs, src=SRC, code=build_src(n, use_16k=use_16k), mmio=mmio, gpiob=gpiob,
+                                     tune=tune, model=gp0, level=16, spare=8192, lcd=lcd, tx=tx, count=2_000_000_000)
     return w, ret, said, regs, tx
 
 
-def build_src(n):
+def build_src(n, use_16k=False):
     import tempfile
     with tempfile.TemporaryDirectory() as d:
         p = os.path.join(d, "mb.c")
         with open(p, "w") as f:
-            f.write(f"#define NKEEP {n}u\n#define RING {RING}u\n" + SRC)
+            hdr = f"#define NKEEP {n}u\n#define RING {RING}u\n"
+            if use_16k:
+                hdr += "#define USE_16K 1\n"
+            f.write(hdr + SRC)
         return build(p)
 
 
@@ -184,6 +193,26 @@ def test_the_backend_samples_the_stream_at_8khz_and_puts_everything_back():
     assert g["comp"] == {0: 0, 4: 0, 8: 0} and g["rcc"][0x18] == 0 and g["rcc"][0x1C] == 0
     assert (0x10, 2) in g["resets"] and (0x0C, 1 << 16) in g["resets"]
     assert g["moder"] == 0 and g["pupdr"] == 0 and ("moder", 0x0000000C) in g["pb"]
+    assert [regs[r] for r in (0x30, 0x33, 0x34)] == [0xBFF1, 0x9100, 0x0007]
+
+
+@need_clang
+def test_the_backend_samples_at_16khz_with_dc_removed_and_puts_everything_back():
+    n16 = 2048
+    w, ret, said, regs, tx = go(n=n16, use_16k=True)
+    g = w["gate"]
+    assert ret == 0, said[-3:]
+    tail = said[-1].split()
+    assert tail[1] == f"n={n16:04x}" and tail[2] == "l=0000", said[-1]
+    x = samples(said)
+    assert len(x) == n16
+    # running 1-pole DC blocker (alpha=1/512, tau~32 ms) knocks the +0.02 stream offset down to ~0
+    assert abs(x[1536:].mean() / FS) < 0.004, x[1536:].mean() / FS
+    f0, amp, sinad = mp.peak_tone(x[512:] / FS, 16000.0)
+    assert abs(f0 - TONE_HZ) < 15 and abs(amp - 2 * TONE_A) < 0.12 * 2 * TONE_A, (f0, amp)
+    assert sinad > 20, sinad
+    assert g["isr"] >= n16 and g["dier"][0] == 2 and g["dier"][-1] == 0
+    assert g["comp"] == {0: 0, 4: 0, 8: 0} and g["rcc"][0x18] == 0 and g["rcc"][0x1C] == 0
     assert [regs[r] for r in (0x30, 0x33, 0x34)] == [0xBFF1, 0x9100, 0x0007]
 
 
@@ -433,3 +462,55 @@ def test_level_21_ssb_player_refused_outside_the_gate():
     ret, regs, tx, writes = ssb_go(425_000_000, pa=0)
     assert ret == -201, ret
     assert "ssb" not in tx
+
+
+SSB16_SRC = r'''
+#define K6_MODULE_LEVEL 21
+#include "k6_mod.h"
+int k6_main(const k6_api_t *api) {
+  uint32_t bytes, i, got = 0;
+  uint8_t *sc = api->scratch(&bytes);
+  int16_t *mic = (int16_t *)sc, buf[64];
+  ssbtx_ring_t *r = (ssbtx_ring_t *)(sc + 1024);
+  if (api->tx_hz(145750000u)) return -100;
+  if (api->tx_on(3000)) return -101;
+  api->tx_pa(1);
+  if (api->mic(KM_MIC_OPEN_16K, mic, 512) != KM_MIC_GP0) {
+    api->tx_off();
+    return -102;
+  }
+  if (api->ssb(KM_SSB_OPEN, r, 64)) {
+    api->tx_off();
+    return -103;
+  }
+  for (i = 0; i < 40; i++) r->w[r->head++ & r->mask] = SSBTX_PAIR(0x80u | i, 0x00D7u + (i << 8));
+  while (got < 128) {                                       /* 8 ms at 16 kHz = 128 samples */
+    got += (uint32_t)api->mic(KM_MIC_READ, buf, 64);
+    api->delay_us(1000);
+  }
+  api->ssb(KM_SSB_CLOSE, r, 0);
+  api->tx_off();
+  return (int)(r->tail + 1000 * got);
+}
+'''
+
+
+@need_clang
+def test_level_22_mic_open_16k_and_ssb_player_stays_at_8khz(tmp_path):
+    p = tmp_path / "ssb16.c"
+    p.write_text(SSB16_SRC)
+    code = build(str(p))
+    # Level 21 refuses KM_MIC_OPEN_16K (-1 -> module returns -102)
+    core21, tx21 = {"mic_fn": lambda k: 0}, {}
+    ret21, _, _, _ = run_k6({0x30: 0xBFF1, 0x33: 0x9100, 0x34: 0x0007}, src=SSB16_SRC, code=code,
+                            level=21, tx=tx21, core=core21, spare=4096)
+    assert ret21 == -102
+    # Level 22 delivers 16 kHz mic samples while ssb player ticks stay at 8 kHz (125 us apart)
+    core22, tx22 = {"mic_fn": lambda k: 0}, {}
+    ret22, _, _, _ = run_k6({0x30: 0xBFF1, 0x33: 0x9100, 0x34: 0x0007}, src=SSB16_SRC, code=code,
+                            level=22, tx=tx22, core=core22, spare=4096)
+    tail, got = ret22 % 1000, ret22 // 1000
+    assert tail == 40 and got >= 128, (tail, got)
+    assert core22["mic_log"][0][0] == "open_16k" and core22["mic_log"][0][2] == 1
+    t = [u for u, _, _ in tx22["ssb"]]
+    assert len(t) == 40 and all(b - a == 125 for a, b in zip(t, t[1:]))

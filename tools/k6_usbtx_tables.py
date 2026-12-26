@@ -2,10 +2,11 @@
 """Write c/k6/mod/usbtx_tables.h, the tables c/k6/mod/ssb_live_dsp.h runs on in the K6's USB
 transceiver (c/k6/mod/usbtx.h): python3 tools/k6_usbtx_tables.py [OUT.h]
 
-Everything but two things is Tyler F. Carr's table for the Orange K6, whose chip (FD6818, ID 0x4819)
-and low power word (0xAAD7) are our K6's too: flux_radio c/k6/mod/ssb_usb_tables_4819.h at 20e54b32
-(2026-12-23), made by his tools/ssb_live_tables.py from the Orange's driver codes, held-FSK table
-and fitted PA-loop model, and used on 70 cm with the Orange's own mic. MIT.
+PA/driver tables for the FD6818 (0x4819, low power word 0xAAD7) come from Tyler F. Carr's
+flux_radio (c/k6/mod/ssb_usb_tables_4819.h at 20e54b32, MIT); the complex bandpass FIR (sl_ci,
+sl_cq, SL_WINDOW=7373) is his full 300-2800 Hz voice filter (flux_radio c/k6/mod/ssb_usb_tables.h
+at 2f5ac7f, MIT) instead of 4819.h's accidental 300-2100 Hz filter (SL_WINDOW=13107), which killed
+2.2-2.8 kHz consonants by 14-84 dB.
 
 What is ours:
 - 2 m: Tyler has no 2 m model for the 0x4819. tools/k6_pa_models/2m.json is ours, fitted by
@@ -13,7 +14,10 @@ What is ours:
   UV_TX_LADDER=5, run k6-usbtrx-pamap-a). As he found on his 0x4829's 2 m, the driver codes
   hardly change the level there (all within 3 dB), so 2 m sends one code and the APC target
   alone carries the voice, peaks at SL_HEAD / 256 of the radio's own low-power target: his
-  tools/ssb_bench/tables_2m.py's block, made from our fit (SL_BANDS; s->vhf picks it).
+  tools/ssb_bench/tables_2m.py's block, made from our fit (SL_BANDS; s->vhf picks it). Below
+  -25 dB (where int8 iqslice hit its floor), pa2m_slice.json measured APC=58 at -29.1 dB and
+  APC=54 at -41.6 dB median, so the 2 m map tapers down to APC=54 (SPAN=35 dB, SL_REST_APC=54)
+  without changing >= -25 dB or touching ssb_live_dsp.h's 0x36 clamp.
 - 70 cm: our K6's power loop swings by itself at about 130 Hz for APC targets of 70 to 100,
   with any driver code and whoever writes REG_36 (runs k6-usbtrx-steady-a, -pamap-a), where
   his Orange is steady to 88. So 70 cm stops at SL_APC_MAX_70 (60).
@@ -54,9 +58,10 @@ HELD = [
 MIC_DB = 20 * math.log10(24000 / 42000)
 APC_MAX_70 = 60
 MODELS = ROOT / "tools" / "k6_pa_models"
-# his tables_2m.py's choices
+# his tables_2m.py's choices, extended down to APC 54 (-41.6 dB measured in pa2m_slice.json)
 HEAD = 230                       # the voice's peaks: this / 256 of the radio's low-power APC target
-SPAN = 25                        # dB under the peaks to the quiet word
+SPAN = 35                        # dB under the peaks to the quiet word (APC 54 = -41.6 dB median)
+FLOOR_APC_2M = 54.0              # 0x36, matches ssb_live_dsp.h's lower APC clamp
 WID = 9                          # the APC smoothing window, slots
 EMPH = 1.0
 # 2 m: no clip on the planner's top (his 2 m clips 6 dB, 1536). With REG_36 on time (LATE_2M) the near
@@ -68,7 +73,8 @@ CLIP_2M = 0
 # 6 slots, and tones over the rest went 5.0, 5.8, 6.8, 7.0, 8.1, 9.1, 9.5 dB for 10, 8, 6, 6, 4, 2, 0
 # slots. Tyler's 8 (his 0x4819's REG_70 1.86 ms behind REG_36) stays on 70 cm, unmeasured here.
 LATE_2M = 0
-# Tyler's, as his header has them (SL_PEAK_MIN and SL_QUIET are then moved by MIC_DB)
+# Tyler's, as his header has them (SL_PEAK_MIN and SL_QUIET are then moved by MIC_DB; SL_WINDOW is
+# 7373 for the 300-2800 Hz bandpass, matching flux_radio ssb_usb_tables.h)
 DEFINES = {
     'SL_CHIP': '0x4819u',
     'SL_OFF': '0x7fu',
@@ -98,107 +104,108 @@ DEFINES = {
     'SL_FADE': '6',
     'SL_APC_MAX': '88',
     'SL_REST_APC': '55',
-    'SL_WINDOW': '13107',
+    'SL_WINDOW': '7373',
 }
+# 300-2800 Hz 96-tap Kaiser(5.0) complex bandpass at 16 kHz (Tyler's flux_radio ssb_usb_tables.h)
 SL_CI = [  # int16_t
     6,
     7,
-    4,
-    0,
-    -1,
-    6,
-    19,
-    32,
-    37,
-    30,
-    13,
-    -2,
-    1,
-    24,
-    57,
-    79,
-    70,
-    28,
-    -27,
-    -59,
-    -45,
-    11,
-    69,
-    81,
-    17,
-    -103,
-    -218,
-    -259,
-    -198,
-    -75,
-    16,
-    -16,
-    -196,
-    -448,
-    -631,
-    -622,
-    -406,
-    -110,
-    50,
-    -100,
-    -565,
-    -1131,
-    -1442,
-    -1171,
-    -215,
-    1210,
-    2632,
-    3518,
-]
-SL_CQ = [  # int16_t
     3,
     -1,
-    -3,
-    0,
-    7,
-    14,
-    16,
-    8,
-    -9,
-    -25,
-    -30,
-    -19,
-    1,
+    2,
     15,
-    5,
-    -33,
-    -82,
-    -115,
-    -111,
-    -69,
-    -18,
-    -1,
-    -42,
-    -132,
-    -220,
-    -248,
-    -186,
-    -62,
+    26,
+    24,
+    9,
+    0,
+    14,
+    44,
+    58,
+    37,
+    -2,
+    -13,
+    24,
+    73,
+    75,
+    10,
+    -64,
+    -67,
+    9,
+    75,
+    33,
+    -108,
+    -218,
+    -181,
+    -38,
+    32,
+    -101,
+    -351,
+    -474,
+    -330,
+    -71,
+    -24,
+    -331,
+    -741,
+    -815,
+    -404,
+    92,
     48,
-    64,
-    -39,
-    -206,
-    -320,
-    -275,
-    -50,
-    258,
-    475,
-    460,
-    206,
-    -117,
-    -234,
-    89,
-    884,
-    1911,
-    2736,
-    2922,
-    2248,
-    844,
+    -714,
+    -1556,
+    -1433,
+    178,
+    2641,
+    4482,
+]
+SL_CQ = [  # int16_t
+    4,
+    0,
+    -2,
+    2,
+    11,
+    14,
+    3,
+    -12,
+    -17,
+    -2,
+    15,
+    10,
+    -23,
+    -57,
+    -54,
+    -18,
+    8,
+    -21,
+    -93,
+    -139,
+    -107,
+    -30,
+    -2,
+    -77,
+    -195,
+    -229,
+    -125,
+    16,
+    32,
+    -120,
+    -282,
+    -250,
+    -5,
+    225,
+    188,
+    -94,
+    -288,
+    -80,
+    446,
+    813,
+    620,
+    51,
+    -149,
+    663,
+    2288,
+    3615,
+    3418,
+    1408,
 ]
 SL_MAP = [  # int16_t
     14228,
@@ -340,8 +347,14 @@ def adv():
 
 def block_2m(f):
     """his tables_2m.py, from our fit f: the 2 m defines and tables"""
+    # Below -25 dB, 2m.json flattened at APC=58 because int8 iqslice hit its -42 dB noise floor;
+    # pa2m_slice.json measured APC=58 at -29.1 dB and APC=54 (0x36) at -41.6 dB median, so anchor
+    # the lower tail to 54 at -40 dB and 58 at -30 dB while keeping >= -25 dB identical to 2m.json.
+    kn = [-45.0, -40.0, -30.0] + list(f["KN"][3:])
+    mv = [FLOOR_APC_2M, FLOOR_APC_2M, 58.0] + list(f["m"][3:])
+
     def total(lv):
-        return np.clip(np.interp(lv, f["KN"], f["m"]) + f["kb"] * np.asarray(lv), min(f["m"]), 252)
+        return np.clip(np.interp(lv, kn, mv) + f["kb"] * np.asarray(lv), FLOOR_APC_2M, 252)
     dt, sub, ahead = .25, .125, 8
     w = np.hanning(WID + 2)[1:-1]
     pad0 = (17 - WID) // 2
@@ -372,9 +385,10 @@ def header():
     d["SL_APC_MAX"] = str(APC_MAX_70)
     d["SL_FLOOR"] = "(sl_lv[SL_CODES - 1] + SL_BIAS)"
     two, map_2m, smooth_2m = block_2m(json.loads((MODELS / "2m.json").read_text()))
-    lines = ["/* tools/k6_usbtx_tables.py: Tyler F. Carr's 0x4819 tables (flux_radio ssb_usb_tables_4819.h,",
-             "   20e54b32) with our K6's held-FSK phase steps, mic levels, 70 cm APC ceiling and 2 m model",
-             "   (tools/k6_pa_models/2m.json). Do not edit: run the tool. SPDX-License-Identifier: MIT */",
+    lines = ["/* tools/k6_usbtx_tables.py: Tyler F. Carr's 0x4819 PA/driver tables (flux_radio",
+             "   ssb_usb_tables_4819.h, 20e54b32) + 300-2800 Hz FIR (ssb_usb_tables.h, 2f5ac7f) with our",
+             "   K6's held-FSK steps, mic levels, 70 cm APC cap and 2 m model (tools/k6_pa_models/2m.json).",
+             "   Do not edit: run the tool. SPDX-License-Identifier: MIT */",
              "#include <stdint.h>"]
     for k, v in d.items():
         if k in two:

@@ -10,6 +10,8 @@
 typedef struct {
   ssbtx_t p;
   const volatile uint8_t *busy;      /* nonzero while the image's own driver is on the bus */
+  uint16_t last70, last36;           /* last words written, so unchanged registers skip the bus */
+  uint8_t have, half;                /* have: last70/last36 valid; half: 16 kHz -> 8 kHz divider */
 } sk_t;
 
 int sk_open(sk_t *k, ssbtx_ring_t *r, uint32_t slots, uint16_t low, const volatile uint8_t *busy);
