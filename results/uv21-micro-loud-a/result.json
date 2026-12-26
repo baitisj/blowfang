@@ -1,7 +1,7 @@
 {
  "id": "uv21-micro-loud-a",
- "status": "queued",
- "queued": "2026-12-26T02:10:16Z",
+ "status": "running",
+ "since": "2026-12-26T02:11:24Z",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "34f685e18195a1568a7cbda88c8ef7a97c2896a9",
@@ -19,5 +19,5 @@
   ]
  },
  "runner_commit": "fe2d072514f3ea6a7144674b6e6b2417e21b130c",
- "updated": "2026-12-26T02:10:16Z"
+ "updated": "2026-12-26T02:11:24Z"
 }
