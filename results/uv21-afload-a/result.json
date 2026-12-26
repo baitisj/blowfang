@@ -1,0 +1,15 @@
+{
+ "id": "uv21-afload-a",
+ "status": "refused",
+ "reason": "step 1 (mod.run): 'AF_WAIT_MS=7200000u': NAME=number or NAME=n1,n2,... (hex or decimal)",
+ "problems": [
+  "step 1 (mod.run): 'AF_WAIT_MS=7200000u': NAME=number or NAME=n1,n2,... (hex or decimal)"
+ ],
+ "inbox": {
+  "branch": "claude/bench-jobs",
+  "commit": "591300c853f3991e8e8509523a293b84fc560cee",
+  "path": "jobs/uv21-afload-a"
+ },
+ "runner_commit": "fe2d072514f3ea6a7144674b6e6b2417e21b130c",
+ "updated": "2026-12-26T02:27:54Z"
+}
