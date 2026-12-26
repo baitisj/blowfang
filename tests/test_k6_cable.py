@@ -89,11 +89,11 @@ def test_the_ring_keeps_256_bytes(tmp_path):
     assert sum(len(b) for _, b in cable["reads"]) == 256
 
 
-def test_the_header_says_level_21():
+def test_the_header_says_level_22():
     with open(os.path.join(ROOT, "c", "k6", "k6_mod.h")) as f:
         h = f.read()
-    assert "#define KM_LEVEL 21" in h
+    assert "#define KM_LEVEL 22" in h
     assert h.index("int (*redraw)(void);") < h.index("int (*cable_read)(uint8_t *buf, uint32_t n);") < h.index("} k6_api_t;")
     with open(os.path.join(ROOT, "radios", "k6", "fw", "src", "app", "pager.rs")) as f:
         rs = f.read()
-    assert "level: 21," in rs and "cable_read: mod_cable_read," in rs
+    assert "level: 22," in rs and "cable_read: mod_cable_read," in rs

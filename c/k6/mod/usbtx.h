@@ -41,7 +41,7 @@
 #define UV_TX_MAX_MS 60000u
 #endif
 #define UV_TX_RING 256u          /* pairs: 32 ms of the player's 8 kHz */
-#define UV_MIC_RING 256u
+#define UV_MIC_RING 512u         /* samples: 32 ms at 16 kHz (level 22), 64 ms at 8 kHz (level 21) */
 #define UV_CW_UNIT 320u          /* samples a Morse unit: 40 ms, 30 wpm */
 #define UV_CW_N 52               /* AG7EW in units, first in bit 0, 1 = tone */
 #ifndef UV_TX_TEST_HZ
@@ -60,12 +60,12 @@
                                     1-bit sigma-delta converter, docs/k6-mic-probe.md); 0: base's */
 #endif
 #ifndef UV_MIC_SETTLE_MS
-#define UV_MIC_SETTLE_MS 150u    /* ms of GP0 samples discarded after KM_MIC_OPEN with PA muted so the
+#define UV_MIC_SETTLE_MS 150u    /* ms of GP0 samples discarded after KM_MIC_OPEN* with PA muted so the
                                     mic-bias turn-on step (-10 dBFS) never blasts the air or latches
                                     s->peak (flux_radio ssb_live.c waits ~140 ms) */
 #endif
 #ifndef UV_PREEMPH
-#define UV_PREEMPH 0             /* 1: 1-pole pre-emphasis y[n] = x[n] - x[n-1]/2 before the DSP */
+#define UV_PREEMPH 0             /* 1: 1-pole pre-emphasis before the DSP (0.625 at 16 kHz, 0.5 at 8 kHz) */
 #endif
 #ifndef UV_TX_TEST_RAMP
 #define UV_TX_TEST_RAMP 0        /* 1: the test tone steps down 6 dB every 2 s, 0 to -48 dB, and again
@@ -75,7 +75,8 @@
 #define UV_TX_TEST_MIC 0         /* 1: the bench build's over takes the mic, not the test tone */
 #endif
 #define UV_STOPPED(t) ((t)->ring.bad == 2u ? "TX: CUT (TIMEOUT)" : "TX: PLAYER STOPPED")
-#define UV_PH(hz) ((uint32_t)(((uint64_t)(hz) << 32) / 8000u))   /* a sample's turn, 2^32 a turn */
+#define UV_PH(hz) ((uint32_t)(((uint64_t)(hz) << 32) / 8000u))       /* 8 kHz sample turn, 2^32 a turn */
+#define UV_PH_16K(hz) ((uint32_t)(((uint64_t)(hz) << 32) / 16000u))  /* 16 kHz sample turn, 2^32 a turn */
 
 /* the module has no run-time library: ssblive_core.h's divides */
 unsigned __aeabi_uidiv(unsigned n, unsigned d) {
@@ -194,25 +195,27 @@ static const int16_t UV_SIN[33] = {
 
 static const uint32_t UV_CW_UNITS[2] = {0x5771771Du, 0x0001DD11u};
 
-#define UV_BLK 32u               /* mic samples a read: 16 slots, 4 ms */
+#define UV_BLK 32u               /* 8 kHz mic samples a read: 16 slots, 4 ms */
+#define UV_BLK_16K 64u           /* 16 kHz mic samples a read: 16 slots, 4 ms */
 
 typedef struct {
   sl_t sl;
   uv_knobs_t k;                /* right after sl: UV_LADDER's macros find it at &sl + 1 */
   int16_t mic[UV_MIC_RING];
-  int16_t blk[UV_BLK];
+  int16_t blk[UV_BLK_16K];
   uint16_t keep[11];
   uint16_t r18_used;           /* REG_18 written during this over (reported in uv_mic_say) */
   uint16_t apc, low;           /* REG_36's APC byte (<< 8) and the low word's low byte */
   uint32_t ph[2];              /* the test signal's two phases (2^32 a turn) */
   uint8_t gain, env;
-  int16_t pre_prev;            /* 1-pole pre-emphasis state (previous 8 kHz mic sample) */
+  int16_t pre_prev;            /* 1-pole pre-emphasis state (previous mic sample) */
   uint16_t word;               /* REG_36 now */
   uint16_t cw, rest;           /* REG_36 for the CW's tone (the voice's loudest) and for quiet */
   uint16_t lv[64];             /* the mic's 4 ms blocks by mean |x|, 1.5 dB bins (0: under 1) */
   uint16_t hush_n;             /* slots the input has been quiet (to hang + ramp) */
   uint16_t rb;                 /* UV_TX_TEST_RAMP: blocks at this step, and the step (6 dB each) */
   uint8_t rk;
+  uint8_t mic_16k;             /* 1: level 22 KM_MIC_OPEN_16K active; 0: 8 kHz KM_MIC_OPEN fallback */
   ssbtx_ring_t ring;           /* last: its UV_TX_RING words follow */
 } uv_tx_t;
 
@@ -252,15 +255,12 @@ static int uv_push(const k6_api_t *api, uv_tx_t *t, uint32_t r70, uint32_t r36, 
   return r->bad ? -1 : 0;
 }
 
-/* one slot (250 us) from two 8 kHz samples, as two of the player's pairs: the slot's gain in both,
-   REG_36 the last slot's in the first and this slot's in the second, half a slot after the gain
-   (Tyler's ssb_live.c writes it 0.44 of a slot after). His DSP wants 16 kHz: each sample twice. */
-static int uv_slot(const k6_api_t *api, uv_tx_t *t, int16_t a, int16_t b) {
-  int16_t in[4];
+/* one slot (250 us) from four 16 kHz samples, as two of the player's 8 kHz pairs: the slot's gain
+   in both, REG_36 the last slot's in the first and this slot's in the second, half a slot after
+   the gain (Tyler's ssb_live.c writes it 0.44 of a slot after). */
+static int uv_slot4(const k6_api_t *api, uv_tx_t *t, const int16_t in[4]) {
   uint16_t next;
   uint8_t gain;
-  in[0] = in[1] = a;
-  in[2] = in[3] = b;
   sl_step(&t->sl, in, &t->gain, &next);
   gain = t->gain;
   if (t->k.hush) {
@@ -286,6 +286,14 @@ static int uv_slot(const k6_api_t *api, uv_tx_t *t, int16_t a, int16_t b) {
   if (uv_push(api, t, 0x80u | gain, t->word, 1)) return -1;
   t->word = uv_word(t, next);
   return uv_push(api, t, 0x80u | gain, t->word, 1);
+}
+
+/* 8 kHz fallback (level 21 base): repeat each sample twice for sl_step()'s 16 kHz FIR */
+static int uv_slot(const k6_api_t *api, uv_tx_t *t, int16_t a, int16_t b) {
+  int16_t in[4];
+  in[0] = in[1] = a;
+  in[2] = in[3] = b;
+  return uv_slot4(api, t, in);
 }
 
 /* the modem on, sending ones: preamble and sync at 1200 baud, then bit clock slowed to
@@ -578,13 +586,14 @@ static void uv_mic_say(const k6_api_t *api) {
   api->say(l);
   p = uv_hex4(ui_put(l, "usbvfo r18="), t->keep[0]);
   p = uv_hex4(ui_put(p, "->"), t->r18_used);
-  *ui_dec(ui_put(p, " 7d="), t->keep[10] & 0x1Fu, 1) = 0;
+  p = ui_dec(ui_put(p, " 7d="), t->keep[10] & 0x1Fu, 1);
+  ui_put(p, t->mic_16k ? " 16k" : " 8k");
   api->say(l);
 }
 
 static const char *uv_tx(const k6_api_t *api, uint32_t dial, int (*held)(void *), void *ctx, uint32_t test,
                          uint32_t rung) {
-  uint32_t bytes, got = 0, i, t_end;
+  uint32_t bytes, got = 0, i, t_end, blk_n, shift;
   uv_tx_t *t = (uv_tx_t *)api->scratch(&bytes);
   const char *why = 0;
   int r, live_mic = !test || UV_TX_TEST_MIC;
@@ -630,6 +639,7 @@ static const char *uv_tx(const k6_api_t *api, uint32_t dial, int (*held)(void *)
   for (i = 0; i < 64u; i++) t->lv[i] = 0;
   t->rb = 0;
   t->rk = 0;
+  t->mic_16k = 0;
   t->pre_prev = 0;
   t->env = uv_cut(0x40u, (uint8_t)t->low);
   t->word = (live_mic && t->k.hush) ? UV_HUSH_WORD : t->rest;
@@ -651,7 +661,15 @@ static const char *uv_tx(const k6_api_t *api, uint32_t dial, int (*held)(void *)
   if (t->k.mic_pga) api->fd_write(0x18, t->r18_used);
   if (t->k.mic_gain >= 0)
     api->fd_write(0x7D, (uint16_t)((t->keep[10] & ~0x001Fu) | ((uint32_t)t->k.mic_gain & 0x1Fu)));
-  if (api->mic(KM_MIC_OPEN, t->mic, UV_MIC_RING) != KM_MIC_GP0) {
+  r = api->level >= 22u ? api->mic(KM_MIC_OPEN_16K, t->mic, UV_MIC_RING) : -1;
+  if (r == KM_MIC_GP0) {
+    t->mic_16k = 1;
+  } else {
+    r = api->mic(KM_MIC_OPEN, t->mic, UV_MIC_RING);
+  }
+  blk_n = t->mic_16k ? UV_BLK_16K : UV_BLK;
+  shift = t->mic_16k ? 6u : 5u;
+  if (r != KM_MIC_GP0) {
     why = "TX: NO MIC";
   } else {
 #ifdef UV_TX_HOLD
@@ -662,9 +680,9 @@ static const char *uv_tx(const k6_api_t *api, uint32_t dial, int (*held)(void *)
        latches s->peak. */
 #if UV_MIC_SETTLE_MS
     if (live_mic) {
-      uint32_t drop = UV_MIC_SETTLE_MS * 8u;
+      uint32_t drop = UV_MIC_SETTLE_MS * (t->mic_16k ? 16u : 8u);
       while (drop && (test ? !api->key_poll() : held(ctx)) && (int32_t)(api->ms() - t_end) < 0) {
-        uint32_t want = drop < UV_BLK ? drop : UV_BLK;
+        uint32_t want = drop < blk_n ? drop : blk_n;
         int n = api->mic(KM_MIC_READ, t->blk, (int)want);
         if (n > 0) {
           t->pre_prev = t->blk[n - 1];
@@ -690,22 +708,22 @@ static const char *uv_tx(const k6_api_t *api, uint32_t dial, int (*held)(void *)
 #endif
       /* the voice */
       while (!why && (test ? !api->key_poll() : held(ctx)) && (int32_t)(api->ms() - t_end) < 0) {
-        int n = api->mic(KM_MIC_READ, t->blk + got, (int)(UV_BLK - got));
+        int n = api->mic(KM_MIC_READ, t->blk + got, (int)(blk_n - got));
         got += n > 0 ? (uint32_t)n : 0u;
-        if (got < UV_BLK) {
+        if (got < blk_n) {
           api->delay_us(500);
           continue;
         }
         got = 0;
         {
-          /* the mic's level: mean |x - the block's mean| (the stream rests at +150..+315, which
-             the band-pass drops), as log2 with two fraction bits */
+          /* the mic's level: mean |x - the block's mean| (at 8 kHz the stream rests at +150..+315;
+             at 16 kHz the base already DC-blocks), as log2 with two fraction bits */
           uint32_t m = 0, b = 0;
           int32_t dc = 0, d;
-          for (i = 0; i < UV_BLK; i++) dc += t->blk[i];
-          dc >>= 5;                     /* UV_BLK 32 */
-          for (i = 0; i < UV_BLK; i++) d = t->blk[i] - dc, m += (uint32_t)(d < 0 ? -d : d);
-          m >>= 5;
+          for (i = 0; i < blk_n; i++) dc += t->blk[i];
+          dc >>= shift;                 /* UV_BLK 32 (>>5) or UV_BLK_16K 64 (>>6) */
+          for (i = 0; i < blk_n; i++) d = t->blk[i] - dc, m += (uint32_t)(d < 0 ? -d : d);
+          m >>= shift;
           if (m) {
             while (m >> (b + 1)) b++;
             b = 4u * b + 1u + ((b >= 2u ? m >> (b - 2u) : m << (2u - b)) & 3u);
@@ -717,26 +735,33 @@ static const char *uv_tx(const k6_api_t *api, uint32_t dial, int (*held)(void *)
           t->rk = t->rk >= 8u ? 0u : (uint8_t)(t->rk + 1u);
         }
         if (test && !UV_TX_TEST_MIC) {
-          for (i = 0; i < UV_BLK; i++) {
+          uint32_t dp0 = t->mic_16k ? UV_PH_16K(UV_TX_TEST_HZ) : UV_PH(UV_TX_TEST_HZ);
+          uint32_t dp1 = t->mic_16k ? UV_PH_16K(UV_TX_TEST_HZ2) : UV_PH(UV_TX_TEST_HZ2);
+          for (i = 0; i < blk_n; i++) {
             int32_t v = uv_sin(t->ph[0]);
             if (UV_TX_TEST_HZ2) v += uv_sin(t->ph[1]);
             else v *= 2;
             if (UV_TX_TEST_RAMP) v >>= t->rk;
             t->blk[i] = (int16_t)(v > 32767 ? 32767 : v);
-            t->ph[0] += UV_PH(UV_TX_TEST_HZ);
-            t->ph[1] += UV_PH(UV_TX_TEST_HZ2);
+            t->ph[0] += dp0;
+            t->ph[1] += dp1;
           }
         } else if (t->k.preemph) {
-          /* 1-pole +6 dB/oct pre-emphasis (y = x - 0.5*prev): offsets 8 kHz ZOH droop and lifts
-             1-2.8 kHz consonants without touching raw mic metering above */
-          for (i = 0; i < UV_BLK; i++) {
-            int32_t x = t->blk[i], y = x - (t->pre_prev >> 1);
+          /* 1-pole pre-emphasis (+7..8 dB across 300-2600 Hz): alpha=0.625 at 16 kHz, 0.5 at 8 kHz */
+          for (i = 0; i < blk_n; i++) {
+            int32_t x = t->blk[i];
+            int32_t y = t->mic_16k ? x - ((t->pre_prev * 5) >> 3) : x - (t->pre_prev >> 1);
             t->pre_prev = (int16_t)x;
             t->blk[i] = (int16_t)(y > 32767 ? 32767 : y < -32768 ? -32768 : y);
           }
         }
-        for (i = 0; i < UV_BLK && !why; i += 2)
-          if (uv_slot(api, t, t->blk[i], t->blk[i + 1])) why = UV_STOPPED(t);
+        if (t->mic_16k) {
+          for (i = 0; i < blk_n && !why; i += 4u)
+            if (uv_slot4(api, t, t->blk + i)) why = UV_STOPPED(t);
+        } else {
+          for (i = 0; i < blk_n && !why; i += 2u)
+            if (uv_slot(api, t, t->blk[i], t->blk[i + 1])) why = UV_STOPPED(t);
+        }
       }
       /* AG7EW in CW at the end (bench overs; the operator identifies by voice), then the ring
          played out */

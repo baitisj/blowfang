@@ -546,31 +546,34 @@ def run(regs, moder=0, i2s_en=(0x31, 1), gp0_gate=True, src=SRC, model=None, spa
             else:
                 ret = -1
         elif name == "mic":
-            # level 20: the mic input. core["mic_fn"](k) is sample k (8 kHz from the open; default
-            # 0); core["mic_log"] logs ("open" | "close", us, ret); core["mic_lost"] the samples a
-            # full ring dropped. Keyed only; -4 with the PA on outside the transmit gate
+            # level 20 (op 0, 8 kHz) and level 22 (op 3, 16 kHz): the mic input. core["mic_fn"](k)
+            # is sample k from the open (default 0); core["mic_log"] logs ("open" | "open_16k" |
+            # "close", us, ret); core["mic_lost"] the samples a full ring dropped. Keyed only; -4
+            # with the PA on outside the transmit gate
             assert level >= 20 and core is not None, f"mic called (level {level})"
             n = r2 if r2 < 1 << 31 else -1
             log = core.setdefault("mic_log", [])
-            if r0 == 0:
-                if not st.get("keyed") or core.get("mic_open") or not r1 or n <= 0:
+            if r0 in (0, 3):
+                if (r0 == 3 and level < 22) or not st.get("keyed") or core.get("mic_open") or not r1 or n <= 0:
                     ret = -1
                 elif st.get("pa") and not mic_air_ok(st.get("key_hz", rx_hz)):
                     ret = -4
                 elif n < 16 or n & (n - 1):
                     ret = -3
                 else:
-                    core.update(mic_open=True, mic_t0=st["us"], mic_taken=0, mic_ring=n, mic_lost=0,
+                    core.update(mic_open=True, mic_16k=(r0 == 3), mic_t0=st["us"], mic_taken=0,
+                                mic_ring=n, mic_lost=0,
                                 mic_saved=(regs.get(0x30, 0), regs.get(0x33, 0), regs.get(0x34, 0)))
                     regs[0x34] = (regs.get(0x34, 0) & 0xFFF0) | 12
                     regs[0x33] = regs.get(0x33, 0) & ~0x0100
                     regs[0x30] = regs.get(0x30, 0) | 4
                     ret = 1
-                log.append(("open", st["us"], ret))
+                log.append(("open_16k" if r0 == 3 else "open", st["us"], ret))
             elif r0 == 1:
                 ret = 0
                 if core.get("mic_open") and r1 and n > 0:
-                    due = (st["us"] - core["mic_t0"]) // 125
+                    dt = st["us"] - core["mic_t0"]
+                    due = dt * 16 // 1000 if core.get("mic_16k") else dt // 125
                     waiting = due - core["mic_taken"]
                     if waiting > core["mic_ring"]:
                         core["mic_lost"] += waiting - core["mic_ring"]

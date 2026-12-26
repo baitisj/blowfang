@@ -420,7 +420,7 @@ const KM_READY: i32 = 3;
 /// through MOD_CTX, set only while a module runs.
 static MOD_API: ffi::K6Api = ffi::K6Api {
     abi: 1,
-    level: 21,
+    level: 22,
     say: mod_say,
     ticks: mod_ticks,
     fd_read: mod_fd_read,
@@ -4184,6 +4184,7 @@ extern "C" {
     fn mic_air_ok(hz: u32) -> i32;
     fn mic_pa_ok(value: u16, low: u16) -> i32;
     fn mic_k6_open(ring: *mut i16, n: u32) -> i32;
+    fn mic_k6_open_16k(ring: *mut i16, n: u32) -> i32;
     fn mic_k6_read(out: *mut i16, n: u32) -> u32;
     fn mic_k6_close() -> u32;
     fn ssbtx_k6_open(ring: *mut u32, slots: u32, low: u16) -> i32;
@@ -4194,6 +4195,7 @@ extern "C" {
 const MIC_OPEN: i32 = 0;
 const MIC_READ: i32 = 1;
 const MIC_CLOSE: i32 = 2;
+const MIC_OPEN_16K: i32 = 3;
 /// c/common/mic.h MIC_GP0: the source this image's mic input reads
 #[cfg(not(feature = "lean"))]
 const MIC_GP0: i32 = 1;
@@ -4228,22 +4230,22 @@ fn mod_pa_ok(_value: u16, _low: u16) -> bool {
     false
 }
 
-/// op 0 opens, keyed only (tx_on): COMP1, TIM3 and TIM15 claimed, the chip's mic converter on
-/// and its stream on GP0 (REG_30 bit 2, REG_34 = 12, REG_33 bit 8 clear), and 8 kHz samples
-/// (signed, +-24000 full scale, the stream's offset left in) into buf, n samples (a power of two,
-/// 16 or more), which must stay the module's until it closes. Returns the source (1, the GP0
-/// stream), or -1 (not keyed, open already, or no vector table), -2 (TIM3 or TIM15 in use: the
-/// module has them), -3 (the ring), -4 (the PA is on outside the transmit gate). op 1 moves up
-/// to n samples into buf and returns how many (0 when none, or closed); it never waits. op 2
-/// closes: everything as it was, and the samples lost to a full ring. tx_off and the module's
-/// return close it too. Each call is a check-in.
+/// op 0 opens at 8 kHz (raw DC) and op 3 (level 22) opens at 16 kHz (with 1-pole DC blocker),
+/// keyed only (tx_on): COMP1, TIM3 and TIM15 claimed, the chip's mic converter on and its stream
+/// on GP0 (REG_30 bit 2, REG_34 = 12, REG_33 bit 8 clear), and samples (signed, +-24000 full
+/// scale) into buf, n samples (a power of two, 16 or more), which must stay the module's until
+/// it closes. Returns the source (1, the GP0 stream), or -1 (not keyed, open already, or no
+/// vector table), -2 (TIM3 or TIM15 in use: the module has them), -3 (the ring), -4 (the PA is
+/// on outside the transmit gate). op 1 moves up to n samples into buf and returns how many (0
+/// when none, or closed); it never waits. op 2 closes: everything as it was, and the samples
+/// lost to a full ring. tx_off and the module's return close it too. Each call is a check-in.
 #[cfg(not(feature = "lean"))]
 unsafe extern "C" fn mod_mic(op: i32, buf: *mut i16, n: i32) -> i32 {
     api_in();
     mod_tx_guard();
     let c = unsafe { &mut *addr_of_mut!(MOD_CTX) };
     match op {
-        MIC_OPEN => {
+        MIC_OPEN | MIC_OPEN_16K => {
             if !c.tx || c.mic || c.app.is_null() || buf.is_null() || n <= 0 {
                 return -1;
             }
@@ -4255,7 +4257,11 @@ unsafe extern "C" fn mod_mic(op: i32, buf: *mut i16, n: i32) -> i32 {
             if !crate::hal::txdog::irq_vector(crate::hal::txdog::V_TIM15, k6_tim15_isr) {
                 return -1;
             }
-            let r = unsafe { mic_k6_open(buf, n as u32) };
+            let r = if op == MIC_OPEN_16K {
+                unsafe { mic_k6_open_16k(buf, n as u32) }
+            } else {
+                unsafe { mic_k6_open(buf, n as u32) }
+            };
             if r < 0 {
                 return r;
             }
@@ -4282,7 +4288,7 @@ unsafe extern "C" fn mod_mic(op: i32, buf: *mut i16, n: i32) -> i32 {
 unsafe extern "C" fn mod_mic(op: i32, _buf: *mut i16, _n: i32) -> i32 {
     api_in();
     match op {
-        MIC_OPEN => -1,
+        MIC_OPEN | MIC_OPEN_16K => -1,
         MIC_READ | MIC_CLOSE => 0,
         _ => -1,
     }

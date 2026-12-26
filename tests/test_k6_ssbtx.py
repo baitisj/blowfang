@@ -86,3 +86,64 @@ def test_pairs_go_out_as_reg_70_then_reg_36_and_a_bad_one_stops_it(tmp_path):
         (0x36, 0x00D7),
     ], seen
     assert writes == []                    # nothing through the API: the player's own bus only
+
+
+DEDUP_SRC = r'''
+#define K6_MODULE_LEVEL 18
+#include "k6_mod.h"
+#define SSBTX_K6_NO_IMAGE
+#include "../common/mic.c"
+#include "../common/ssbtx.c"
+#include "ssbtx_k6.c"
+
+/* 5 pairs matching uv_slot()'s 4 kHz REG_70 / half-slot REG_36 cadence + an identical repeat */
+int k6_main(const k6_api_t *api) {
+  uint32_t bytes, i;
+  uint8_t *sc = api->scratch(&bytes);
+  sk_t *k = (sk_t *)sc;
+  volatile uint8_t *busy = sc + sizeof(sk_t);
+  ssbtx_ring_t *r = (ssbtx_ring_t *)(sc + 64);
+  static const uint32_t pairs[5] = {
+    SSBTX_PAIR(0x0080, 0x40D7),   /* first tick: writes 70 and 36 */
+    SSBTX_PAIR(0x0080, 0x50D7),   /* 70 unchanged: writes 36 only */
+    SSBTX_PAIR(0x0090, 0x50D7),   /* 36 unchanged: writes 70 only */
+    SSBTX_PAIR(0x0090, 0x50D7),   /* both unchanged: writes nothing */
+    SSBTX_PAIR(0x00A0, 0x60D7),   /* both changed: writes 70 and 36 */
+  };
+  *busy = 0;
+  k->p.on = 0;
+  if (sk_open(k, r, 16, 0xAAD7, busy)) return -1;
+  for (i = 0; i < 5; i++) r->w[r->head++ & r->mask] = pairs[i];
+  for (i = 0; i < 5; i++) sk_tick(k);
+  sk_close(k);
+  return (int)r->tail;
+}
+'''
+
+
+@need_clang
+def test_sk_tick_skips_redundant_reg70_and_reg36_writes(tmp_path):
+    from test_k6_micprobe import build
+    p = tmp_path / "sk_dedup.c"
+    p.write_text(DEDUP_SRC)
+    regs, bus, rcc, tim, gpiob, mmio = world()
+    seen = []
+
+    def gpiob_log(off, value, st):
+        n = bus["words"]
+        gpiob(off, value, st)
+        if bus["words"] > n:
+            seen.append(((bus["bits"] >> 16) & 0x7F, bus["bits"] & 0xFFFF))
+
+    ret, said, regs, writes = run(regs, src=str(p), code=build(str(p)), level=18, gpiob=gpiob_log,
+                                  mmio=mmio, live_regs=True, spare=4096)
+    assert ret == 5, ret
+    assert seen == [
+        (0x70, 0x0080),
+        (0x36, 0x40D7),
+        (0x36, 0x50D7),
+        (0x70, 0x0090),
+        (0x70, 0x00A0),
+        (0x36, 0x60D7),
+    ], seen
+    assert writes == []

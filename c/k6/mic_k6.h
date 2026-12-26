@@ -12,18 +12,24 @@ typedef struct {
   mic_t m;
   gg_saved_t sv;
   uint16_t due;
+  uint16_t step;
   uint8_t on;
 } mk_t;
 
 int mk_open(mk_t *k, int16_t *ring, uint32_t n);
+int mk_open_16k(mk_t *k, int16_t *ring, uint32_t n);
 void mk_isr(mk_t *k);
 uint32_t mk_read(mk_t *k, int16_t *out, uint32_t n);
 uint32_t mk_close(mk_t *k);
 
 /* COMP1, TIM3 and TIM15 claimed and the feed started into ring (n samples, a power of two, 16
    or more), TIM15's compare interrupt enabled in the timer (the caller points its vector and
-   unmasks it). 0, -2 (open already, or TIM3 / TIM15 in use: a module has them), -3 (the ring) */
+   unmasks it). 0, -2 (open already, or TIM3 / TIM15 in use: a module has them), -3 (the ring).
+   mic_k6_open runs at 8 kHz (raw DC); mic_k6_open_16k runs at 16 kHz with running DC removal. */
 int mic_k6_open(int16_t *ring, uint32_t n);
+int mic_k6_open_16k(int16_t *ring, uint32_t n);
+/* 1 while open at 16 kHz, 0 otherwise (used by k6_tim15_isr to keep ssbtx at 8 kHz) */
+int mic_k6_is_16k(void);
 /* TIM15's interrupt: the counters read, the samples since the last into the ring */
 void mic_k6_isr(void);
 /* up to n samples into out (0 when closed) */
