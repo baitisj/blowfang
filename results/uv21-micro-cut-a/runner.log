@@ -1,0 +1,269 @@
+2026-12-26T05:35:16Z job uv21-micro-cut-a by sotto-tts, checkout /home/baitisj/blowfang-work/worktrees/inbox-523980d10428 at 523980d1042836e68bb5053b1c0a6c95579c5150
+2026-12-26T05:35:16Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-523980d10428/tools/bench_identify.py uv21 --port /dev/ttyUSB0 --out /home/baitisj/blowfang-work/runs/queue/uv21-micro-cut-a --seconds 120
+identify uv21: OK: its own answer: um abi=2 room=3000 stk=09c8
+2026-12-26T05:35:19Z identified the uv21: its own answer: um abi=2 room=3000 stk=09c8
+2026-12-26T05:35:19Z step 1 (radio.identify) rc=0
+2026-12-26T05:35:19Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-523980d10428/tools/bench_identify.py uv21 --port /dev/ttyUSB0 --out /home/baitisj/blowfang-work/runs/queue/uv21-micro-cut-a --seconds 120
+identify uv21: OK: its own answer: um abi=2 room=3000 stk=09c8
+2026-12-26T05:35:21Z identified the uv21: its own answer: um abi=2 room=3000 stk=09c8
+2026-12-26T05:35:21Z step 2 (radio.identify) rc=0
+2026-12-26T05:35:21Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-523980d10428/tools/bench_identify.py uv21 --port /dev/ttyUSB0 --out /home/baitisj/blowfang-work/runs/queue/uv21-micro-cut-a --seconds 120
+identify uv21: OK: its own answer: um abi=2 room=3000 stk=09c8
+2026-12-26T05:35:24Z identified the uv21: its own answer: um abi=2 room=3000 stk=09c8
+2026-12-26T05:35:24Z step 3 (radio.identify) rc=0
+2026-12-26T05:35:24Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-523980d10428/tools/bench_identify.py uv21 --port /dev/ttyUSB0 --out /home/baitisj/blowfang-work/runs/queue/uv21-micro-cut-a --seconds 120
+identify uv21: OK: its own answer: um abi=2 room=3000 stk=09c8
+2026-12-26T05:35:26Z identified the uv21: its own answer: um abi=2 room=3000 stk=09c8
+2026-12-26T05:35:26Z step 4 (radio.identify) rc=0
+2026-12-26T05:35:26Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-523980d10428/tools/bench_identify.py uv21 --port /dev/ttyUSB0 --out /home/baitisj/blowfang-work/runs/queue/uv21-micro-cut-a --seconds 120
+identify uv21: OK: its own answer: um abi=2 room=3000 stk=09c8
+2026-12-26T05:35:29Z identified the uv21: its own answer: um abi=2 room=3000 stk=09c8
+2026-12-26T05:35:29Z step 5 (radio.identify) rc=0
+2026-12-26T05:35:29Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-523980d10428/tools/bench_identify.py uv21 --port /dev/ttyUSB0 --out /home/baitisj/blowfang-work/runs/queue/uv21-micro-cut-a --seconds 120
+identify uv21: OK: its own answer: um abi=2 room=3000 stk=09c8
+2026-12-26T05:35:31Z identified the uv21: its own answer: um abi=2 room=3000 stk=09c8
+2026-12-26T05:35:31Z step 6 (radio.identify) rc=0
+2026-12-26T05:35:31Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-523980d10428/tools/bench_identify.py uv21 --port /dev/ttyUSB0 --out /home/baitisj/blowfang-work/runs/queue/uv21-micro-cut-a --seconds 120
+identify uv21: OK: its own answer: um abi=2 room=3000 stk=09c8
+2026-12-26T05:35:34Z identified the uv21: its own answer: um abi=2 room=3000 stk=09c8
+2026-12-26T05:35:34Z step 7 (radio.identify) rc=0
+2026-12-26T05:35:34Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-523980d10428/tools/bench_identify.py uv21 --port /dev/ttyUSB0 --out /home/baitisj/blowfang-work/runs/queue/uv21-micro-cut-a --seconds 120
+identify uv21: OK: its own answer: um abi=2 room=3000 stk=09c8
+2026-12-26T05:35:36Z identified the uv21: its own answer: um abi=2 room=3000 stk=09c8
+2026-12-26T05:35:36Z step 8 (radio.identify) rc=0
+2026-12-26T05:35:36Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-523980d10428/tools/bench_identify.py uv21 --port /dev/ttyUSB0 --out /home/baitisj/blowfang-work/runs/queue/uv21-micro-cut-a --seconds 120
+identify uv21: OK: its own answer: um abi=2 room=3000 stk=09c8
+2026-12-26T05:35:39Z identified the uv21: its own answer: um abi=2 room=3000 stk=09c8
+2026-12-26T05:35:39Z step 9 (radio.identify) rc=0
+2026-12-26T05:35:39Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-523980d10428/tools/bench_identify.py uv21 --port /dev/ttyUSB0 --out /home/baitisj/blowfang-work/runs/queue/uv21-micro-cut-a --seconds 120
+identify uv21: OK: its own answer: um abi=2 room=3000 stk=09c8
+2026-12-26T05:35:41Z identified the uv21: its own answer: um abi=2 room=3000 stk=09c8
+2026-12-26T05:35:41Z step 10 (radio.identify) rc=0
+2026-12-26T05:35:41Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-523980d10428/tools/bench_identify.py uv21 --port /dev/ttyUSB0 --out /home/baitisj/blowfang-work/runs/queue/uv21-micro-cut-a --seconds 120
+identify uv21: OK: its own answer: um abi=2 room=3000 stk=09c8
+2026-12-26T05:35:44Z identified the uv21: its own answer: um abi=2 room=3000 stk=09c8
+2026-12-26T05:35:44Z step 11 (radio.identify) rc=0
+2026-12-26T05:35:44Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-523980d10428/tools/bench_identify.py uv21 --port /dev/ttyUSB0 --out /home/baitisj/blowfang-work/runs/queue/uv21-micro-cut-a --seconds 120
+identify uv21: OK: its own answer: um abi=2 room=3000 stk=09c8
+2026-12-26T05:35:46Z identified the uv21: its own answer: um abi=2 room=3000 stk=09c8
+2026-12-26T05:35:46Z step 12 (radio.identify) rc=0
+2026-12-26T05:35:46Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-523980d10428/tools/bench_identify.py uv21 --port /dev/ttyUSB0 --out /home/baitisj/blowfang-work/runs/queue/uv21-micro-cut-a --seconds 120
+identify uv21: OK: its own answer: um abi=2 room=3000 stk=09c8
+2026-12-26T05:35:49Z identified the uv21: its own answer: um abi=2 room=3000 stk=09c8
+2026-12-26T05:35:49Z step 13 (radio.identify) rc=0
+2026-12-26T05:35:49Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-523980d10428/tools/bench_identify.py uv21 --port /dev/ttyUSB0 --out /home/baitisj/blowfang-work/runs/queue/uv21-micro-cut-a --seconds 120
+identify uv21: OK: its own answer: um abi=2 room=3000 stk=09c8
+2026-12-26T05:35:51Z identified the uv21: its own answer: um abi=2 room=3000 stk=09c8
+2026-12-26T05:35:51Z step 14 (radio.identify) rc=0
+2026-12-26T05:35:51Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-523980d10428/tools/bench_identify.py uv21 --port /dev/ttyUSB0 --out /home/baitisj/blowfang-work/runs/queue/uv21-micro-cut-a --seconds 120
+identify uv21: OK: its own answer: um abi=2 room=3000 stk=09c8
+2026-12-26T05:35:54Z identified the uv21: its own answer: um abi=2 room=3000 stk=09c8
+2026-12-26T05:35:54Z step 15 (radio.identify) rc=0
+2026-12-26T05:35:54Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-523980d10428/tools/bench_identify.py uv21 --port /dev/ttyUSB0 --out /home/baitisj/blowfang-work/runs/queue/uv21-micro-cut-a --seconds 120
+identify uv21: OK: its own answer: um abi=2 room=3000 stk=09c8
+2026-12-26T05:35:56Z identified the uv21: its own answer: um abi=2 room=3000 stk=09c8
+2026-12-26T05:35:56Z step 16 (radio.identify) rc=0
+2026-12-26T05:35:56Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-523980d10428/tools/bench_identify.py uv21 --port /dev/ttyUSB0 --out /home/baitisj/blowfang-work/runs/queue/uv21-micro-cut-a --seconds 120
+identify uv21: OK: its own answer: um abi=2 room=3000 stk=09c8
+2026-12-26T05:35:59Z identified the uv21: its own answer: um abi=2 room=3000 stk=09c8
+2026-12-26T05:35:59Z step 17 (radio.identify) rc=0
+2026-12-26T05:35:59Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-523980d10428/tools/bench_identify.py uv21 --port /dev/ttyUSB0 --out /home/baitisj/blowfang-work/runs/queue/uv21-micro-cut-a --seconds 120
+identify uv21: OK: its own answer: um abi=2 room=3000 stk=09c8
+2026-12-26T05:36:01Z identified the uv21: its own answer: um abi=2 room=3000 stk=09c8
+2026-12-26T05:36:01Z step 18 (radio.identify) rc=0
+2026-12-26T05:36:01Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-523980d10428/tools/bench_identify.py uv21 --port /dev/ttyUSB0 --out /home/baitisj/blowfang-work/runs/queue/uv21-micro-cut-a --seconds 120
+identify uv21: OK: its own answer: um abi=2 room=3000 stk=09c8
+2026-12-26T05:36:04Z identified the uv21: its own answer: um abi=2 room=3000 stk=09c8
+2026-12-26T05:36:04Z step 19 (radio.identify) rc=0
+2026-12-26T05:36:04Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-523980d10428/tools/bench_identify.py uv21 --port /dev/ttyUSB0 --out /home/baitisj/blowfang-work/runs/queue/uv21-micro-cut-a --seconds 120
+identify uv21: OK: its own answer: um abi=2 room=3000 stk=09c8
+2026-12-26T05:36:06Z identified the uv21: its own answer: um abi=2 room=3000 stk=09c8
+2026-12-26T05:36:06Z step 20 (radio.identify) rc=0
+2026-12-26T05:36:06Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-523980d10428/tools/bench_identify.py uv21 --port /dev/ttyUSB0 --out /home/baitisj/blowfang-work/runs/queue/uv21-micro-cut-a --seconds 120
+identify uv21: OK: its own answer: um abi=2 room=3000 stk=09c8
+2026-12-26T05:36:09Z identified the uv21: its own answer: um abi=2 room=3000 stk=09c8
+2026-12-26T05:36:09Z step 21 (radio.identify) rc=0
+2026-12-26T05:36:09Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-523980d10428/tools/bench_identify.py uv21 --port /dev/ttyUSB0 --out /home/baitisj/blowfang-work/runs/queue/uv21-micro-cut-a --seconds 120
+identify uv21: OK: its own answer: um abi=2 room=3000 stk=09c8
+2026-12-26T05:36:11Z identified the uv21: its own answer: um abi=2 room=3000 stk=09c8
+2026-12-26T05:36:11Z step 22 (radio.identify) rc=0
+2026-12-26T05:36:11Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-523980d10428/tools/bench_identify.py uv21 --port /dev/ttyUSB0 --out /home/baitisj/blowfang-work/runs/queue/uv21-micro-cut-a --seconds 120
+identify uv21: OK: its own answer: um abi=2 room=3000 stk=09c8
+2026-12-26T05:36:14Z identified the uv21: its own answer: um abi=2 room=3000 stk=09c8
+2026-12-26T05:36:14Z step 23 (radio.identify) rc=0
+2026-12-26T05:36:14Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-523980d10428/tools/bench_identify.py uv21 --port /dev/ttyUSB0 --out /home/baitisj/blowfang-work/runs/queue/uv21-micro-cut-a --seconds 120
+identify uv21: OK: its own answer: um abi=2 room=3000 stk=09c8
+2026-12-26T05:36:16Z identified the uv21: its own answer: um abi=2 room=3000 stk=09c8
+2026-12-26T05:36:16Z step 24 (radio.identify) rc=0
+2026-12-26T05:36:16Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-523980d10428/tools/bench_identify.py uv21 --port /dev/ttyUSB0 --out /home/baitisj/blowfang-work/runs/queue/uv21-micro-cut-a --seconds 120
+identify uv21: OK: its own answer: um abi=2 room=3000 stk=09c8
+2026-12-26T05:36:19Z identified the uv21: its own answer: um abi=2 room=3000 stk=09c8
+2026-12-26T05:36:19Z step 25 (radio.identify) rc=0
+2026-12-26T05:36:19Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-523980d10428/tools/bench_identify.py uv21 --port /dev/ttyUSB0 --out /home/baitisj/blowfang-work/runs/queue/uv21-micro-cut-a --seconds 120
+identify uv21: OK: its own answer: um abi=2 room=3000 stk=09c8
+2026-12-26T05:36:21Z identified the uv21: its own answer: um abi=2 room=3000 stk=09c8
+2026-12-26T05:36:21Z step 26 (radio.identify) rc=0
+2026-12-26T05:36:21Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-523980d10428/tools/bench_identify.py uv21 --port /dev/ttyUSB0 --out /home/baitisj/blowfang-work/runs/queue/uv21-micro-cut-a --seconds 120
+identify uv21: OK: its own answer: um abi=2 room=3000 stk=09c8
+2026-12-26T05:36:24Z identified the uv21: its own answer: um abi=2 room=3000 stk=09c8
+2026-12-26T05:36:24Z step 27 (radio.identify) rc=0
+2026-12-26T05:36:24Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-523980d10428/tools/bench_identify.py uv21 --port /dev/ttyUSB0 --out /home/baitisj/blowfang-work/runs/queue/uv21-micro-cut-a --seconds 120
+identify uv21: OK: its own answer: um abi=2 room=3000 stk=09c8
+2026-12-26T05:36:26Z identified the uv21: its own answer: um abi=2 room=3000 stk=09c8
+2026-12-26T05:36:26Z step 28 (radio.identify) rc=0
+2026-12-26T05:36:26Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-523980d10428/tools/bench_identify.py uv21 --port /dev/ttyUSB0 --out /home/baitisj/blowfang-work/runs/queue/uv21-micro-cut-a --seconds 120
+identify uv21: OK: its own answer: um abi=2 room=3000 stk=09c8
+2026-12-26T05:36:29Z identified the uv21: its own answer: um abi=2 room=3000 stk=09c8
+2026-12-26T05:36:29Z step 29 (radio.identify) rc=0
+2026-12-26T05:36:29Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-523980d10428/tools/bench_identify.py uv21 --port /dev/ttyUSB0 --out /home/baitisj/blowfang-work/runs/queue/uv21-micro-cut-a --seconds 120
+identify uv21: OK: its own answer: um abi=2 room=3000 stk=09c8
+2026-12-26T05:36:31Z identified the uv21: its own answer: um abi=2 room=3000 stk=09c8
+2026-12-26T05:36:31Z step 30 (radio.identify) rc=0
+2026-12-26T05:36:31Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-523980d10428/tools/bench_identify.py uv21 --port /dev/ttyUSB0 --out /home/baitisj/blowfang-work/runs/queue/uv21-micro-cut-a --seconds 120
+identify uv21: OK: its own answer: um abi=2 room=3000 stk=09c8
+2026-12-26T05:36:34Z identified the uv21: its own answer: um abi=2 room=3000 stk=09c8
+2026-12-26T05:36:34Z step 31 (radio.identify) rc=0
+2026-12-26T05:36:34Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-523980d10428/tools/bench_identify.py uv21 --port /dev/ttyUSB0 --out /home/baitisj/blowfang-work/runs/queue/uv21-micro-cut-a --seconds 120
+identify uv21: OK: its own answer: um abi=2 room=3000 stk=09c8
+2026-12-26T05:36:36Z identified the uv21: its own answer: um abi=2 room=3000 stk=09c8
+2026-12-26T05:36:36Z step 32 (radio.identify) rc=0
+2026-12-26T05:36:36Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-523980d10428/tools/bench_identify.py uv21 --port /dev/ttyUSB0 --out /home/baitisj/blowfang-work/runs/queue/uv21-micro-cut-a --seconds 120
+identify uv21: OK: its own answer: um abi=2 room=3000 stk=09c8
+2026-12-26T05:36:39Z identified the uv21: its own answer: um abi=2 room=3000 stk=09c8
+2026-12-26T05:36:39Z step 33 (radio.identify) rc=0
+2026-12-26T05:36:39Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-523980d10428/tools/bench_identify.py uv21 --port /dev/ttyUSB0 --out /home/baitisj/blowfang-work/runs/queue/uv21-micro-cut-a --seconds 120
+identify uv21: OK: its own answer: um abi=2 room=3000 stk=09c8
+2026-12-26T05:36:41Z identified the uv21: its own answer: um abi=2 room=3000 stk=09c8
+2026-12-26T05:36:41Z step 34 (radio.identify) rc=0
+2026-12-26T05:36:41Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-523980d10428/tools/bench_identify.py uv21 --port /dev/ttyUSB0 --out /home/baitisj/blowfang-work/runs/queue/uv21-micro-cut-a --seconds 120
+identify uv21: OK: its own answer: um abi=2 room=3000 stk=09c8
+2026-12-26T05:36:44Z identified the uv21: its own answer: um abi=2 room=3000 stk=09c8
+2026-12-26T05:36:44Z step 35 (radio.identify) rc=0
+2026-12-26T05:36:44Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-523980d10428/tools/bench_identify.py uv21 --port /dev/ttyUSB0 --out /home/baitisj/blowfang-work/runs/queue/uv21-micro-cut-a --seconds 120
+identify uv21: OK: its own answer: um abi=2 room=3000 stk=09c8
+2026-12-26T05:36:46Z identified the uv21: its own answer: um abi=2 room=3000 stk=09c8
+2026-12-26T05:36:46Z step 36 (radio.identify) rc=0
+2026-12-26T05:36:46Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-523980d10428/tools/bench_identify.py uv21 --port /dev/ttyUSB0 --out /home/baitisj/blowfang-work/runs/queue/uv21-micro-cut-a --seconds 120
+identify uv21: OK: its own answer: um abi=2 room=3000 stk=09c8
+2026-12-26T05:36:49Z identified the uv21: its own answer: um abi=2 room=3000 stk=09c8
+2026-12-26T05:36:49Z step 37 (radio.identify) rc=0
+2026-12-26T05:36:49Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-523980d10428/tools/bench_identify.py uv21 --port /dev/ttyUSB0 --out /home/baitisj/blowfang-work/runs/queue/uv21-micro-cut-a --seconds 120
+identify uv21: OK: its own answer: um abi=2 room=3000 stk=09c8
+2026-12-26T05:36:51Z identified the uv21: its own answer: um abi=2 room=3000 stk=09c8
+2026-12-26T05:36:51Z step 38 (radio.identify) rc=0
+2026-12-26T05:36:51Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-523980d10428/tools/bench_identify.py uv21 --port /dev/ttyUSB0 --out /home/baitisj/blowfang-work/runs/queue/uv21-micro-cut-a --seconds 120
+identify uv21: OK: its own answer: um abi=2 room=3000 stk=09c8
+2026-12-26T05:36:54Z identified the uv21: its own answer: um abi=2 room=3000 stk=09c8
+2026-12-26T05:36:54Z step 39 (radio.identify) rc=0
+2026-12-26T05:36:54Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-523980d10428/tools/bench_identify.py uv21 --port /dev/ttyUSB0 --out /home/baitisj/blowfang-work/runs/queue/uv21-micro-cut-a --seconds 120
+identify uv21: OK: its own answer: um abi=2 room=3000 stk=09c8
+2026-12-26T05:36:56Z identified the uv21: its own answer: um abi=2 room=3000 stk=09c8
+2026-12-26T05:36:56Z step 40 (radio.identify) rc=0
+2026-12-26T05:36:56Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-523980d10428/tools/bench_identify.py uv21 --port /dev/ttyUSB0 --out /home/baitisj/blowfang-work/runs/queue/uv21-micro-cut-a --seconds 120
+identify uv21: OK: its own answer: um abi=2 room=3000 stk=09c8
+2026-12-26T05:36:59Z identified the uv21: its own answer: um abi=2 room=3000 stk=09c8
+2026-12-26T05:36:59Z step 41 (radio.identify) rc=0
+2026-12-26T05:36:59Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-523980d10428/tools/bench_identify.py uv21 --port /dev/ttyUSB0 --out /home/baitisj/blowfang-work/runs/queue/uv21-micro-cut-a --seconds 120
+identify uv21: OK: its own answer: um abi=2 room=3000 stk=09c8
+2026-12-26T05:37:01Z identified the uv21: its own answer: um abi=2 room=3000 stk=09c8
+2026-12-26T05:37:01Z step 42 (radio.identify) rc=0
+2026-12-26T05:37:01Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-523980d10428/tools/bench_identify.py uv21 --port /dev/ttyUSB0 --out /home/baitisj/blowfang-work/runs/queue/uv21-micro-cut-a --seconds 120
+identify uv21: OK: its own answer: um abi=2 room=3000 stk=09c8
+2026-12-26T05:37:04Z identified the uv21: its own answer: um abi=2 room=3000 stk=09c8
+2026-12-26T05:37:04Z step 43 (radio.identify) rc=0
+2026-12-26T05:37:04Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-523980d10428/tools/uv21_kdh.py probe --port /dev/ttyUSB0 --out /home/baitisj/blowfang-work/runs/queue/uv21-micro-cut-a --wait-boot-s 60
+waiting up to 60 s for a power-on: switch the radio off and on now
+the bootloader answered command 42: flash mode
+handshake: ack
+2026-12-26T05:37:05Z step 44 (kdh.probe) rc=0
+2026-12-26T05:37:05Z the uv21 answered 2 s ago on /dev/ttyUSB0 (its own answer): um abi=2 room=3000 stk=09c8
+2026-12-26T05:37:05Z the uv21's battery: OK (ADC 2934, 3 bars, about 8.79 V (the firmware's default calibration, not measured; the state goes by the bars))
+2026-12-26T05:37:05Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-523980d10428/tools/uv21_kdh.py flash --port /dev/ttyUSB0 --out /home/baitisj/blowfang-work/runs/queue/uv21-micro-cut-a --image /home/baitisj/blowfang-work/runs/inbox/uv21-micro-cut-a/uv21-base/base.bin --sha256 dedd9038151cf81968e656a466d8928a8964b5249b9592ec803b1793059fff84 --key-file /home/baitisj/.config/sotto/k6-mod.key
+module key written over the placeholder
+package 1/57
+package 2/57
+package 3/57
+package 4/57
+package 5/57
+package 6/57
+package 7/57
+package 8/57
+package 9/57
+package 10/57
+package 11/57
+package 12/57
+package 13/57
+package 14/57
+package 15/57
+package 16/57
+package 17/57
+package 18/57
+package 19/57
+package 20/57
+package 21/57
+package 22/57
+package 23/57
+package 24/57
+package 25/57
+package 26/57
+package 27/57
+package 28/57
+package 29/57
+package 30/57
+package 31/57
+package 32/57
+package 33/57
+package 34/57
+package 35/57
+package 36/57
+package 37/57
+package 38/57
+package 39/57
+package 40/57
+package 41/57
+package 42/57
+package 43/57
+package 44/57
+package 45/57
+package 46/57
+package 47/57
+package 48/57
+package 49/57
+package 50/57
+package 51/57
+package 52/57
+package 53/57
+package 54/57
+package 55/57
+package 56/57
+package 57/57
+flash: ok (57/57 packages)
+2026-12-26T05:37:17Z the uv21's identification is used up by this flash
+2026-12-26T05:37:17Z step 45 (kdh.flash) rc=0
+2026-12-26T05:37:27Z step 46 (wait) rc=0
+2026-12-26T05:37:27Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-523980d10428/tools/bench_identify.py uv21 --port /dev/ttyUSB0 --out /home/baitisj/blowfang-work/runs/queue/uv21-micro-cut-a
+identify uv21: OK: its own answer: um abi=2 room=3000 stk=09c8
+2026-12-26T05:37:29Z identified the uv21: its own answer: um abi=2 room=3000 stk=09c8
+2026-12-26T05:37:29Z step 47 (radio.identify) rc=0
+2026-12-26T05:37:29Z $ /usr/bin/python3 -m modem.uv21mod tts /dev/ttyUSB0 --hz 440850000 --log /home/baitisj/blowfang-work/runs/queue/uv21-micro-cut-a/uv21mod.log
+tt begin hz=1a46d650 n=0031
+tt start frames=155 ids=49
+tt end played=135 late=0
+tt pcm=9e815949 n=21600
+tt ret r=00000087 stk=0630
+2026-12-26T05:37:32Z step 48 (uv21.tts) rc=0
+2026-12-26T05:37:32Z $ /usr/bin/python3 -m modem.uv21mod tts /dev/ttyUSB0 --hz 146520000 --log /home/baitisj/blowfang-work/runs/queue/uv21-micro-cut-a/uv21mod.log
+tt begin hz=08bbb7c0 n=002f
+tt start frames=149 ids=47
+tt end played=129 late=0
+tt pcm=52bd6ba2 n=20640
+tt ret r=00000081 stk=0630
+2026-12-26T05:37:35Z step 49 (uv21.tts) rc=0
+2026-12-26T05:37:35Z $ /usr/bin/python3 -m modem.uv21mod tts /dev/ttyUSB0 --hz 223440000 --log /home/baitisj/blowfang-work/runs/queue/uv21-micro-cut-a/uv21mod.log
+tt begin hz=0d516c80 n=002f
+tt start frames=145 ids=47
+tt end played=125 late=0
+tt pcm=95722f28 n=20000
+tt ret r=0000007d stk=0630
+2026-12-26T05:37:38Z step 50 (uv21.tts) rc=0
+2026-12-26T05:37:38Z job uv21-micro-cut-a done
