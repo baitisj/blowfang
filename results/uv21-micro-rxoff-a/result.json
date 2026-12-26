@@ -1,7 +1,27 @@
 {
  "id": "uv21-micro-rxoff-a",
- "status": "running",
- "since": "2026-12-26T03:27:49Z",
+ "who": "sotto-tts",
+ "started": "2026-12-26T03:28:16Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "radio.identify",
+   "started": "2026-12-26T03:28:16Z",
+   "ended": "2026-12-26T03:28:32Z",
+   "rc": 2
+  }
+ ],
+ "status": "failed",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-30f841318dc6",
+ "head": "30f841318dc65432b154ea97aa712562637ae060",
+ "reason": "step 1 (radio.identify): exit 2",
+ "ended": "2026-12-26T03:28:32Z",
+ "battery": {
+  "uv21": {
+   "state": "SILENT",
+   "why": "no line from the UV-21 at all: off, browned out or not in SURF"
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "10ab7c914be11d7c81f5081b81aec35b4b10ccde",
@@ -19,5 +39,5 @@
   ]
  },
  "runner_commit": "30f841318dc65432b154ea97aa712562637ae060",
- "updated": "2026-12-26T03:27:49Z"
+ "updated": "2026-12-26T03:28:57Z"
 }

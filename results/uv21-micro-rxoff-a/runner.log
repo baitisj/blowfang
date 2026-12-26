@@ -1,0 +1,5 @@
+2026-12-26T03:28:16Z job uv21-micro-rxoff-a by sotto-tts, checkout /home/baitisj/blowfang-work/worktrees/inbox-30f841318dc6 at 30f841318dc65432b154ea97aa712562637ae060
+2026-12-26T03:28:16Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-30f841318dc6/tools/bench_identify.py uv21 --port /dev/ttyUSB0 --out /home/baitisj/blowfang-work/runs/queue/uv21-micro-rxoff-a
+identify uv21: NOT IDENTIFIED: no answer
+2026-12-26T03:28:32Z step 1 (radio.identify) rc=2
+2026-12-26T03:28:32Z job uv21-micro-rxoff-a failed: step 1 (radio.identify): exit 2
