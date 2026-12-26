@@ -1,0 +1,46 @@
+{
+ "id": "k6-usbtrx-gate-install-c",
+ "who": "usbvfo",
+ "freq_mhz": "bench",
+ "minutes": 8,
+ "sources_commit": "476f758b8c7c685d3b1f3b592e7795f381662bf9",
+ "steps": [
+  {
+   "do": "logger",
+   "seconds": 120,
+   "file": "k6idle.log",
+   "background": true
+  },
+  {
+   "do": "wait",
+   "pattern": "BATT .* in=EX",
+   "file": "k6idle.log",
+   "seconds": 45
+  },
+  {
+   "do": "logger.stop"
+  },
+  {
+   "do": "mod.run",
+   "radio": "k6",
+   "args": [
+    "usbtrx"
+   ],
+   "install": 23,
+   "seconds": 90
+  },
+  {
+   "do": "wait",
+   "seconds": 5
+  },
+  {
+   "do": "mod.run",
+   "radio": "k6",
+   "args": [
+    "usbtrx",
+    "UV_RUN_MS=5000"
+   ],
+   "seconds": 60
+  }
+ ]
+}
