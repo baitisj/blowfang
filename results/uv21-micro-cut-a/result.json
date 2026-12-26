@@ -1,7 +1,7 @@
 {
  "id": "uv21-micro-cut-a",
- "status": "queued",
- "queued": "2026-12-26T05:33:31Z",
+ "status": "running",
+ "since": "2026-12-26T05:35:07Z",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "32fa0ea5cbda78c0d59c8b3fa8c283827dd3930e",
@@ -19,5 +19,5 @@
   ]
  },
  "runner_commit": "523980d1042836e68bb5053b1c0a6c95579c5150",
- "updated": "2026-12-26T05:33:31Z"
+ "updated": "2026-12-26T05:35:07Z"
 }
