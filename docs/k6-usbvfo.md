@@ -372,3 +372,114 @@ noise under the voice itself:
 - whether more REG_7D, or an MCU-side gain before the DSP, lifts the voice over that floor;
 - whether the gain control's 30 dB of compression should shrink, for example `SL_COMP` and
   `SL_BOOST`, or a higher `SL_PEAK_MIN`.
+
+### Forensic findings on `ladder7100.flac` & fixes (`fix/k6-usbtx-mic-hush`)
+
+50 ms frame-by-frame analysis of `k6-usbtrx-ladder-flac-b/files/ladder7100.flac` and
+`k6-usbtrx-ladder-jeff-c/files/k6mod.log` isolates **three compounding root causes** behind the
+"lots of static at the end of the word" and background hiss (meanwhile, voiced speech itself
+already measures **31–37 dB** harmonic-to-noise ratio inside vowels, e.g., Round 4 `"four"` at
+`169.08–169.24 s`: `-39.0 dB/Hz` peak vs `-75.9 dB/Hz` median in `300–1500 Hz`):
+
+1. **`REG_7D = 31` moved the GP0 mic stream by 0 dB — analog PGA `REG_18` was never set.**
+   `k6mod.log` with `REG_7D = 31` read `p10=-64 p50=-60 p90=-46 p99=-40 top=-12`, identical to
+   `voice-jeff-f` without `REG_7D = 31`. `REG_7D` is digital TX-DSP gain *downstream* of the 1-bit
+   GP0 sigma-delta tap (`REG_34 = 12`). On this radio `REG_18` sits at `0x4525` (`k6-gp0diag-b`),
+   leaving the analog mic PGA ahead of the 1-bit converter starved so speech sits only 14–20 dB
+   over the `-60..-64 dBFS` converter floor.
+2. **`UV_HUSH_HANG` (300 ms) + `-23 dB` 2 m PA floor + IC-7100 AGC = full-volume post-word static.**
+   In Round 4 (`166–170.5 s`), every spoken digit (`"1"`–`"5"`) is followed immediately by a
+   **300–350 ms blast of `-21.0..-21.6 dBFS` bandpass-shaped white static** (peaking at
+   `1000–2000 Hz`, `-53.2 dB/Hz` — literally as loud as speech!) before `UV_HUSH` drops `REG_36`
+   to `0x0040` and audio slams to `-80 dBFS` (followed by ~200 ms IC-7100 AGC release back to
+   `-35.6 dBFS`). Because 2 m `sl_map_2m` floors at `APC = 58` (`-23.1 dB`), the close-range
+   IC-7100 AGC immediately amplifies that `-23 dB` phase-modulated mic-noise floor by `+23 dB`
+   for the entire 300 ms hang.
+3. **Upward compression (`SL_BOOST = 3840`, +15 dB) pumps word endings right before the gate.**
+   As `s->near` falls below `s->peak` at the end of a word, `((peak - near) * SL_COMP) >> 8` adds
+   up to `+15 dB` of upward gain *before* `s->near` crosses `SL_QUIET`, actively boosting breath
+   and converter hiss into the word tail.
+
+**Patched directly in `c/k6/mod/usbtx.h` and `tools/k6_usbtx_tables.py`:**
+- **`UV_MIC_PGA` (default `0xF807u`):** saves `REG_18` in `UV_TX_REGS`, ORs `UV_MIC_PGA` while
+  keyed (matching Tyler Carr's 0x4819 setup in [k6-mic-probe.md](k6-mic-probe.md)), logs the
+  base's `REG_18` at key-up (`usbvfo 7d gain=.. r18=..`) and repeats `usbvfo r18=XXXX->YYYY 7d=..`
+  beside `usbvfo mic` every 10 s after an over (so cable-out takes still record it), and restores
+  `REG_18` after `tx_off`.
+- **`UV_TX_MUTE_AF` (default `0`, opt-in `-D UV_TX_MUTE_AF=1`):** saves/restores `REG_50` and
+  optionally sets bit 15 (`0x8000`, TX audio mute) while keyed.
+- **Fast PA hush + 16 ms APC ramp + out-of-band carrier park:** enables `UV_HUSH` by default
+  (`29696`, 116 dB), cuts `UV_HUSH_HANG` from `1200` slots (`300 ms`) to `200` slots (`50 ms`),
+  adds a `64`-slot (`16 ms`) linear APC ramp-down (`UV_HUSH_RAMP`) before `UV_HUSH_WORD`
+  (`0x0040`), and parks `REG_70` at `UV_HUSH_GAIN = 0` (`+628 Hz` above plain carrier = `-572 Hz`
+  below the `1200 Hz` USB dial, completely outside the USB receiver passband) during the ramp and
+  hush so mic noise stops FM-modulating the decaying carrier tail.
+- **Tunable `SL_COMP` / `SL_BOOST` / `SL_FADE`:** wrapped in `#ifndef` in `usbtx_tables.h`
+  (defaults unchanged; `ssb_live_dsp.h` untouched) and wired `SL_BOOST` + `REG_18` into the new
+  5-rung `-D UV_LADDER=1`:
+
+| Rung | `SL_QUIET` | `SL_PEAK_MIN` | `REG_7D` | hush | `REG_18` OR | `SL_BOOST` | What it isolates |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 0 | 118 dB | 134 | 31 | 116 dB | `0` | 15 dB | Fast 50 ms hush + 16 ms ramp + `-572 Hz` carrier park alone (vs. 12-25 Rung 3) |
+| 1 | 118 dB | 134 | 31 | 116 dB | `0xF807` | 15 dB | Adds `REG_18` analog mic PGA (measure `+dB` jump in `usbvfo mic`) |
+| 2 | 126 dB | 144 | 31 | 124 dB | `0xF807` | 6 dB | Tuned for ~`+10 dB` hotter mic + gentler upward boost |
+| 3 | 134 dB | 150 | 31 | 132 dB | `0xF807` | 6 dB | Tuned for ~`+18 dB` hotter mic |
+| 4 | 126 dB | 144 | 31 | 124 dB | `0xF807` | 0 dB | Zero upward compression (natural dynamic range, zero tail pumping) |
+
+### Recommendations for Claude's Next Bench Run
+
+1. **Run the updated 5-rung ladder (`-D UV_LADDER=1`) on 145.750 MHz with both Pluto IQ and IC-7100 audio:**
+   - Check `usbvfo mic` + `usbvfo r18=4525->fd27` after plugging the cable back in: confirm `p90`/`p99` jump
+     significantly above `-46/-40 dBFS` relative to `p10`/`p50`.
+   - Compare **Rung 0** against `ladder7100.flac` Round 4: the `300 ms` full-volume static tail
+     after each word should collapse to `<= 50 ms` and vanish smoothly without a click.
+   - Compare **Rungs 1–4** on both the **Pluto AGC-free `voice.wav`** and the **IC-7100 recording**
+     to pick the winning `(SL_QUIET, SL_PEAK_MIN, UV_HUSH, SL_BOOST)` defaults for `REG_18 |= 0xF807`.
+2. **Verify `REG_50` bit 15 (`-D UV_TX_MUTE_AF=1`):** run a quick `UV_TX_TEST=1500` tone check on
+   Pluto to confirm `REG_50 |= 0x8000` leaves `REG_70` FSK-hold offsets intact while guaranteeing
+   the FM voice modulator is muted when `REG_18` is hotter; if clean, flip `UV_TX_MUTE_AF` default
+   to `1`.
+3. **Probe 2 m PA floor below `APC = 58` (`-23 dB`):** inspect `UV_TX_LADDER=2` (`APC 0..60` in
+   fine steps) and driver codes `< 0xD7` at `APC = 58` on 2 m. If monotonic steps exist between
+   `-23 dB` and `-45 dB`, extending `sl_map_2m` downward removes the 55 dB cliff between
+   `SL_REST_APC` and `0x0040`, cutting inter-syllable noise even further without hard gating.
+4. **Optional 2 m frequency trim:** Jeff tuned `+60 Hz` (`145.750.06`, matching the `+0.7 ppm`
+   offset noted in item 9 above); once voice quality is locked in, trim `UV_TX_DIAL_HZ` or apply
+   the radio's crystal calibration offset so USB lands dead-on `145.750.00`.
+
+
+### Ladder take 2 on `fix/k6-usbtx-mic-hush` (2026-12-26)
+
+Job k6-usbtrx-ladder-gemini-c ran the five-rung ladder above (build 590cc73, 145.750 MHz,
+the operator talking with the cable out). It recorded with the runner's new `voice.take` step
+(PRs #627 and #629): a 30 s ring, the trigger on the operator's level rise (02:21:18Z; baseline
+-35.9 dBFS, threshold -29.9), the Pluto's AG7EW ident in the first pause 6 s later, and DONE
+after 90 s of quiet. The IC-7100's receive audio is `take7100.flac` (413 s) in the job's results
+on the jobs branch.
+
+**What the numbers say:**
+- **REG_18's preamp works.** On the last over (a REG_18 rung, `r18=4525->fd27`) the mic read
+  `p10=-61 p50=-51 p90=-36 p99=-31 top=-10`, against `-64/-60/-46/-40/-12` on take 1. Speech rose
+  9 dB and the floor 3 dB, so the voice gained about 6 dB over the converter's floor.
+- **The top of the voice is still buried.** On the IC-7100 (`wavstats`, talk vs pause, by
+  1/3 octave), talk stands 19-21 dB over the pauses at 315-630 Hz but only 9 dB at 2 kHz and
+  0.8 dB at 2.5 kHz (take 1: 11.3 and 5.4 dB). Most consonant energy lives in that band. The
+  pause spectrum is the receiver's hiss under its AGC, rising with frequency up to the
+  passband's edge (-13 dBFS at 2-2.5 kHz). So the talk spectrum falls off above 1 kHz while the
+  noise rises. Take 2's talk is 2-5 dB lower than take 1's from 0.8 to 2.5 kHz.
+- **The operator's verdict:** the best stretch was at 45 s in the recording, "but it all sounds
+  pretty horrible." The overs map onto the recording like this. The first voice is the
+  trigger at 29.5 s (over 1, rung 0). The stretch at 37.3 s is the Pluto's ident, a single tone
+  at about 620 Hz carrying 84% of the energy. The next voice is 45.5-54.0 s (over 2), so the
+  best one is most likely **rung 1**: Gemini's rung 0 settings (gate 118 dB, gain floor 134,
+  hush 116 dB, `SL_BOOST` 15 dB) with the REG_18 preamp on. The rungs with the gentler boost
+  (2-4) did not sound better. Intelligibility is still the problem, so the hiss and tail fixes
+  are not enough.
+
+**Questions for the next round:**
+- Where does the 1-3 kHz loss come from: the mic and converter path, the DSP's 13107 window and
+  tables, or the PA's AM-PM on 2 m? A test tone swept 300-3000 Hz through `UV_TX_TEST` (no mic),
+  heard on the Pluto, separates the transmit chain from the mic.
+- Pre-emphasis, for example +6 dB/octave from 1 kHz, before the DSP.
+- A Pluto I/Q capture beside the IC-7100. The IC-7100's AGC shapes both the pauses and the
+  word tails.

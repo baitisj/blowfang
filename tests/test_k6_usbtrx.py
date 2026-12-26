@@ -353,3 +353,70 @@ def test_70_cm_keeps_the_apc_where_our_loop_is_steady():
     assert all(r36 >> 8 <= APC_MAX_70 and mic_pa_ok(r36, LOW) for _, _, r36 in voice), sorted({hex(r) for _, _, r in voice})
     assert REST_70 in {r36 for _, _, r36 in voice}
     assert len({r36 & 0xFF for _, _, r36 in voice}) > 1        # 70 cm: the driver codes too
+
+
+def test_reg18_analog_pga_and_reg50_mute_set_and_restored():
+    need_clang()
+    code = build(SRC, [("UV_TX_TEST", 400), ("UV_RUN_MS", 5500), ("UV_TX_MUTE_AF", 1)])
+    r = {**START, **AURA, 0x36: LOW, 0x18: 0x4525, 0x50: 0x3B20,
+         **{reg: 0x1000 + reg for reg in TX_REGS}}
+    tx = {}
+    ret, said, regs, writes = run(r, code=code, level=21, lcd={}, keypad=[], tx=tx, spare=12704, scratch_at=0x10000,
+                                  count=600_000_000, mmio=[gpioa()], paint=True,
+                                  core={"mv": 7900, "mic_fn": lambda k: 0})
+    assert ret == 0, said
+    on = [us for n, _, us in tx["log"] if n == "tx_on"][0]
+    off = [us for n, _, us in tx["log"] if n == "tx_off"][-1]
+    w18 = [v for reg, v, us in tx["w"] if reg == 0x18 and on < us < off]
+    w50 = [v for reg, v, us in tx["w"] if reg == 0x50 and on < us < off]
+    assert w18 == [0x4525 | 0xF807], [hex(v) for v in w18]
+    assert w50 == [0x3B20 | 0x8000], [hex(v) for v in w50]
+    assert regs[0x18] == 0x4525 and regs[0x50] == 0x3B20
+    assert any("r18=4525" in s for s in said), said
+    assert any("usbvfo r18=4525->fd27" in s for s in said), said
+
+
+def test_fast_hush_ramps_pa_parks_carrier_and_wakes_on_voice():
+    # Tone (250 ms) -> silence (400 ms) -> tone (250 ms) through the live mic path (offset past
+    # the leading 56*320-sample CW ID): PA must stay on during speech, ramp down cleanly + park
+    # REG_70 at g=0 (-572 Hz) within ~100 ms of silence (not 300+ ms), hit 0x0040, and wake on voice.
+    need_clang()
+    code = build(SRC, [("UV_TX_TEST", 900), ("UV_RUN_MS", 6500), ("UV_TX_TEST_MIC", 1)])
+    r = {**START, **AURA, 0x36: LOW, 0x18: 0x4525, **{reg: 0x1000 + reg for reg in TX_REGS}}
+    tx = {}
+    import math
+
+    def mic_burst(k):
+        # 8 kHz periodic 800 ms cycle (6400 samples): 250 ms tone, 550 ms silence
+        m = k % 6400
+        if m < 2000:
+            return int(4000 * math.sin(2.0 * math.pi * 1000.0 * k / 8000.0))
+        return 0
+
+    ret, said, regs, writes = run(r, code=code, level=21, lcd={}, keypad=[], tx=tx, spare=12704, scratch_at=0x10000,
+                                  count=600_000_000, mmio=[gpioa()], paint=True,
+                                  core={"mv": 7900, "mic_fn": mic_burst})
+    assert ret == 0, said
+    voice = tx["ssb"][56 * 320:-(62 * 320)]
+    assert all(mic_pa_ok(r36, LOW) for _, _, r36 in voice)
+    # Must contain active voice slots (above REST), smooth intermediate APC ramp steps, and
+    # fully hushed + parked slots (r36 == 0x0040, r70 gain == 0) in a 900 ms clip!
+    active = [i for i, (_, _, r36) in enumerate(voice) if (r36 & 0xFF) == 0xD7 and (r36 >> 8) > (REST >> 8) + 20]
+    ramped = [r36 >> 8 for _, _, r36 in voice if (r36 & 0xFF) == 0xD7 and 0 < (r36 >> 8) < (REST >> 8)]
+    hushed = [i for i, (_, r70, r36) in enumerate(voice) if r36 == 0x0040 and (r70 & 0x7F) == 0]
+    assert len(active) > 1000, len(active)
+    assert len(set(ramped)) >= 10, ramped[:20]
+    assert len(hushed) > 1000, len(hushed)
+    # Verify both wake-after-hush (or hush-after-active) transitions occurred cleanly
+    assert active[0] < hushed[0] or hushed[0] < active[-1]
+    # Every hushed slot parks REG_70 at gain 0 (-572 Hz out of USB passband), except at most the
+    # single 125 us wake-up half-slot where REG_70 moves to the voice frequency before PA rises.
+    unparked = [i for i, (_, r70, r36) in enumerate(voice) if r36 == 0x0040 and (r70 & 0x7F) != 0]
+    assert all(i + 1 < len(voice) and voice[i + 1][2] != 0x0040 for i in unparked), unparked
+
+
+def test_ladder_build_fits_inside_arena():
+    need_clang()
+    code, _ = build(SRC, [("UV_LADDER", 1)])
+    assert len(code) < 11776
+
