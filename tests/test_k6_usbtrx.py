@@ -460,7 +460,7 @@ def test_mic_settle_soft_gate_rides_consonants_and_fades_clicklessly():
     assert all(r36 != 0x0040 for _, _, r36 in voice[first_wake:first_wake + 4400]), "hush chopped stop consonant or soft word ending!"
     # 4. 400 ms NOISY pause after soft word ending MUST taper silently (APC <= 48 in <= 65 ms),
     #    close deterministically to 0x0040 in 60..95 ms (beating RX AGC hiss climb), and stay
-    #    chatter-free across the 200 ms warm-muted -> cold-muted pause!
+    #    chatter-free across the 250 ms warm-muted -> cold-muted pause!
     after_word = voice[first_wake + 4400:]
     hushed_pause = [i for i, (_, r70, r36) in enumerate(after_word) if r36 == 0x0040 and (r70 & 0x7F) == 0]
     assert len(hushed_pause) > 1600, len(hushed_pause)

@@ -135,10 +135,10 @@ typedef struct {
 #define UV_HUSH_REL (30 * 256)   /* Q8 dB below peak to close (spares quiet unstressed words) */
 #endif
 #ifndef UV_HUSH_HANG
-#define UV_HUSH_HANG 280u        /* slots: 70 ms PA mute (cuts 0x0040 before RX AGC climbs on APC 45) */
+#define UV_HUSH_HANG 320u        /* slots: 80 ms PA mute (Take 10 rung 2, the operator's pick) */
 #endif
 #ifndef UV_HUSH_WARM
-#define UV_HUSH_WARM 800u        /* slots: 200 ms warm-muted window (soft words reopen easily) */
+#define UV_HUSH_WARM 1000u       /* slots: 250 ms warm-muted window (soft words reopen easily) */
 #endif
 #ifndef UV_HUSH_WARM_HYST
 #define UV_HUSH_WARM_HYST 0      /* Q8 dB extra reopen margin while warm-muted (0 = thr_close) */
@@ -175,9 +175,9 @@ typedef struct {
    Decouples RF PA mute (0x0040 at 70-80 ms, beating IC-7100 AGC climb on APC=45 so hiss stays
    ~5 ms) from cold-gate +3 dB hysteresis (waits 200-250 ms so soft words after 70-100 ms gaps
    like "meters"/"eight"/"is" still wake easily at +5..+6 dB):
-   0: default (70 ms PA mute, 200 ms warm window, +5 dB warm reopen)
+   0: short mute (70 ms PA mute, 200 ms warm window, +5 dB warm reopen)
    1: anti-chatter guard (70 ms PA mute, 200 ms warm window, +6 dB warm reopen)
-   2: wider cushion (80 ms PA mute, 250 ms warm window, +5 dB warm reopen)
+   2: default (80 ms PA mute, 250 ms warm window, +5 dB warm reopen): wider cushion
    3: Take 9 R2 control (110 ms coupled PA mute + cold lock, direct A/B baseline) */
 static const int32_t UV_RUNGS[UV_RUNG_N][3] = {
     {280, 800, 0},
