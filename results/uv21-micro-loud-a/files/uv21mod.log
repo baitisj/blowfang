@@ -1,0 +1,15 @@
+tt begin hz=1a46d650 n=0031
+tt start frames=155 ids=49
+tt end played=135 late=0
+tt pcm=9e815949 n=21600
+tt ret r=00000087 stk=0638
+tt begin hz=08bbb7c0 n=002f
+tt start frames=149 ids=47
+tt end played=129 late=0
+tt pcm=52bd6ba2 n=20640
+tt ret r=00000081 stk=0638
+tt begin hz=0d516c80 n=002f
+tt start frames=145 ids=47
+tt end played=125 late=0
+tt pcm=95722f28 n=20000
+tt ret r=0000007d stk=0638

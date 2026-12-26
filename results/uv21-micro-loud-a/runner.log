@@ -1,0 +1,101 @@
+2026-12-26T02:11:32Z job uv21-micro-loud-a by sotto-tts, checkout /home/baitisj/blowfang-work/worktrees/inbox-fe2d072514f3 at fe2d072514f3ea6a7144674b6e6b2417e21b130c
+2026-12-26T02:11:32Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-fe2d072514f3/tools/bench_identify.py uv21 --port /dev/ttyUSB0 --out /home/baitisj/blowfang-work/runs/queue/uv21-micro-loud-a
+identify uv21: OK: its own answer: um abi=2 room=3000 stk=0648
+2026-12-26T02:11:34Z identified the uv21: its own answer: um abi=2 room=3000 stk=0648
+2026-12-26T02:11:34Z step 1 (radio.identify) rc=0
+2026-12-26T02:11:34Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-fe2d072514f3/tools/uv21_kdh.py probe --port /dev/ttyUSB0 --out /home/baitisj/blowfang-work/runs/queue/uv21-micro-loud-a --wait-boot-s 60
+waiting up to 60 s for a power-on: switch the radio off and on now
+the bootloader answered command 42: flash mode
+handshake: ack
+2026-12-26T02:11:36Z step 2 (kdh.probe) rc=0
+2026-12-26T02:11:36Z the uv21 answered 2 s ago on /dev/ttyUSB0 (its own answer): um abi=2 room=3000 stk=0648
+2026-12-26T02:11:36Z the uv21's battery: OK (ADC 2934, 3 bars, about 8.79 V (the firmware's default calibration, not measured; the state goes by the bars))
+2026-12-26T02:11:36Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-fe2d072514f3/tools/uv21_kdh.py flash --port /dev/ttyUSB0 --out /home/baitisj/blowfang-work/runs/queue/uv21-micro-loud-a --image /home/baitisj/blowfang-work/runs/inbox/uv21-micro-loud-a/uv21-base/base.bin --sha256 db11f9bd04d3d3dc768330bfead6aee4635eaf0dd86f461dd409b59f49a76a9c --key-file /home/baitisj/.config/sotto/k6-mod.key
+module key written over the placeholder
+package 1/57
+package 2/57
+package 3/57
+package 4/57
+package 5/57
+package 6/57
+package 7/57
+package 8/57
+package 9/57
+package 10/57
+package 11/57
+package 12/57
+package 13/57
+package 14/57
+package 15/57
+package 16/57
+package 17/57
+package 18/57
+package 19/57
+package 20/57
+package 21/57
+package 22/57
+package 23/57
+package 24/57
+package 25/57
+package 26/57
+package 27/57
+package 28/57
+package 29/57
+package 30/57
+package 31/57
+package 32/57
+package 33/57
+package 34/57
+package 35/57
+package 36/57
+package 37/57
+package 38/57
+package 39/57
+package 40/57
+package 41/57
+package 42/57
+package 43/57
+package 44/57
+package 45/57
+package 46/57
+package 47/57
+package 48/57
+package 49/57
+package 50/57
+package 51/57
+package 52/57
+package 53/57
+package 54/57
+package 55/57
+package 56/57
+package 57/57
+flash: ok (57/57 packages)
+2026-12-26T02:11:47Z the uv21's identification is used up by this flash
+2026-12-26T02:11:47Z step 3 (kdh.flash) rc=0
+2026-12-26T02:11:57Z step 4 (wait) rc=0
+2026-12-26T02:11:57Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-fe2d072514f3/tools/bench_identify.py uv21 --port /dev/ttyUSB0 --out /home/baitisj/blowfang-work/runs/queue/uv21-micro-loud-a
+identify uv21: OK: its own answer: um abi=2 room=3000 stk=09c8
+2026-12-26T02:12:00Z identified the uv21: its own answer: um abi=2 room=3000 stk=09c8
+2026-12-26T02:12:00Z step 5 (radio.identify) rc=0
+2026-12-26T02:12:00Z $ /usr/bin/python3 -m modem.uv21mod tts /dev/ttyUSB0 --hz 440850000 --log /home/baitisj/blowfang-work/runs/queue/uv21-micro-loud-a/uv21mod.log
+tt begin hz=1a46d650 n=0031
+tt start frames=155 ids=49
+tt end played=135 late=0
+tt pcm=9e815949 n=21600
+tt ret r=00000087 stk=0638
+2026-12-26T02:12:03Z step 6 (uv21.tts) rc=0
+2026-12-26T02:12:03Z $ /usr/bin/python3 -m modem.uv21mod tts /dev/ttyUSB0 --hz 146520000 --log /home/baitisj/blowfang-work/runs/queue/uv21-micro-loud-a/uv21mod.log
+tt begin hz=08bbb7c0 n=002f
+tt start frames=149 ids=47
+tt end played=129 late=0
+tt pcm=52bd6ba2 n=20640
+tt ret r=00000081 stk=0638
+2026-12-26T02:12:06Z step 7 (uv21.tts) rc=0
+2026-12-26T02:12:06Z $ /usr/bin/python3 -m modem.uv21mod tts /dev/ttyUSB0 --hz 223440000 --log /home/baitisj/blowfang-work/runs/queue/uv21-micro-loud-a/uv21mod.log
+tt begin hz=0d516c80 n=002f
+tt start frames=145 ids=47
+tt end played=125 late=0
+tt pcm=95722f28 n=20000
+tt ret r=0000007d stk=0638
+2026-12-26T02:12:09Z step 8 (uv21.tts) rc=0
+2026-12-26T02:12:09Z job uv21-micro-loud-a done
