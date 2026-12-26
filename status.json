@@ -4,21 +4,19 @@
  "autoupdate": true,
  "paused": null,
  "ic7100_held": null,
- "running": {
-  "id": "k6-usbtrx-ladder-soft-c",
-  "who": "usbvfo",
-  "since": "2026-12-26T15:40:04Z"
- },
+ "running": null,
  "waiting": [],
- "last_poll": "2026-12-26T16:02:28Z",
+ "last_poll": "2026-12-26T16:06:11Z",
  "error": null,
  "update": null,
  "battery": {
   "k6": {
-   "utc": "2026-12-26T16:00:46Z",
-   "state": "UNKNOWN",
-   "why": "a job holds its cable, and no battery line reached the job's logs since the last look",
-   "seen": "2026-12-26T15:40:11Z"
+   "utc": "2026-12-26T16:06:10Z",
+   "state": "CHARGER",
+   "why": "8560 mV: on the charger or just off it",
+   "mv": 8560,
+   "bars": 4,
+   "seen": "2026-12-26T16:06:10Z"
   },
   "uv21": {
    "utc": "2026-12-26T16:00:50Z",
@@ -67,5 +65,5 @@
   "since": null
  },
  "k6_resident": null,
- "updated": "2026-12-26T16:02:28Z"
+ "updated": "2026-12-26T16:06:11Z"
 }

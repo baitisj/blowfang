@@ -1,0 +1,9 @@
+{
+ "name": "VOICE TAKE",
+ "phase": "done",
+ "file": "k6mod.log",
+ "start_utc": "2026-12-26T15:40:43Z",
+ "how": "talk: the level starts the recording; the Pluto sends AG7EW in the first pause",
+ "armed_utc": "2026-12-26T15:40:43Z",
+ "done_utc": "2026-12-26T16:01:06Z"
+}

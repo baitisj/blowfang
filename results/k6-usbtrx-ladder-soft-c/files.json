@@ -1,0 +1,59 @@
+[
+ {
+  "name": "arm.json",
+  "bytes": 268,
+  "sha256": "467f33a527acc473365e594fa26fe60ec38656abb6d9001b469d9d3d61ae3e08",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-ladder-soft-c/arm.json"
+ },
+ {
+  "name": "take7100.json",
+  "bytes": 1754,
+  "sha256": "51a26c0a893718fe4434e68f835725d4f73df04d5a594f8016db667e3e3f62c0",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-ladder-soft-c/take7100.json"
+ },
+ {
+  "name": "mod.run.out",
+  "bytes": 2324,
+  "sha256": "105269343be0f648466a9ffc2d6f39df4df4266b0bc953851414516c234a56aa",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-ladder-soft-c/mod.run.out"
+ },
+ {
+  "name": "take7100_stats.json",
+  "bytes": 3964,
+  "sha256": "295cd1690c9c242052df2e9b2805ddb818a8fbfd7faaa361e218567ba023d218",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-ladder-soft-c/take7100_stats.json"
+ },
+ {
+  "name": "logger.out",
+  "bytes": 21870,
+  "sha256": "8037d47291b6c5d1b0c12beabb29f4f26b2709a0b1f188f1c64a013f64099a15",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-ladder-soft-c/logger.out"
+ },
+ {
+  "name": "k6mod.log",
+  "bytes": 24918,
+  "sha256": "5928b02696cf90c3a5f8f819e86e124b410d929e9051268a41a2383f015611b1",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-ladder-soft-c/k6mod.log"
+ },
+ {
+  "name": "take7100.flac",
+  "bytes": 4156488,
+  "sha256": "e8f49806aa55e80f0f9dfd21b91e30970f58bb658abf8f4e1839de21cdfba999",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-ladder-soft-c/take7100.flac"
+ },
+ {
+  "name": "take7100.wav",
+  "bytes": 10521644,
+  "sha256": "4d4d0bae0b231c11cf26362ae042a557a27b66b2558b8d0c9e9658449dc6b5f6",
+  "returned": false,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-ladder-soft-c/take7100.wav",
+  "kept": "not text or FLAC (other audio, IQ, images and dumps stay on hamlet)"
+ }
+]
