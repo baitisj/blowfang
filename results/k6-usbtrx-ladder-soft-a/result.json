@@ -7,6 +7,14 @@
   "commit": "cb34c4c7410cc602ebc48edec4e4ec70da2b5b8e",
   "path": "jobs/k6-usbtrx-ladder-soft-a"
  },
+ "arm": {
+  "name": "VOICE TAKE",
+  "phase": "armed",
+  "file": "k6mod.log",
+  "start_utc": "2026-12-26T07:48:12Z",
+  "how": "talk: the level starts the recording; the Pluto sends AG7EW in the first pause",
+  "armed_utc": "2026-12-26T07:48:12Z"
+ },
  "runner_commit": "523980d1042836e68bb5053b1c0a6c95579c5150",
- "updated": "2026-12-26T07:47:30Z"
+ "updated": "2026-12-26T07:48:16Z"
 }
