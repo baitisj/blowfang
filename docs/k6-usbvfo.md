@@ -612,3 +612,33 @@ audit without breaking level-21 images or existing 8 kHz mic modules:
   doubling), uses `alpha = 0.625` pre-emphasis (`+7.0 dB` across 300–2600 Hz), and appends `16k`
   to `usbvfo r18=... 7d=...`. On a level-21 base it falls back transparently to `KM_MIC_OPEN`
   (8 kHz ZOH, `alpha = 0.5`, `8k`).
+
+### Ladder take 4 on the level-22 base (16 kHz mic, 2026-12-26)
+
+The K6 was flashed with `516b87d` (main plus `feat/k6-mic-16k-ssbtx-dedup`, API level 22) by job
+`k6-usbtrx-flash22-c`. Its battery read 8,560 mV. In a tone test the module said
+`r18=4525->fd27 7d=18 16k`, with `dry=2 late=0`. Job `k6-usbtrx-ladder16k-a` then ran the same
+five rungs as take 3, with `voice.take`. The trigger came at 05:25:37Z and the recording is 269 s
+long: `results/k6-usbtrx-ladder16k-a/files/take7100.flac` on the jobs branch.
+
+- Talk over pause from 47 s on (after the ident), against take 3 over the same span:
+
+| Band (Hz) | Take 3 (8 kHz) | Take 4 (16 kHz) |
+| --- | --- | --- |
+| 250-400 | 15.1 dB | 14.4 dB |
+| 400-630 | 17.8 dB | 16.3 dB |
+| 630-1000 | 12.3 dB | 11.9 dB |
+| 1000-1250 | 9.4 dB | 9.6 dB |
+| 1250-1600 | 10.4 dB | 11.4 dB |
+| 1600-2000 | 10.0 dB | 11.0 dB |
+| 2000-2250 | 10.1 dB | 10.1 dB |
+| 2250-2500 | 9.6 dB | 10.3 dB |
+| 2500-2800 | 7.5 dB | 9.1 dB |
+| 2800-3150 | 8.6 dB | 9.2 dB |
+
+- So 16 kHz sampling gains about 1-1.6 dB from 1.25 to 2.8 kHz, and loses up to 1.5 dB under
+  630 Hz.
+- The overs came at irregular lengths this time, and the spectral tilt doesn't repeat cleanly
+  every five, so I couldn't tell which over used which rung.
+- Mic, last over: p10 -57, p50 -54, p90 -40, p99 -30, top -22 dB FS. At 16 kHz the base removes
+  DC, so these figures don't compare exactly with take 3's.
