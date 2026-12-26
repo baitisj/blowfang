@@ -19,3 +19,9 @@ Failed: no 'um end' in 30.0 s
 2026-12-26T02:34:02Z step 2 (logger) rc=0
 2026-12-26T02:34:02Z ARMED 2026-12-26T02:34:02Z: UV21 AF TEST waits for its go (key PTT)
 2026-12-26T02:34:02Z step 3 (arm) rc=0
+2026-12-26T03:16:05Z step 4 (wait) rc=1 (cancelled)
+2026-12-26T03:16:05Z step 5 (wait) rc=1 (refused: cancelled)
+2026-12-26T03:16:05Z step 6 (wait) rc=1 (refused: cancelled)
+2026-12-26T03:16:05Z step 7 (wait) rc=1 (refused: cancelled)
+2026-12-26T03:16:05Z stopping the job's background logger still running at its end
+2026-12-26T03:16:05Z job uv21-afload-b cancelled: step 7 (wait): refused: cancelled

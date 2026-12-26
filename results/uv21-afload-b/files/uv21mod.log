@@ -1,0 +1,2 @@
+af ready 30=bff1 37=9d1f 47=6140 48=b3ff
+ARM ready name=UV21_AF_TEST go=PTT dtmf=-1 cue=0 wait_s=7200

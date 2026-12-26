@@ -1,7 +1,75 @@
 {
  "id": "uv21-afload-b",
- "status": "running",
- "since": "2026-12-26T02:33:18Z",
+ "who": "afload",
+ "started": "2026-12-26T02:33:27Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "mod.run",
+   "started": "2026-12-26T02:33:27Z",
+   "ended": "2026-12-26T02:34:00Z",
+   "rc": 1
+  },
+  {
+   "n": 2,
+   "do": "logger",
+   "started": "2026-12-26T02:34:00Z",
+   "ended": "2026-12-26T02:34:02Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "arm",
+   "started": "2026-12-26T02:34:02Z",
+   "ended": "2026-12-26T02:34:02Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "wait",
+   "started": "2026-12-26T02:34:02Z",
+   "ended": "2026-12-26T03:16:05Z",
+   "rc": 1,
+   "why": "cancelled"
+  },
+  {
+   "n": 5,
+   "do": "wait",
+   "started": "2026-12-26T03:16:05Z",
+   "ended": "2026-12-26T03:16:05Z",
+   "rc": 1,
+   "why": "refused: cancelled"
+  },
+  {
+   "n": 6,
+   "do": "wait",
+   "started": "2026-12-26T03:16:05Z",
+   "ended": "2026-12-26T03:16:05Z",
+   "rc": 1,
+   "why": "refused: cancelled"
+  },
+  {
+   "n": 7,
+   "do": "wait",
+   "started": "2026-12-26T03:16:05Z",
+   "ended": "2026-12-26T03:16:05Z",
+   "rc": 1,
+   "why": "refused: cancelled"
+  }
+ ],
+ "status": "cancelled",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-30f841318dc6",
+ "head": "30f841318dc65432b154ea97aa712562637ae060",
+ "sources": "/home/baitisj/blowfang-work/worktrees/src-5ac81ac7e90c",
+ "sources_head": "5ac81ac7e90ca60a4e0a303271d16ee1bc689c71",
+ "reason": "step 7 (wait): refused: cancelled",
+ "ended": "2026-12-26T03:16:05Z",
+ "battery": {
+  "uv21": {
+   "state": "SILENT",
+   "why": "no line from the UV-21 at all: off, browned out or not in SURF"
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "d9851dce87604c0935663460377af40077691580",
@@ -19,5 +87,5 @@
   "wait_s": "7200"
  },
  "runner_commit": "fe2d072514f3ea6a7144674b6e6b2417e21b130c",
- "updated": "2026-12-26T02:34:04Z"
+ "updated": "2026-12-26T03:16:31Z"
 }
