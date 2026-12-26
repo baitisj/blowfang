@@ -5,8 +5,14 @@
  "paused": null,
  "ic7100_held": null,
  "running": null,
- "waiting": [],
- "last_poll": "2026-12-26T08:27:56Z",
+ "waiting": [
+  {
+   "id": "uv21-voicecut2-a",
+   "who": "voicecut2",
+   "not_before": null
+  }
+ ],
+ "last_poll": "2026-12-26T08:33:06Z",
  "error": null,
  "update": null,
  "battery": {
@@ -65,5 +71,5 @@
   "since": null
  },
  "k6_resident": null,
- "updated": "2026-12-26T08:28:42Z"
+ "updated": "2026-12-26T08:33:06Z"
 }

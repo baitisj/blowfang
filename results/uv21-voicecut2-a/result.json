@@ -1,0 +1,12 @@
+{
+ "id": "uv21-voicecut2-a",
+ "status": "queued",
+ "queued": "2026-12-26T08:33:06Z",
+ "inbox": {
+  "branch": "claude/bench-jobs",
+  "commit": "a6ac3744237e6021c1f06b09846980d3e1f46167",
+  "path": "jobs/uv21-voicecut2-a"
+ },
+ "runner_commit": "3d296e440fd18ddda7a7ba1853f6b2264d594516",
+ "updated": "2026-12-26T08:33:06Z"
+}
