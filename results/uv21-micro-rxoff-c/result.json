@@ -1,7 +1,64 @@
 {
  "id": "uv21-micro-rxoff-c",
- "status": "running",
- "since": "2026-12-26T03:33:20Z",
+ "who": "sotto-tts",
+ "started": "2026-12-26T03:33:56Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "logger",
+   "started": "2026-12-26T03:33:56Z",
+   "ended": "2026-12-26T03:33:58Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "wait",
+   "started": "2026-12-26T03:33:58Z",
+   "ended": "2026-12-26T04:08:00Z",
+   "rc": 1,
+   "why": "cancelled"
+  },
+  {
+   "n": 3,
+   "do": "wait",
+   "started": "2026-12-26T04:08:00Z",
+   "ended": "2026-12-26T04:08:00Z",
+   "rc": 1,
+   "why": "refused: cancelled"
+  },
+  {
+   "n": 4,
+   "do": "wait",
+   "started": "2026-12-26T04:08:00Z",
+   "ended": "2026-12-26T04:08:00Z",
+   "rc": 1,
+   "why": "refused: cancelled"
+  },
+  {
+   "n": 5,
+   "do": "wait",
+   "started": "2026-12-26T04:08:00Z",
+   "ended": "2026-12-26T04:08:00Z",
+   "rc": 1,
+   "why": "refused: cancelled"
+  }
+ ],
+ "status": "cancelled",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-30f841318dc6",
+ "head": "30f841318dc65432b154ea97aa712562637ae060",
+ "reason": "step 5 (wait): refused: cancelled",
+ "ended": "2026-12-26T04:08:00Z",
+ "battery": {
+  "k6": {
+   "state": "CHARGER",
+   "why": "8560 mV: on the charger or just off it",
+   "mv": 8560
+  },
+  "uv21": {
+   "state": "SILENT",
+   "why": "no line from the UV-21 at all: off, browned out or not in SURF"
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "8d78b4f10021dc21a1535a88b19975a7057d79f8",
@@ -19,5 +76,5 @@
   ]
  },
  "runner_commit": "30f841318dc65432b154ea97aa712562637ae060",
- "updated": "2026-12-26T03:33:20Z"
+ "updated": "2026-12-26T04:08:32Z"
 }

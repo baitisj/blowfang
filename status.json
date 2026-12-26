@@ -17,16 +17,17 @@
  "update": null,
  "battery": {
   "k6": {
-   "utc": "2026-12-26T04:04:48Z",
-   "state": "UNKNOWN",
-   "why": "a job holds its cable, and no battery line reached the job's logs since the last look",
-   "seen": "2026-12-26T03:33:31Z"
+   "utc": "2026-12-26T04:08:07Z",
+   "state": "CHARGER",
+   "why": "8560 mV: on the charger or just off it",
+   "mv": 8560,
+   "seen": "2026-12-26T04:08:07Z"
   },
   "uv21": {
-   "utc": "2026-12-26T04:04:48Z",
-   "state": "UNKNOWN",
-   "why": "a job holds its cable, and no battery line reached the job's logs since the last look",
-   "seen": "2026-12-26T03:33:56Z"
+   "utc": "2026-12-26T04:08:32Z",
+   "state": "SILENT",
+   "why": "no line from the UV-21 at all: off, browned out or not in SURF",
+   "seen": "2026-12-26T04:08:32Z"
   },
   "rt950": {
    "utc": "2026-12-26T04:05:13Z",
@@ -66,5 +67,5 @@
   "since": null
  },
  "k6_resident": null,
- "updated": "2026-12-26T04:08:00Z"
+ "updated": "2026-12-26T04:08:32Z"
 }

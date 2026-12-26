@@ -1,0 +1,9 @@
+2026-12-26T03:33:56Z job uv21-micro-rxoff-c by sotto-tts, checkout /home/baitisj/blowfang-work/worktrees/inbox-30f841318dc6 at 30f841318dc65432b154ea97aa712562637ae060
+2026-12-26T03:33:56Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/bin/k6_bench.py serial-hold sotto-tts -- timeout -s INT --kill-after=10 11000 /usr/bin/python3 -m modem.k6_harness listen --k6 /dev/ttyUSB0 --log /home/baitisj/blowfang-work/runs/queue/uv21-micro-rxoff-c/uv21.log
+2026-12-26T03:33:58Z step 1 (logger) rc=0
+2026-12-26T04:08:00Z step 2 (wait) rc=1 (cancelled)
+2026-12-26T04:08:00Z step 3 (wait) rc=1 (refused: cancelled)
+2026-12-26T04:08:00Z step 4 (wait) rc=1 (refused: cancelled)
+2026-12-26T04:08:00Z step 5 (wait) rc=1 (refused: cancelled)
+2026-12-26T04:08:00Z stopping the job's background logger still running at its end
+2026-12-26T04:08:00Z job uv21-micro-rxoff-c cancelled: step 5 (wait): refused: cancelled
