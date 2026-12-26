@@ -952,3 +952,107 @@ Levels, jumps and fragments as in take 7's table, then two new measures, from 58
 **For the next build:** rung 3's 70 ms hang is the best starting point here, with rungs around and
 above it (take 7's shortest was 80 ms), and the fast close on deep nulls left off. More overs per
 rung, with the same sentence each time, would tell the rungs apart.
+
+### Ladder take 9 on the longer hold (2026-12-26)
+
+Job `k6-usbtrx-ladder-soft-e` ran the module from `7a6a7d6` (`fix/k6-usbtx-soft-gate`, not
+merged here), on the level-22 base, with `voice.take`. The trigger came at 17:34:00Z, the
+recording is 335 s long, and the K6 confirmed `16k`. The recording is
+`results/k6-usbtrx-ladder-soft-e/files/take7100.flac` on the jobs branch. The ladder has four rungs:
+
+| Rung | Margin, rel, hang, grace |
+| --- | --- |
+| 0 | +5 dB, 30 dB, 90 ms, 25 ms |
+| 1 | +6 dB, 29 dB, 70 ms, 25 ms |
+| 2 | +5 dB, 30 dB, 110 ms, 25 ms |
+| 3 | +5 dB, 30 dB, 135 ms, 30 ms |
+
+**The operator's notes, over by over.** Overs are numbered from 0, as the operator did, so over *n*
+is rung *n* mod 4. Cuts and hiss are measured as in take 8; "last" is the hiss after the over's
+last measured word.
+
+| Over | At | Rung | Operator's note | Cuts | Longest | All cuts | Hiss, median | Hiss, longest | Hiss, last |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 0 | 0:29 | 0 | good | 8 | 50 ms | 240 ms | 25 ms | 45 ms | 5 ms |
+| 1 | 0:56 | 1 | bad | 9 | 80 ms | 325 ms | 0 ms | 60 ms | 0 ms |
+| 2 | 1:09 | 2 | a bit of trailing noise | 2 | 65 ms | 85 ms | 45 ms | 55 ms | 50 ms |
+| 3 | 1:23 | 3 | good | 3 | 25 ms | 65 ms | 15 ms | 55 ms | 30 ms |
+| 4 | 1:37 | 0 | harsh and clipped | 3 | 55 ms | 120 ms | 5 ms | 85 ms | 85 ms |
+| 5 | 1:51 | 1 | harsh and clipped | 7 | 65 ms | 280 ms | 5 ms | 10 ms | 5 ms |
+| 6 | 2:04 | 2 | very good | 2 | 30 ms | 60 ms | 38 ms | 90 ms | 0 ms |
+| 7 | 2:18 | 3 | good, a bit noisy on the tail | 3 | 25 ms | 70 ms | 75 ms | 145 ms | 130 ms |
+| 8 | 2:32 | 0 | multiple clips | 7 | 80 ms | 245 ms | 22 ms | 80 ms | 40 ms |
+| 9 | 2:45 | 1 | multiple clips | 8 | 50 ms | 265 ms | 0 ms | 15 ms | 15 ms |
+| 10 | 2:59 | 2 | good; "okay again" | 3 | 35 ms | 80 ms | 50 ms | 110 ms | 110 ms |
+| 11 | 3:13 | 3 | good; "okay again" | 1 | 55 ms | 55 ms | 55 ms | 65 ms | 60 ms |
+| 12 | 3:28 | 0 | good; "very good" | 3 | 55 ms | 110 ms | 25 ms | 35 ms | 5 ms |
+| 13 | 3:42 | 1 | clipped | 7 | 70 ms | 285 ms | 15 ms | 65 ms | 0 ms |
+| 14 | 3:55 | 2 | unclear: listed with the good overs, then "mildly unpleasant" | 5 | 75 ms | 265 ms | 5 ms | 45 ms | 45 ms |
+| 15 | 4:10 | 3 | unclear: listed with the good overs, then "clipped on end" | 1 | 30 ms | 30 ms | 35 ms | 85 ms | 35 ms |
+| 16 | 4:23 | 0 | none | 3 | 50 ms | 100 ms | 15 ms | 70 ms | 70 ms |
+| 17 | 4:38 | 1 | none | 14 | 60 ms | 440 ms | 0 ms | 45 ms | 20 ms |
+| 18 | 4:54 | 2 | none | 5 | 35 ms | 145 ms | 60 ms | 115 ms | 115 ms |
+
+Overs 14 and 15 appear twice in the notes, once good and once not, so they are left unclear. Over 0
+stops for 2.4 s and goes on at 0:37 under the Pluto's ident.
+
+**The pattern by rung:**
+
+| Rung | Hang | Overs with a note | By ear | Cuts per second | Hiss, median |
+| --- | --- | --- | --- | --- | --- |
+| 0 | 90 ms | 0, 4, 8, 12 | 2 good, 2 clipped | 1.09 | 15 ms |
+| 1 | 70 ms | 1, 5, 9, 13 | 0 good, 4 bad (3 of them called clipped) | 2.04 | 5 ms |
+| 2 | 110 ms | 2, 6, 10, 14 | 2 good, 1 with trailing noise, 1 unclear | 0.49 | 35 ms |
+| 3 | 135 ms | 3, 7, 11, 15 | 3 good (1 with a noisy tail), 1 unclear | 0.40 | 35 ms |
+
+- The rung order is still inferred from the module's code, but the recording now backs it. After a
+  word the receiver's hiss takes longer to come back on every fourth over from over 1 than on the
+  overs beside it, which fits the shortest hang. The same check fits the order assumed for take 8.
+- **Clipping, measures and ear mostly agree.** Of the six overs with 7 or more cuts and a note, five
+  were bad by ear (1, 5, 8, 9, 13) and one was good (0). Of the eight with 5 or fewer and a clear
+  note, one was clipped (4) and seven weren't. Overs 0 and 4, both rung 0, are the misses.
+- **Tail noise, partly.** Over 7, "noisy on the tail", has the longest hiss of all (75 ms median,
+  145 ms at most). Over 2, "trailing noise", doesn't stand out: 45 ms, less than overs 10 and 11,
+  which had no such note. Both noted tails are on the two longest hangs.
+- **Over 15's clipped end isn't in the measures.** It has one 30 ms cut. A last word cut short with
+  nothing after it isn't counted as a cut, and the recording can't tell the gate closing from the
+  PTT being let go.
+- **Take 8's 100 ms lead didn't hold.** No cut in take 9 reached 100 ms, and overs were still
+  clipped. Here the number of cuts goes with the ear better than the longest one does.
+- **Take 8's rung 3 lead didn't hold either.** Rung 1 here has the same hang, margin and rel (70 ms,
+  +6 dB, 29 dB), with a longer grace and the new counter. That setting was satisfactory in 2 of 2
+  overs in take 8, and bad in 4 of 4 here.
+
+**Against takes 5 to 8**, talk over pause from 48 s on:
+
+| Band (Hz) | Take 5 | Take 8 | Take 9 |
+| --- | --- | --- | --- |
+| 250-400 | 16.3 dB | 12.9 dB | 11.9 dB |
+| 400-630 | 18.3 dB | 16.4 dB | 15.8 dB |
+| 630-1000 | 13.9 dB | 15.1 dB | 12.6 dB |
+| 1000-1250 | 11.6 dB | 8.9 dB | 9.8 dB |
+| 1250-1600 | 13.7 dB | 11.9 dB | 12.6 dB |
+| 1600-2000 | 13.6 dB | 12.2 dB | 12.8 dB |
+| 2000-2250 | 13.3 dB | 10.1 dB | 10.6 dB |
+| 2250-2500 | 13.6 dB | 11.7 dB | 12.7 dB |
+| 2500-2800 | 12.3 dB | 6.3 dB | 9.4 dB |
+| 2800-3150 | 11.5 dB | 9.8 dB | 11.9 dB |
+
+| | Take 5 | Take 6 | Take 7 | Take 8 | Take 9 |
+| --- | --- | --- | --- | --- | --- |
+| Hiss after a word, median | 125 ms | 10 ms | 70 ms | 5 ms | 15 ms |
+| Cuts per second of connected speech | 0.44 | 1.90 | 1.22 | 3.08 | 0.82 |
+
+- Rungs 2 and 3 cut into speech about as rarely as take 5, with about 35 ms of hiss after a word
+  against its 125 ms.
+- Take 5 still has more talk over pause in 9 of the 10 bands, by up to 4.4 dB.
+
+**What this supports for the next build:**
+
+- Dropping the 70 ms hang, and holding for 110 ms or more. None of the six clearly noted overs on
+  rungs 2 and 3 was called clipped.
+- It doesn't choose between 110 and 135 ms. Each has one unclear over and one note about noise.
+- It doesn't show that the hang alone made the difference between rung 1 and the rest, because its
+  margin and rel differ too. Rungs 0, 2 and 3 share theirs, and among those the cuts fall as the
+  hang grows.
+- It doesn't show why the longer hangs leave more hiss, or that 35 ms is the least they can reach.
