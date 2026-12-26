@@ -568,4 +568,30 @@ audit without breaking level-21 images or existing 8 kHz mic modules:
   to `usbvfo r18=... 7d=...`. On a level-21 base it falls back transparently to `KM_MIC_OPEN`
   (8 kHz ZOH, `alpha = 0.5`, `8k`).
 
+### Take 3 listening fixes: clickless soft gate (`fix/k6-usbtx-soft-gate`)
+
+Listening to Take 3 (`k6-usbtrx-ladder-wb-a`, PR #633) confirmed major intelligibility gains
+(2.25–2.5 kHz talk-over-pause jumped from 0.3 to 11.4 dB) while isolating two remaining issues:
+- **CQ 9 (2:00) & CQ 14 (2:38) were Rung 4 (`hush = 0`):** leaving the PA at `APC = 54` (`-41.6 dB`)
+  without hush let bench-range IC-7100 AGC pull pre-emphasized 8 kHz aliased noise up to `-38 dBFS`
+  in every pause. PA hush must stay on.
+- **Mid-word noise gating & chirps on Rungs 0–3:** `UV_HUSH_HANG = 50 ms` fired inside 50–100 ms
+  stop-consonant closures (26–39 short drops and 15–20 >15 dB slams per 6 s over); `REG_70` jumped
+  to `-572 Hz` at the *start* of ramp-down while the PA was still active; wake-up had 0 ms attack
+  and 0 dB hysteresis; `SL_QUIET` (`116–118 dB`) + boosted `s->want` bit into soft word tails.
+
+**Fixed in `c/k6/mod/usbtx.h` (stacked on `feat/k6-mic-16k-ssbtx-dedup`, module-only):**
+- **Unboosted relative detector + 4 dB Schmitt hysteresis:** undoes `sl_step()`'s `SL_COMP`/`SL_BOOST`
+  before comparing against `UV_HUSH_REL = 30 dB`; closes at `112 dB` / `-30 dB` and opens at
+  `116 dB` / `-26 dB`, with default `SL_QUIET = 112 dB` (`28672`) and `SL_PEAK_MIN = 134`.
+- **140 ms hold (`UV_HUSH_HANG = 560` slots):** rides cleanly over stop consonants without chopping.
+- **Clickless 64 ms release + 10.75 ms attack (`hush_env` 0..256):** smoothly glides APC between
+  2 m PA cutoff (`44`) and target APC while keeping `REG_70` locked on voice phase, parking
+  `REG_70 = 0` and switching to `0x0040` **only** once `hush_env == 0`.
+- **Two-level pre-emphasis & updated 5-rung ladder:** `preemph = 1` gentle `+3.4 dB` presence lift
+  (`3/8` at 16 kHz, `2/8` at 8 kHz) and `preemph = 2` brighter `+5.5 dB` lift (`4/8`), with all
+  five ladder rungs keeping the soft gate enabled (rungs 0–2 sweep tilt `0/1/2`; rungs 3/1/4 sweep
+  gate threshold `110/112/114 dB`).
+
+
 
