@@ -323,7 +323,7 @@ ARRAYS = (
     ("int16_t", "sl_lv", SL_LV),
     ("uint16_t", "sl_pm", SL_PM),
 )
-LEVELS = ("SL_PEAK_MIN", "SL_QUIET", "SL_LATE")      # a build may set its own
+LEVELS = ("SL_PEAK_MIN", "SL_QUIET", "SL_LATE", "SL_COMP", "SL_BOOST", "SL_FADE")  # a build may set its own
 
 
 def adv():

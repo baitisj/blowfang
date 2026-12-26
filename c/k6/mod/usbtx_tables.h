@@ -24,9 +24,15 @@
 #ifndef SL_QUIET
 #define SL_QUIET 34340
 #endif
+#ifndef SL_COMP
 #define SL_COMP 38
+#endif
+#ifndef SL_BOOST
 #define SL_BOOST 3840
+#endif
+#ifndef SL_FADE
 #define SL_FADE 6
+#endif
 #define SL_WINDOW 13107
 static const int16_t sl_ci[] = {
     6,
