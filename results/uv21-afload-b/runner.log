@@ -1,0 +1,21 @@
+2026-12-26T02:33:27Z job uv21-afload-b by afload, checkout /home/baitisj/blowfang-work/worktrees/inbox-30f841318dc6 at 30f841318dc65432b154ea97aa712562637ae060, module sources /home/baitisj/blowfang-work/worktrees/src-5ac81ac7e90c at 5ac81ac7e90ca60a4e0a303271d16ee1bc689c71
+2026-12-26T02:33:27Z $ /usr/bin/python3 -m modem.uv21mod run /dev/ttyUSB0 /home/baitisj/blowfang-work/worktrees/src-5ac81ac7e90c/radios/uv21/mod/afload.c -D AF_WAIT_MS=7200000 --key-file /home/baitisj/.config/sotto/k6-mod.key --log /home/baitisj/blowfang-work/runs/queue/uv21-afload-b/uv21mod.log --run-timeout 30
+af ready 30=bff1 37=9d1f 47=6140 48=b3ff
+ARM ready name=UV21_AF_TEST go=PTT dtmf=-1 cue=0 wait_s=7200
+Traceback (most recent call last):
+  File "<frozen runpy>", line 203, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/home/baitisj/blowfang-work/worktrees/inbox-30f841318dc6/modem/uv21mod.py", line 344, in <module>
+    sys.exit(main())
+             ~~~~^^
+  File "/home/baitisj/blowfang-work/worktrees/inbox-30f841318dc6/modem/uv21mod.py", line 338, in main
+    out, ret = upload(port, img, log=say, run_timeout=a.run_timeout)
+               ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/baitisj/blowfang-work/worktrees/inbox-30f841318dc6/modem/uv21mod.py", line 164, in upload
+    raise Failed(f"no 'um end' in {run_timeout} s")
+Failed: no 'um end' in 30.0 s
+2026-12-26T02:34:00Z step 1 (mod.run) rc=1
+2026-12-26T02:34:00Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/bin/k6_bench.py serial-hold afload -- timeout -s INT --kill-after=10 14400 /usr/bin/python3 -m modem.k6_harness listen --k6 /dev/ttyUSB0 --log /home/baitisj/blowfang-work/runs/queue/uv21-afload-b/uv21.log
+2026-12-26T02:34:02Z step 2 (logger) rc=0
+2026-12-26T02:34:02Z ARMED 2026-12-26T02:34:02Z: UV21 AF TEST waits for its go (key PTT)
+2026-12-26T02:34:02Z step 3 (arm) rc=0
