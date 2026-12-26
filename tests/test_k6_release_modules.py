@@ -47,8 +47,11 @@ def test_each_builds_named_and_fits(slot, src):
     assert name and len(name) <= 12, src
     assert all(c.isupper() or c.isdigit() or c in " -/." for c in name), name
     assert entry == 16 and k6mod.bin_entry(code) == 16
-    assert len(code) <= BLOCK, (src, len(code))
-    assert 1 <= k6mod.source_level(path) <= LEVEL_MAX
+    level = k6mod.source_level(path)
+    # the block of the oldest image that takes the module (docs/k6-modules.md): bigger from level 12
+    room = max(BLOCK, k6mod.arena_bytes(level) - 24)
+    assert len(code) <= room, (src, len(code))
+    assert 1 <= level <= LEVEL_MAX
 
 
 @need_clang
