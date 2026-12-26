@@ -9,8 +9,14 @@
   "who": "usbvfo",
   "since": "2026-12-26T04:08:34Z"
  },
- "waiting": [],
- "last_poll": "2026-12-26T04:12:41Z",
+ "waiting": [
+  {
+   "id": "uv21-micro-rxoff-e",
+   "who": "sotto-tts",
+   "not_before": null
+  }
+ ],
+ "last_poll": "2026-12-26T04:14:43Z",
  "error": null,
  "update": null,
  "battery": {
@@ -65,5 +71,5 @@
   "since": null
  },
  "k6_resident": null,
- "updated": "2026-12-26T04:12:44Z"
+ "updated": "2026-12-26T04:14:45Z"
 }
