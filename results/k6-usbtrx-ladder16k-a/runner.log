@@ -1,0 +1,12 @@
+2026-12-26T05:21:20Z job k6-usbtrx-ladder16k-a by usbvfo, checkout /home/baitisj/blowfang-work/worktrees/inbox-523980d10428 at 523980d1042836e68bb5053b1c0a6c95579c5150, module sources /home/baitisj/blowfang-work/worktrees/src-516b87d59388 at 516b87d593883f1ee146cd6523f3e9ac46a93e8d
+2026-12-26T05:21:25Z step 1 (wait) rc=0
+2026-12-26T05:21:25Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-523980d10428/tools/k6_install.py --port /dev/ttyUSB2 --key-file /home/baitisj/.config/sotto/k6-mod.key run /home/baitisj/blowfang-work/worktrees/src-516b87d59388/c/k6/mod/usbtrx.c -D UV_HOME_HZ=145750000 -D UV_RUN_MS=1500000 -D UV_LADDER=1 --log /home/baitisj/blowfang-work/runs/queue/k6-usbtrx-ladder16k-a/k6mod.log --seconds 20
+2026-12-26T05:21:27Z step 2 (mod.run) rc=0
+2026-12-26T05:21:27Z seen /MOD say usbvfo 145\.75000 USB/ in /home/baitisj/blowfang-work/runs/queue/k6-usbtrx-ladder16k-a/k6mod.log
+2026-12-26T05:21:27Z step 3 (wait) rc=0
+2026-12-26T05:21:49Z step 4 (wait) rc=0
+2026-12-26T05:21:49Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/bin/k6_bench.py serial-hold usbvfo -- timeout -s INT --kill-after=10 2100 /usr/bin/python3 -m modem.k6_harness listen --k6 /dev/ttyUSB2 --log /home/baitisj/blowfang-work/runs/queue/k6-usbtrx-ladder16k-a/k6mod.log
+2026-12-26T05:21:51Z step 5 (logger) rc=0
+2026-12-26T05:21:51Z ARMED 2026-12-26T05:21:51Z: the module runs; voice.take listens
+2026-12-26T05:21:51Z $ /usr/bin/python3 /home/baitisj/blowfang-work/worktrees/inbox-523980d10428/tools/bench_voicetake.py /home/baitisj/blowfang-work/runs/queue/k6-usbtrx-ladder16k-a/take7100.wav --seconds 1500 --idle-s 90 --cw-hz 145750700 --cw-gain -10 --as usbvfo
+ARMED
