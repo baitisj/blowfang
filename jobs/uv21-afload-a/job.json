@@ -1,0 +1,56 @@
+{
+ "id": "uv21-afload-a",
+ "who": "afload",
+ "freq_mhz": "440.850",
+ "minutes": 240,
+ "sources_commit": "5ac81ac7e90ca60a4e0a303271d16ee1bc689c71",
+ "steps": [
+  {
+   "do": "mod.run",
+   "radio": "uv21",
+   "args": [
+    "afload",
+    "AF_WAIT_MS=7200000u"
+   ],
+   "seconds": 30,
+   "continue_on_error": true
+  },
+  {
+   "do": "logger",
+   "radio": "uv21",
+   "file": "uv21.log",
+   "seconds": 14400
+  },
+  {
+   "do": "arm",
+   "file": "uv21mod.log",
+   "until": "ready",
+   "ready_s": 30
+  },
+  {
+   "do": "wait",
+   "file": "uv21.log",
+   "pattern": "um end",
+   "seconds": 3600,
+   "continue_on_error": true
+  },
+  {
+   "do": "wait",
+   "file": "uv21.log",
+   "pattern": "um end",
+   "seconds": 3600,
+   "continue_on_error": true
+  },
+  {
+   "do": "wait",
+   "file": "uv21.log",
+   "pattern": "um end",
+   "seconds": 1200,
+   "continue_on_error": true
+  },
+  {
+   "do": "wait",
+   "seconds": 5
+  }
+ ]
+}
