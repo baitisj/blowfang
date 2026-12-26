@@ -5,8 +5,14 @@
  "paused": null,
  "ic7100_held": null,
  "running": null,
- "waiting": [],
- "last_poll": "2026-12-26T09:00:11Z",
+ "waiting": [
+  {
+   "id": "uv21-micro-v2-a",
+   "who": "sotto-tts",
+   "not_before": null
+  }
+ ],
+ "last_poll": "2026-12-26T09:02:17Z",
  "error": null,
  "update": null,
  "battery": {
@@ -63,5 +69,5 @@
   "since": null
  },
  "k6_resident": null,
- "updated": "2026-12-26T09:00:11Z"
+ "updated": "2026-12-26T09:02:19Z"
 }

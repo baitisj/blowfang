@@ -1,0 +1,23 @@
+{
+ "id": "uv21-micro-v2-a",
+ "status": "queued",
+ "queued": "2026-12-26T09:02:19Z",
+ "inbox": {
+  "branch": "claude/bench-jobs",
+  "commit": "931897b1424328d4bc87560220e1413a3f41bea6",
+  "path": "jobs/uv21-micro-v2-a",
+  "ci": [
+   {
+    "artifact": 17902968275,
+    "name": "uv21-base",
+    "digest": "sha256:74ce6b4a14d1e0a88867e00752de06be27aaaba843b08c07c6874b2b00d69316",
+    "run": 51924761059,
+    "workflow": ".github/workflows/uv21.yml",
+    "branch": "claude/uv21-voicecut2-1798273938",
+    "commit": "60ab75e08e4a316561c09e7c788196848e6f434b"
+   }
+  ]
+ },
+ "runner_commit": "3d296e440fd18ddda7a7ba1853f6b2264d594516",
+ "updated": "2026-12-26T09:02:19Z"
+}
