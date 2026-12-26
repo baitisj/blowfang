@@ -4,13 +4,9 @@
  "autoupdate": true,
  "paused": null,
  "ic7100_held": null,
- "running": {
-  "id": "k6-usbtrx-ladder-soft-a",
-  "who": "usbvfo",
-  "since": "2026-12-26T07:47:30Z"
- },
+ "running": null,
  "waiting": [],
- "last_poll": "2026-12-26T08:01:44Z",
+ "last_poll": "2026-12-26T08:07:50Z",
  "error": null,
  "update": null,
  "battery": {
@@ -67,5 +63,5 @@
   "since": null
  },
  "k6_resident": null,
- "updated": "2026-12-26T08:02:39Z"
+ "updated": "2026-12-26T08:07:50Z"
 }
