@@ -13,8 +13,10 @@
      line 1     the value the keys change; line 5 how much talk (over +5 dB) is dropped, in ms
 
    It can't be live: a flush takes 20-40 ms and the voice needs its next slots every 4 ms.
-   Keys: UP / DOWN change the value, # the next one (mute, easy reopening, reopen level), MENU
-   saves, EXIT puts the old values back, PTT an over with the values on the screen (then its words).
+   Keys: UP / DOWN change the value, # the next one (mute, easy reopening, reopen level), * take
+   10's settings 1, 2, 3 and 1 again (1 from anything else; let go within a second: held for 3 s it
+   is the core's keypad lock, as everywhere), MENU saves, EXIT puts the old values back, PTT an
+   over with the values on the screen (then its words).
 
    The saved values: 8-byte records in the 416 bytes at the end of the FuSotto outbox that no
    recording or sender's payload reaches (outbox.h: the payload's 101 groups end at 0x19FE60).
@@ -40,6 +42,10 @@ static __attribute__((noinline)) void gate_copy(uv_gate_t *d, const uv_gate_t *f
   d->mute = f->mute;
   d->win = f->win;
   d->open = f->open;
+}
+
+static __attribute__((noinline)) int gate_same(const uv_gate_t *a, const uv_gate_t *b) {
+  return a->mute == b->mute && a->win == b->win && a->open == b->open;
 }
 
 static int gate_ok(const uv_gate_t *g) {
@@ -70,7 +76,7 @@ static int gate_save(const k6_api_t *api, const uv_gate_t *g) {
   uv_gate_t was = {0, 0, 0};
   int n = gate_scan(api, &was);
   if (n < 0) return -1;
-  if (was.mute == g->mute && was.win == g->win && was.open == g->open) return 0;
+  if (gate_same(&was, g)) return 0;
   if (n >= (int)GATE_RECS) {
     for (i = GATE_AT & ~4095u; i < GATE_AT; i += 4) {
       if (api->fl_read(i, r, 4) || r[0] != 0xFFFFFFFFu) return -1;   /* a sender's payload */
@@ -162,14 +168,16 @@ static int gate_draw(uint8_t *b, const uv_gate_log_t *h, const uv_gate_t *g, int
   return cut;
 }
 
-/* the title: which of take 10's four settings these are */
-static const char *gate_title(const uv_gate_t *g) {
-  uint32_t v = g->mute | (uint32_t)g->win << 8 | (uint32_t)g->open << 16;
-  return v == 0x05280Eu ? "TALK GATE   SETTING 0"
-         : v == 0x06280Eu ? "TALK GATE   SETTING 1"
-         : v == 0x053210u ? "TALK GATE   SETTING 2"
-         : v == 0x051616u ? "TALK GATE   SETTING 3"
-                           : "TALK GATE      CUSTOM";
+/* take 10's four settings: mute, window, reopen level */
+static const uv_gate_t GATE_SET[4] = {{14, 40, 5}, {14, 40, 6}, {16, 50, 5}, {22, 22, 5}};
+
+/* which of them these are, or -1 */
+static __attribute__((noinline)) int gate_which(const uv_gate_t *g) {
+  int i;
+  for (i = 3; i >= 0; i--) {
+    if (gate_same(g, &GATE_SET[i])) break;
+  }
+  return i;
 }
 
 static void transmit(uv_t *s, uint32_t test);
@@ -181,7 +189,8 @@ static void gate_ui(uv_t *s) {
   uv_gate_log_t *h = uv_gate_log(api, &room);
   uint8_t *b;
   uv_gate_t old;
-  int k = 0, sel = 0, lock = -1, was;
+  int k = 0, sel = 0, lock = -1, was, star = 0;
+  uint32_t t_star = 0;
   char l[24], *p;
   if (!h) {
     note(s, "NO ROOM");
@@ -195,9 +204,14 @@ static void gate_ui(uv_t *s) {
   while (!km_power_switch_off() && !(UV_RUN_MS && api->ms() >= UV_RUN_MS)) {
     was = lock;
     lock = api->key_locked();
+    if (was == 1 && !lock) s->u.key = '*';   /* the hold that unlocked it isn't a press */
     if (k || lock != was) {
       int cut = gate_draw(b, h, &s->gate, sel);
-      ui_text(&s->u, 0, gate_title(&s->gate));
+      was = gate_which(&s->gate);
+      p = ui_put(l, "TALK GATE   ");
+      if (was < 0) ui_put(p, "   CUSTOM");
+      else ui_dec(ui_put(p, "SETTING "), (uint32_t)was, 1);
+      ui_text(&s->u, 0, l);
       p = sel == 0 ? ui_dec(ui_put(l, "MUTE AFTER "), 5u * s->gate.mute, 1)
           : sel == 1 ? (s->gate.win == s->gate.mute ? ui_put(l, "NO EASY REOPENING")
                                                    : ui_dec(ui_put(l, "EASY UNTIL "), 5u * s->gate.win, 1))
@@ -229,15 +243,27 @@ static void gate_ui(uv_t *s) {
     }
     if (k == '#') sel = sel == 2 ? 0 : sel + 1;
     if (k == 'U' || k == 'D') gate_move(&s->gate, sel, k == 'U' ? 1 : -1);
+    /* * counts when it is let go, so the 3 s hold that locks the keypad changes nothing */
+    if (k == '*') {
+      k = 0;
+      t_star = api->ms();
+      star = 1;
+    } else if (star && s->u.key != '*') {
+      star = 0;
+      if (api->ms() - t_star < 1000u) {
+        k = gate_which(&s->gate);
+        k = k == 1 || k == 2 ? k + 1 : 1;
+        gate_copy(&s->gate, &GATE_SET[k]);
+      }
+    }
     if (rd(GPIOA_IDR) & PTT_PIN) {
       t_ptt = api->ms();
     } else if (api->ms() - t_ptt >= UV_PTT_MS) {
       transmit(s, 0);
       t_ptt = api->ms();
-      k = '*';                           /* its words, drawn next time round */
+      k = 1;                             /* its words, drawn next time round */
     }
     api->delay_us(5000);
-    if (k == '*') continue;
   }
   api->lcd_wf(b, 0, 0);
   if (s->big) api->lcd_big(1, 1);

@@ -73,6 +73,7 @@ again, so the cut shows at once.
 | --- | --- |
 | UP / DOWN | change the value on line 1 |
 | # | the next value: mute, easy reopening, reopen level |
+| * | setting 1, 2, 3 and 1 again; 1 from CUSTOM. Let go within a second: held for 3 s it locks the keypad |
 | PTT | an over with the values on the screen, then its words |
 | MENU | save and leave |
 | EXIT | the old values back, and leave |

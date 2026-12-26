@@ -165,6 +165,69 @@ def test_the_title_names_take_10s_settings():
         assert f[0]["text"][0] == f"TALK GATE   SETTING {n}"
 
 
+def screens(frames):
+    """(title's last word, line 1) as they change"""
+    out = []
+    for f in gate_frames(frames):
+        t = (f["text"][0].split()[-1], f["text"][1])
+        if not out or out[-1] != t:
+            out.append(t)
+    return out
+
+
+def test_star_steps_settings_1_2_3():
+    said, _, frames, fl = go("V***M", over=0)              # from 2: 3, 1, 2
+    assert screens(frames) == [("2", "MUTE AFTER 80 MS"), ("3", "MUTE AFTER 110 MS"), ("1", "MUTE AFTER 70 MS"),
+                               ("2", "MUTE AFTER 80 MS")]
+    said, _, frames, fl = go("VU*#*M", over=0)             # CUSTOM: 1, then 2 with the window shown
+    assert screens(frames) == [("2", "MUTE AFTER 80 MS"), ("CUSTOM", "MUTE AFTER 85 MS"), ("1", "MUTE AFTER 70 MS"),
+                               ("1", "EASY UNTIL 200 MS"), ("2", "EASY UNTIL 250 MS")]
+    assert saved(fl) == [rec(16, 50, 5)]
+    f = screens(go("V*", fl=flash(rec(14, 40, 5)), over=0)[2])
+    assert [t for t, _ in f] == ["0", "1"]
+    fl = go("V*X", over=0)[3]                              # EXIT still drops it
+    assert not saved(fl)
+
+
+def test_setting_3_has_no_easy_window():
+    f = screens(go("V*##M", over=0, t0=200_000)[2])
+    assert f[-2:] == [("3", "NO EASY REOPENING"), ("3", "REOPEN AT +5 DB")]
+    f = screens(go("V*#UD", over=0, t0=200_000)[2])
+    assert f[-2:] == [("CUSTOM", "EASY UNTIL 125 MS"), ("3", "NO EASY REOPENING")]
+
+
+def test_star_redraws_the_last_words():
+    f = gate_frames(go("V*")[2])
+    assert f[0]["text"][0].endswith("2") and f[-1]["text"][0].endswith("3") and f[-1]["text"][5].startswith("CUT ")
+    assert bar(f[0]) != bar(f[-1])
+
+
+def held(star, locked=()):
+    """the screen's frames with * held over star (us) and the keypad locked over a span, as the core
+    has it: a locked keypad reads as no key, so an unlocking hold shows up as a press at its end"""
+    ks, (a, b) = [(300_000, 400_000, "V")], star
+    lo, hi = locked or (b, b)
+    ks += [(x, y, "*") for x, y in ((a, min(b, lo)), (max(a, hi), b)) if x < y]
+    lcd = {}
+    r = {**START, **AURA, 0x36: LOW, **{reg: 0x1000 + reg for reg in TX_REGS}}
+    core = {"mv": 7900, "mic_fn": mic, "locked": lambda us: lo <= us < hi}
+    ret, _, _, _ = run(r, code=code(8000, 0), level=21, lcd=lcd, flash={}, keypad=ks, keys=[(a, b) for a, b, _ in ks],
+                       tx={}, spare=4500, scratch_at=0x10000, count=900_000_000, mmio=[gpioa()], core=core)
+    assert ret == 0
+    return gate_frames(lcd["frames"])
+
+
+def test_holding_star_is_the_keypad_lock_and_steps_nothing():
+    assert screens(held((1_000_000, 1_300_000)))[-1][0] == "3"        # the harness: a press does
+    f = held((1_000_000, 4_600_000), (4_000_000, 99_000_000))         # 3 s: locked, let go 0.6 s on
+    assert [t for t, _ in screens(f)] == ["2"] and f[-1]["text"][5] == "LOCKED: HOLD * 3S"
+    # locked before the hold: 3 s unlocks it, and the rest of that hold isn't a press
+    f = held((2_000_000, 5_400_000), (1_000_000, 5_000_000))
+    assert [t for t, _ in screens(f)] == ["2"]
+    assert any(x["text"][5].startswith("LOCKED") for x in f) and not f[-1]["text"][5].startswith("LOCKED")
+    assert [t for t, _ in screens(held((1_000_000, 2_500_000)))] == ["2"]   # let go before the lock
+
+
 def test_limits():
     f = gate_frames(go("VDDDDDDDDDDDX", over=0, t0=200_000)[2])
     assert f[-1]["text"][1] == "MUTE AFTER 40 MS"
