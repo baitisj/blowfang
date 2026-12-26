@@ -9,8 +9,14 @@
   "who": "usbvfo",
   "since": "2026-12-26T05:21:09Z"
  },
- "waiting": [],
- "last_poll": "2026-12-26T05:31:25Z",
+ "waiting": [
+  {
+   "id": "uv21-micro-cut-a",
+   "who": "sotto-tts",
+   "not_before": null
+  }
+ ],
+ "last_poll": "2026-12-26T05:33:28Z",
  "error": null,
  "update": null,
  "battery": {
@@ -21,30 +27,33 @@
    "seen": "2026-12-26T05:21:20Z"
   },
   "uv21": {
-   "utc": "2026-12-26T05:08:52Z",
-   "state": "SILENT",
-   "why": "no line from the UV-21 at all: off, browned out or not in SURF",
-   "seen": "2026-12-26T05:08:52Z"
+   "utc": "2026-12-26T05:31:26Z",
+   "state": "OK",
+   "why": "ADC 2932, 3 bars, about 8.78 V (the firmware's default calibration, not measured; the state goes by the bars)",
+   "adc": 2932,
+   "bars": 3,
+   "est_mv": 8783,
+   "seen": "2026-12-26T05:31:26Z"
   },
   "rt950": {
-   "utc": "2026-12-26T04:58:47Z",
+   "utc": "2026-12-26T05:31:51Z",
    "state": "UNKNOWN",
    "why": "no line from the radio",
-   "seen": "2026-12-26T04:58:47Z"
+   "seen": "2026-12-26T05:31:51Z"
   },
   "uv380": {
-   "utc": "2026-12-26T04:58:47Z",
+   "utc": "2026-12-26T05:31:51Z",
    "state": "MISSING",
    "why": "not on USB since its last answer at 2026-12-01T03:45:47Z (the UV-380: 0 ports with USB ids 0483:5740 (want one: is it on and on the probe image? UV380_DEV in the unit overrides)): off, flat or unplugged; a battery that ran down would look like this"
   },
   "uv5rmini": {
-   "utc": "2026-12-26T04:58:48Z",
+   "utc": "2026-12-26T05:31:52Z",
    "state": "OK",
    "why": "8069 mV (reading 742 of 1023, 185 on the stock firmware's scale, 43.5 mV a count, not yet checked with a meter; LOW under 150, WARN under 160)",
    "adc": 742,
    "n8": 185,
    "mv": 8069,
-   "seen": "2026-12-26T04:58:48Z"
+   "seen": "2026-12-26T05:31:52Z"
   }
  },
  "saver": {
@@ -64,5 +73,5 @@
   "since": null
  },
  "k6_resident": null,
- "updated": "2026-12-26T05:31:25Z"
+ "updated": "2026-12-26T05:33:31Z"
 }

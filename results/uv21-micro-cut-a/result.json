@@ -1,0 +1,23 @@
+{
+ "id": "uv21-micro-cut-a",
+ "status": "queued",
+ "queued": "2026-12-26T05:33:31Z",
+ "inbox": {
+  "branch": "claude/bench-jobs",
+  "commit": "32fa0ea5cbda78c0d59c8b3fa8c283827dd3930e",
+  "path": "jobs/uv21-micro-cut-a",
+  "ci": [
+   {
+    "artifact": 17894166470,
+    "name": "uv21-base",
+    "digest": "sha256:db688cfdd2e6352ddb5cc8091fefccead0b1be694ea00e520ce2ef1ca7684592",
+    "run": 51902033486,
+    "workflow": ".github/workflows/uv21.yml",
+    "branch": "claude/uv21-tts-cut-1798262169",
+    "commit": "2d9dc1272ca5ef452902d9a3e337ebb7b8964d8a"
+   }
+  ]
+ },
+ "runner_commit": "523980d1042836e68bb5053b1c0a6c95579c5150",
+ "updated": "2026-12-26T05:33:31Z"
+}
