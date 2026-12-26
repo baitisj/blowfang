@@ -458,16 +458,19 @@ def test_mic_settle_soft_gate_rides_consonants_and_fades_clicklessly():
     # 3. 60 ms stop consonant AND 150 ms soft -22 dB trailing syllable must stay 100% un-hushed!
     first_wake = next(i for i, (_, _, r36) in enumerate(voice) if r36 != 0x0040)
     assert all(r36 != 0x0040 for _, _, r36 in voice[first_wake:first_wake + 4400]), "hush chopped stop consonant or soft word ending!"
-    # 4. 400 ms NOISY pause after soft word ending MUST close deterministically in <= 145 ms!
+    # 4. 400 ms NOISY pause after soft word ending MUST close deterministically in <= 90 ms!
     after_word = voice[first_wake + 4400:]
     hushed_pause = [i for i, (_, r70, r36) in enumerate(after_word) if r36 == 0x0040 and (r70 & 0x7F) == 0]
-    assert len(hushed_pause) > 1200, len(hushed_pause)
+    assert len(hushed_pause) > 1600, len(hushed_pause)
     tail_ms = hushed_pause[0] / 8.0
-    assert 70.0 <= tail_ms <= 145.0, f"post-speech tail was {tail_ms:.1f} ms (expected 70..145 ms)"
-    # Smooth release ramp steps between cutoff (44) and REST (54) must occur before 0x0040
+    assert 55.0 <= tail_ms <= 90.0, f"post-speech tail was {tail_ms:.1f} ms (expected 55..90 ms)"
+    # Progressive hang taper + smooth release ramp steps between cutoff (44) and REST (54) before 0x0040
     rel_window = after_word[:hushed_pause[0]]
     rel_apcs = [r36 >> 8 for _, _, r36 in rel_window if (r36 & 0xFF) == 0xD7 and 44 <= (r36 >> 8) < (REST >> 8)]
     assert len(set(rel_apcs)) >= 6, rel_apcs[:20]
+    # Second half of tail must taper below REST (no APC 64-80 room-noise surge during hang)
+    late_apcs = [r36 >> 8 for _, _, r36 in rel_window[len(rel_window) // 2:] if r36 != 0x0040]
+    assert late_apcs and float(np.median(late_apcs)) < (REST >> 8), late_apcs[:20]
     # Zero carrier chirp: during release ramp (r36 != 0x0040), REG_70 must NOT be parked at gain 0!
     assert not any((r70 & 0x7F) == 0 for _, r70, r36 in rel_window if r36 != 0x0040)
     # 5. Soft attack on wake-up after pause: APC glides smoothly from ~44 up rather than slamming to >120
