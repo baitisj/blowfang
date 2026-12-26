@@ -722,3 +722,33 @@ recording is 312 s long, and the K6 confirmed `16k`. The recording is
 - Abrupt level jumps (more than 15 dB in 10 ms) fell from 0.60 up and 0.77 down per second
   (take 4) to 0.40 and 0.58 (take 3: 1.03 and 0.90).
 - The overs came at irregular lengths again, so the rungs aren't mapped here.
+
+### Take 5 tail root cause & Rayleigh-immune soft gate (`fix/k6-usbtx-soft-gate`)
+
+Take 5 (`k6-usbtrx-ladder-soft-a`, PR #633) lifted talk-over-pause by `+2.0..+3.5 dB` across the
+entire 250–2800 Hz band and cut >15 dB level jumps by 60% vs. Take 3, delivering the cleanest
+speech yet — with one remaining issue: **320–440 ms of `-22 dBFS` white-noise tail extending past
+the end of words** (e.g. `62.46–62.76 s` and `63.24–63.66 s` in `take7100.flac`, flatness `0.45–0.60`).
+
+Two mechanisms caused that long tail:
+1. **Single-slot Rayleigh noise spikes resetting `hush_n = 0`:** `raw_rel` was an unsmoothed 250 µs
+   instantaneous level. In a `-30 dB` white-noise floor, random Rayleigh peaks cross `-28 dB` every
+   20–50 ms, wiping the entire 120 ms hold counter back to zero and stretching closure to 320–440 ms.
+2. **64 ms `APC = 54 -> 44` release with `PACTL` still on:** at bench range, both `APC = 54`
+   (`-41.6 dB`) and `APC = 44` (`-50 dB`) keep the IC-7100 AGC pinned at `-22 dBFS`, so the 64 ms
+   release glide added 64 ms of full-volume static before `0x0040` (`PACTL` off) silenced it cleanly.
+
+**Fixed in `c/k6/mod/usbtx.h`:**
+- **2 ms / 4 ms smoothed level (`hush_lv`) + leaky quiet counter (`hush_n -= 4`):** averages out
+  single-slot Rayleigh noise spikes so pauses close deterministically, while sustained speech still
+  wakes in `< 1 ms` and drains `hush_n` at 4x speed to ride over 40–70 ms stop consonants.
+- **Tighter deterministic tail (`UV_HUSH_HANG = 75 ms`, `UV_HUSH_REL_STEP = 8` / `8 ms` release,
+  `UV_HUSH_REL = 25 dB`):** closes to `0x0040` in `~90 ms` deterministically (before the receiver's
+  AGC finishes cranking up the `-41.6 dB` floor), keeping the `10.75 ms` soft attack and zero-chirp
+  `REG_70` parking.
+- **Take 6 bench ladder (`-D UV_LADDER=1`, sweeping tail tightness directly):**
+  - Rung 0 (default): `75 ms` hang, `25/22 dB` rel, `114/117 dB` hush, `5/8` tilt (`~90 ms` tail)
+  - Rung 1: `55 ms` hang, `24/21 dB` rel, `116/119 dB` hush, `5/8` tilt (`~70 ms` tail)
+  - Rung 2: `40 ms` hang, `22/19 dB` rel, `118/121 dB` hush, `5/8` tilt (`~55 ms` tail)
+  - Rung 3: `95 ms` hang, `25/22 dB` rel, `114/117 dB` hush, `5/8` tilt (`~110 ms` tail)
+  - Rung 4: `75 ms` hang, `25/22 dB` rel, `114/117 dB` hush, steeper `6/8` tilt (`~90 ms` tail)
