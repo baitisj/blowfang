@@ -113,9 +113,8 @@ typedef struct {
   int32_t hush;                /* Q8 dB: initial noise floor (0: disable PA hush) */
   int32_t margin;              /* Q8 dB above adaptive hush_floor to close; opens +UV_HUSH_HYST */
   int32_t rel;                 /* Q8 dB below peak (smoothed, unboosted) to close; opens +HYST */
-  int32_t hang;                /* slots of quiet before release glide starts */
-  int32_t rel_step;            /* hush_env step/slot on release (256/rel_step slots glide) */
-  int32_t fast;                /* 1: 2x quiet-counter step on deep nulls (< hush_floor + 3 dB) */
+  int32_t hang;                /* slots of quiet before hush_on latches 0x0040 */
+  int32_t grace;               /* slots of quiet before progressive APC taper starts */
   int32_t mic_pga, preemph, boost;
 } uv_knobs_t;
 #ifndef UV_QUIET_INIT
@@ -125,25 +124,28 @@ typedef struct {
 #define UV_HUSH 28160            /* 110 dB Q8 initial noise floor estimate; 0: disable PA hush */
 #endif
 #ifndef UV_HUSH_MARGIN
-#define UV_HUSH_MARGIN (6 * 256) /* 6 dB Q8 above adaptive room floor to close; opens at +9 dB */
+#define UV_HUSH_MARGIN (5 * 256) /* 5 dB Q8 above symmetric room floor to close; opens at +8 dB */
 #endif
 #ifndef UV_HUSH_HYST
 #define UV_HUSH_HYST (3 * 256)   /* 3 dB Q8 Schmitt hysteresis between close and open */
 #endif
 #ifndef UV_HUSH_REL
-#define UV_HUSH_REL (29 * 256)   /* Q8 dB below peak to close (preserves soft -27 dB word ends) */
+#define UV_HUSH_REL (30 * 256)   /* Q8 dB below peak to close (spares quiet unstressed words) */
 #endif
 #ifndef UV_HUSH_HANG
-#define UV_HUSH_HANG 240u        /* slots: 60 ms quiet hold (rides stops, beats ~70 ms RX AGC) */
+#define UV_HUSH_HANG 360u        /* slots: 90 ms hold (taper silences hiss by 55 ms, zero clip) */
+#endif
+#ifndef UV_HUSH_GRACE
+#define UV_HUSH_GRACE 100u       /* slots: 25 ms untouched before progressive APC taper starts */
+#endif
+#ifndef UV_HUSH_TAPER_MIN
+#define UV_HUSH_TAPER_MIN 16u    /* hush_env taper floor during hang (APC ~45: silent, open) */
 #endif
 #ifndef UV_HUSH_REL_STEP
-#define UV_HUSH_REL_STEP 8u      /* hush_env step/slot on release (32 slots = 8 ms smooth glide) */
+#define UV_HUSH_REL_STEP 8u      /* hush_env step/slot after hush_on latches (finishes to 0x0040) */
 #endif
 #ifndef UV_HUSH_ATK_STEP
 #define UV_HUSH_ATK_STEP 8u      /* hush_env step/slot on attack (32 slots = 8 ms clickless fade-in) */
-#endif
-#ifndef UV_HUSH_FAST
-#define UV_HUSH_FAST 0           /* 1: accelerate hang 2x on deep nulls (< hush_floor + 3 dB) */
 #endif
 #ifndef UV_HUSH_APC_MIN
 #define UV_HUSH_APC_MIN 44u      /* 2 m APC cutoff floor during glide (below PA conduction) */
@@ -160,22 +162,20 @@ typedef struct {
 #ifdef UV_LADDER
 #define SL_PEAK_MIN (((const uv_knobs_t *)(const void *)(s + 1))->peak_min)
 #define SL_BOOST (((const uv_knobs_t *)(const void *)(s + 1))->boost)
-#define UV_RUNG_N 5u
-/* {margin_q8, rel_q8, hang_slots, rel_step, fast} — Take 8 ladder: keeps Take 7's clean attack
-   (8 ms fade-in, un-expanded 96 dB-floored slot_lv, 5/8 pre-emphasis @ 16 kHz) while killing the
-   post-speech noise tail via symmetric quiet hush_floor tracking, dynamic SL_QUIET = floor + 2 dB,
-   hysteresis-band hold on hush_n, and faster hang/release inside the receiver AGC knee:
-   0: balanced default (~68 ms tail): +6 dB margin, 29 dB rel, 60 ms hang, 8 ms release
-   1: crisp fast tail (~46 ms tail): +6 dB margin, 28 dB rel, 40 ms hang, 6.4 ms release
-   2: snappy tight margin (~58 ms tail): +7 dB margin, 28 dB rel, 50 ms hang, 8 ms release
-   3: generous stop-consonant hold (~78 ms tail): +6 dB margin, 29 dB rel, 70 ms hang, 8 ms release
-   4: deep-null fast-close (~45-68 ms adaptive tail): +6 dB, 29 dB rel, 60 ms hang, 2x deep null */
-static const int32_t UV_RUNGS[UV_RUNG_N][5] = {
-    {6 * 256, 29 * 256, 240, 8, 0},
-    {6 * 256, 28 * 256, 160, 10, 0},
-    {7 * 256, 28 * 256, 200, 8, 0},
-    {6 * 256, 29 * 256, 280, 8, 0},
-    {6 * 256, 29 * 256, 240, 8, 1},
+#define UV_RUNG_N 4u
+/* {margin_q8, rel_q8, hang_slots, grace_slots} — Take 9 ladder (4 rungs -> 3+ overs/rung):
+   Anchored on Take 8 Rung 3 (70 ms, 2/2 clean) with longer holds (70-135 ms) and deep-null fast
+   close removed. Because the progressive APC taper silences hiss by ~55 ms (APC ~45), longer hangs
+   keep hush_on = 0 across connected speech ("this is", "seven echo") without adding hiss tails:
+   0: default (90 ms hold, +5 dB, 30 dB rel, 25 ms grace): gentler on unstressed words
+   1: Take 8 R3 anchor (70 ms hold, +6 dB, 29 dB rel, 25 ms grace)
+   2: longer hold (110 ms hold, +5 dB, 30 dB rel, 25 ms grace)
+   3: Take 5 continuity (135 ms hold, +5 dB, 30 dB rel, 30 ms grace) */
+static const int32_t UV_RUNGS[UV_RUNG_N][4] = {
+    {5 * 256, 30 * 256, 360, 100},
+    {6 * 256, 29 * 256, 280, 100},
+    {5 * 256, 30 * 256, 440, 100},
+    {5 * 256, 30 * 256, 540, 120},
 };
 #else
 #ifndef SL_PEAK_MIN
@@ -350,31 +350,27 @@ static int uv_slot4(const k6_api_t *api, uv_tx_t *t, const int16_t in[4]) {
           t->hush_n = 0;
         }
       } else {
-        /* Open: real speech (loud) drains hush_n at 4x; hysteresis-band levels hold hush_n steady
-           (keeping soft trailing consonants open without letting noise bumps reset a closing tail);
-           quiet increments hush_n toward k.hang (2x on deep floor nulls past hang/2 if k.fast). */
+        /* Open: loud speech drains hush_n at 4x; hysteresis-band speech drains gently at 1x (so
+           soft unstressed words like "is"/"echo" stay open and refresh hang, while brief 10 ms
+           room bumps cannot reset a closing tail); quiet increments hush_n cleanly toward k.hang. */
         if (loud) {
           t->hush_n = t->hush_n > 4u ? (uint16_t)(t->hush_n - 4u) : 0u;
-        } else if (quiet) {
-          uint16_t step = 1u;
-          if (t->k.fast && t->hush_n >= (uint16_t)(t->k.hang >> 1) &&
-              t->hush_lv < thr_close - (2 * 256) && slot_lv < t->hush_floor + (3 * 256))
-            step = 2u;
-          if ((uint32_t)t->hush_n + step < (uint32_t)t->k.hang) {
-            t->hush_n = (uint16_t)(t->hush_n + step);
-          } else {
-            t->hush_n = (uint16_t)t->k.hang;
-            t->hush_on = 1;
-          }
+        } else if (!quiet) {
+          if (t->hush_n) t->hush_n--;
+        } else if (t->hush_n < (uint16_t)t->k.hang) {
+          t->hush_n++;
+        } else {
+          t->hush_on = 1;
         }
       }
       if (t->hush_on) {
-        uint16_t rs = (uint16_t)t->k.rel_step;
-        t->hush_env = t->hush_env > rs ? (uint16_t)(t->hush_env - rs) : 0u;
-      } else if (quiet && t->hush_n > 60u) {
-        /* Past 15 ms of quiet during hang: smoothly taper APC down toward PA cutoff (floor 48) so
-           room noise fades naturally instead of surging at APC 64-80 while waiting for k.hang. */
-        if (t->hush_env > 48u) t->hush_env = (uint16_t)(t->hush_env - 2u);
+        t->hush_env = t->hush_env > UV_HUSH_REL_STEP ? (uint16_t)(t->hush_env - UV_HUSH_REL_STEP) : 0u;
+      } else if (quiet && t->hush_n > (uint16_t)t->k.grace) {
+        /* Past k.grace of quiet during hang: smoothly taper APC down toward cutoff (APC ~45 at
+           UV_HUSH_TAPER_MIN) so hiss is silenced by ~55 ms while hush_on stays 0 across connected
+           speech (weak syllables only need >= thr_close to wake back up immediately). */
+        if (t->hush_env > UV_HUSH_TAPER_MIN)
+          t->hush_env = t->hush_env > UV_HUSH_TAPER_MIN + 2u ? (uint16_t)(t->hush_env - 2u) : (uint16_t)UV_HUSH_TAPER_MIN;
       } else if (t->hush_env < 256u) {
         uint32_t e = (uint32_t)t->hush_env + UV_HUSH_ATK_STEP;
         t->hush_env = (uint16_t)(e > 256u ? 256u : e);
@@ -732,8 +728,7 @@ static const char *uv_tx(const k6_api_t *api, uint32_t dial, int (*held)(void *)
     t->k.margin = UV_RUNGS[rung][0];
     t->k.rel = UV_RUNGS[rung][1];
     t->k.hang = UV_RUNGS[rung][2];
-    t->k.rel_step = UV_RUNGS[rung][3];
-    t->k.fast = UV_RUNGS[rung][4];
+    t->k.grace = UV_RUNGS[rung][3];
     t->k.preemph = UV_PREEMPH;
     t->k.boost = 3840;
     t->k.mic_pga = (int32_t)UV_MIC_PGA;
@@ -746,8 +741,7 @@ static const char *uv_tx(const k6_api_t *api, uint32_t dial, int (*held)(void *)
     t->k.margin = UV_HUSH_MARGIN;
     t->k.rel = UV_HUSH_REL;
     t->k.hang = (int32_t)UV_HUSH_HANG;
-    t->k.rel_step = (int32_t)UV_HUSH_REL_STEP;
-    t->k.fast = UV_HUSH_FAST;
+    t->k.grace = (int32_t)UV_HUSH_GRACE;
     t->k.preemph = UV_PREEMPH;
     t->k.boost = SL_BOOST;
     t->k.mic_pga = (int32_t)UV_MIC_PGA;
