@@ -857,3 +857,98 @@ and the K6 confirmed `16k`. The recording is
 - Take 7 fragments less than take 6, but it is still behind take 5 on every measure here.
 - The mic ran quieter on the last over (top -27 dB FS against take 5's -18), so part of the gap
   may be how loudly the operator spoke. The rungs aren't mapped here.
+
+### Ladder take 8 on the tapered gate (2026-12-26)
+
+Job `k6-usbtrx-ladder-soft-d` ran the module from `2351af5` (`fix/k6-usbtx-soft-gate`, not
+merged here), on the level-22 base, with `voice.take`. The trigger came at 16:41:46Z, the
+recording is 283 s long, and the K6 confirmed `16k`. The recording is
+`results/k6-usbtrx-ladder-soft-d/files/take7100.flac` on the jobs branch.
+
+The operator listened to all twelve overs and called some of these among the most promising
+results so far: five overs were satisfactory or good, and seven had clipped speech.
+
+**The operator's notes, over by over.** The rung column is inferred: the module starts at rung 0
+and moves up one with each over, and the recording holds twelve overs, so test *n* is rung *n* mod
+5. The K6's log can't confirm it, because its cable was out. Only an over keyed before the
+recording triggered would shift the column. "Cuts" are gate closures inside speech, 15-200 ms
+long, measured in that over; many are ordinary gaps at stop consonants or between words.
+
+| Test | At | Rung (inferred) | Operator's note | Cuts | Longest | Cuts of 100 ms or more |
+| --- | --- | --- | --- | --- | --- | --- |
+| 0 | 0:30 | 0 | clipped a word | 10 | 90 ms | 0 |
+| 1 | 1:00 | 1 | satisfactory | 10 | 130 ms | 2 |
+| 2 | 1:10 | 2 | clipped the beginning of words | 9 | 105 ms | 2 |
+| 3 | 1:20 | 3 | satisfactory | 9 | 65 ms | 0 |
+| 4 | 1:35 | 4 | clipped away "is" in "this is station" | 16 | 105 ms | 1 |
+| 5 | 1:47 | 0 | good | 11 | 70 ms | 0 |
+| 6 | 1:59 | 1 | clipped "is" again, and the tail end of "seven" | 11 | 135 ms | 2 |
+| 7 | 2:12 | 2 | clipped the word "number" | 12 | 105 ms | 1 |
+| 8 | 2:25 | 3 | satisfactory | 12 | 75 ms | 0 |
+| 9 | 2:40 | 4 | clipped "echo" in the callsign | 15 | 120 ms | 2 |
+| 10 | 2:48 | 0 | satisfactory | 15 | 100 ms | 1 |
+| 11 | 3:02 | 1 | multiple words clipped | 19 | 105 ms | 1 |
+
+By rung, if the order holds:
+
+| Rung | Margin, rel, hang, release | Overs without clipping |
+| --- | --- | --- |
+| 0 | +6 dB, 29 dB, 60 ms, 8 ms | 2 of 3 |
+| 1 | +6 dB, 28 dB, 40 ms, 6.4 ms | 1 of 3 |
+| 2 | +7 dB, 28 dB, 50 ms, 8 ms | 0 of 2 |
+| 3 | +6 dB, 29 dB, 70 ms, 8 ms | 2 of 2 |
+| 4 | +6 dB, 29 dB, 60 ms, 8 ms, 2x count on deep nulls | 0 of 2 |
+
+- Rung 3, the longest hang, is the only one with no clipping in any over. Rung 0 differs from it
+  only in its hang (60 against 70 ms) and clipped once in three. Two or three overs a rung is a
+  small sample, so this is a lead and not a result.
+- Rung 4 is rung 0 plus the fast close on deep nulls, and both its overs clipped.
+- The number of cuts doesn't separate the good overs from the clipped ones, but the long ones
+  mostly do: 6 of the 7 clipped overs have a cut of 100 ms or more, against 2 of the 5 good ones.
+  Rung 3 had none. The 100 ms line was picked after seeing the notes, and test 0 (clipped, longest
+  90 ms) and test 1 (satisfactory, longest 130 ms) go against it.
+- The clipped words weren't matched to single cuts: that needs a transcript with word times.
+
+**Against takes 5 to 7**, talk over pause from 48 s on:
+
+| Band (Hz) | Take 5 | Take 6 | Take 7 | Take 8 |
+| --- | --- | --- | --- | --- |
+| 250-400 | 16.3 dB | 12.8 dB | 12.3 dB | 12.9 dB |
+| 400-630 | 18.3 dB | 16.7 dB | 15.2 dB | 16.4 dB |
+| 630-1000 | 13.9 dB | 12.7 dB | 10.9 dB | 15.1 dB |
+| 1000-1250 | 11.6 dB | 9.7 dB | 10.3 dB | 8.9 dB |
+| 1250-1600 | 13.7 dB | 10.7 dB | 12.0 dB | 11.9 dB |
+| 1600-2000 | 13.6 dB | 11.7 dB | 12.3 dB | 12.2 dB |
+| 2000-2250 | 13.3 dB | 11.3 dB | 10.5 dB | 10.1 dB |
+| 2250-2500 | 13.6 dB | 11.1 dB | 11.0 dB | 11.7 dB |
+| 2500-2800 | 12.3 dB | 8.9 dB | 10.1 dB | 6.3 dB |
+| 2800-3150 | 11.5 dB | 10.9 dB | 10.4 dB | 9.8 dB |
+
+Levels, jumps and fragments as in take 7's table, then two new measures, from 58 s on for all four:
+
+| | Take 5 | Take 6 | Take 7 | Take 8 |
+| --- | --- | --- | --- | --- |
+| 5th percentile | -42.6 dB FS | -61.4 dB FS | -49.6 dB FS | -58.7 dB FS |
+| 15th percentile | -39.3 dB FS | -37.5 dB FS | -37.2 dB FS | -37.3 dB FS |
+| Median | -37.6 dB FS | -35.5 dB FS | -35.2 dB FS | -35.1 dB FS |
+| Jumps up, per second | 0.40 | 0.64 | 0.41 | 0.75 |
+| Falls, per second | 0.58 | 1.47 | 1.10 | 1.34 |
+| Voice stretches (wavstats) | 44 | 75 | 99 | 90 |
+| Fragments under 0.7 s after 48 s (`voice.take`) | 0 | 19 | 10 | 19 |
+| Hiss after a word, median (new) | 125 ms | 10 ms | 70 ms | 5 ms |
+| Cuts per second of connected speech (new) | 0.44 | 1.90 | 1.22 | 3.08 |
+
+- The hiss tail is gone: about 5 ms after a word, against take 5's 125 ms.
+- By these measures take 5 still has the fuller speech: take 8 is behind it in 9 of the 10 bands
+  and has about seven times the cuts. That is over all five rungs together, so the clipping rungs
+  weigh on it.
+- The operator left longer gaps between words than in take 5, with short single words about a
+  second apart. That raises the fragments, jumps and falls whatever the gate does, so those rows
+  don't compare cleanly.
+- The two new measures: a cut is a stretch under -50 dB FS (5 ms blocks) with speech over
+  -27 dB FS straight after it. Connected speech is 1.5 s or more with no gap over 300 ms. The hiss
+  is the flat-spectrum stretch right before the gate closes at a word's end.
+
+**For the next build:** rung 3's 70 ms hang is the best starting point here, with rungs around and
+above it (take 7's shortest was 80 ms), and the fast close on deep nulls left off. More overs per
+rung, with the same sentence each time, would tell the rungs apart.
