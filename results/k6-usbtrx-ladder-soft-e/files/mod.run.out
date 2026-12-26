@@ -1,0 +1,22 @@
+  K6: K6 MOD say H 144.000 1799740 -72 a2825
+  K6: K6 MOD say H 443.525 565272 -80 a1237293
+  K6: K6 MOD say T 144.000 n1 t1800 -72 d0 s
+  K6: K6 MOD say T 145.230 n53 t0 -72 d2
+  K6: K6 MOD say T 443.525 n130 t807 -90 d23 s
+  K6: K6 MOD say T 144.630 n16 t0 -73 d4
+  K6: K6 MOD say T 440.925 n4 t0 -93 d1
+  K6: K6 MOD say T 442.025 n1 t0 -82 d0
+  K6: K6 MOD say Z sw=372 bins=319920 ms=1801741 bps=177 hot=4
+  K6: K6 CAND band=ALL n=5 sweeps=372 bins=319920 ms=1801741
+  K6: K6 CAND 0 r 144630000 off=0 tone=1035 call= score=4 overs=16 on=0 hi=-71 lo=-75 ids=0 skirts=0 fl=0
+  K6: K6 CAND 1 s 144000000 off=0 tone=0 call= score=-100 overs=1 on=1799 hi=-72 lo=-72 ids=0 skirts=0 fl=16
+  K6: K6 CAND 2 R 145230000 off=-600000 tone=1035 call=T7BPD/R score=9 overs=53 on=0 hi=-71 lo=-73 ids=0 skirts=0 fl=32
+  K6: K6 CAND 3 r 442025000 off=5000000 tone=0 call=VE7RVA score=4 overs=1 on=0 hi=-82 lo=-82 ids=0 skirts=0 fl=96
+  K6: K6 CAND 4 s 443525000 off=5000000 tone=1365 call= score=-100 overs=129 on=806 hi=-79 lo=-89 ids=1 skirts=0 fl=112
+  K6: K6 EX leave
+  K6: K6 CABLE on
+  running (9886 B image, serial 1798306251); reading its lines for 20 s
+  K6: K6 CABLE run
+  K6: K6 MOD run serial=1798306251 code=9862 B at 0x20001094 stack=2868 B scratch=6800 B
+  K6: K6 MOD say usbvfo 145.75000 USB
+  no K6 MOD ret= line in 20 s: the module still runs (EXIT on the radio stops most)

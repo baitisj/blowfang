@@ -21,3 +21,8 @@ DONE
 2026-12-26T17:39:05Z $ /usr/bin/python3 tools/bench_flac.py /home/baitisj/blowfang-work/runs/queue/k6-usbtrx-ladder-soft-e/take7100.wav /home/baitisj/blowfang-work/runs/queue/k6-usbtrx-ladder-soft-e/take7100.flac
 {"flac": "take7100.flac", "seconds": 334.95, "rate": 16000, "channels": 1, "bytes": 4214169, "ratio": 0.393}
 2026-12-26T17:39:05Z step 8 (decode) rc=0
+2026-12-26T17:40:05Z step 9 (wait) rc=0
+2026-12-26T17:40:05Z $ /usr/bin/python3 /home/baitisj/blowfang-work/bin/k6_bench.py serial-release usbvfo
+the port is free (usbvfo let go)
+2026-12-26T17:40:06Z step 10 (logger.stop) rc=0
+2026-12-26T17:40:06Z job k6-usbtrx-ladder-soft-e done
