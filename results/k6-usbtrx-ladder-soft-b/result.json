@@ -1,0 +1,12 @@
+{
+ "id": "k6-usbtrx-ladder-soft-b",
+ "status": "queued",
+ "queued": "2026-12-26T08:35:20Z",
+ "inbox": {
+  "branch": "claude/bench-jobs",
+  "commit": "5f64a6d472d5a14d149f94b6cea3bd3723461802",
+  "path": "jobs/k6-usbtrx-ladder-soft-b"
+ },
+ "runner_commit": "3d296e440fd18ddda7a7ba1853f6b2264d594516",
+ "updated": "2026-12-26T08:35:20Z"
+}
