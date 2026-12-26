@@ -5,8 +5,14 @@
  "paused": null,
  "ic7100_held": null,
  "running": null,
- "waiting": [],
- "last_poll": "2026-12-26T02:11:23Z",
+ "waiting": [
+  {
+   "id": "k6-usbtrx-ladder-gemini-c",
+   "who": "usbvfo",
+   "not_before": null
+  }
+ ],
+ "last_poll": "2026-12-26T02:13:28Z",
  "error": null,
  "update": null,
  "battery": {
@@ -64,5 +70,5 @@
   "since": null
  },
  "k6_resident": null,
- "updated": "2026-12-26T02:12:19Z"
+ "updated": "2026-12-26T02:13:28Z"
 }
