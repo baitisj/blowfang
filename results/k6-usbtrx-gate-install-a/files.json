@@ -1,0 +1,9 @@
+[
+ {
+  "name": "k6mod.log",
+  "bytes": 319,
+  "sha256": "f4e950d507c8ee8e99e8fd8359fe398d587ef8d496589113c277ac4c9e6e63df",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-gate-install-a/k6mod.log"
+ }
+]

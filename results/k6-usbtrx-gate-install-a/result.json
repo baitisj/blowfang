@@ -1,12 +1,55 @@
 {
  "id": "k6-usbtrx-gate-install-a",
- "status": "running",
- "since": "2026-12-26T19:14:18Z",
+ "who": "usbvfo",
+ "started": "2026-12-26T19:14:24Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "wait",
+   "started": "2026-12-26T19:14:24Z",
+   "ended": "2026-12-26T19:14:27Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "mod.run",
+   "started": "2026-12-26T19:14:27Z",
+   "ended": "2026-12-26T19:14:30Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "wait",
+   "started": "2026-12-26T19:14:30Z",
+   "ended": "2026-12-26T19:14:35Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "mod.run",
+   "started": "2026-12-26T19:14:35Z",
+   "ended": "2026-12-26T19:14:50Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-b4f3ce101851",
+ "head": "b4f3ce1018513af1888241b9c9add6f1da83d668",
+ "sources": "/home/baitisj/blowfang-work/worktrees/src-b9dad96bd3bf",
+ "sources_head": "b9dad96bd3bf7b1563ea4ee60425a2591267302a",
+ "ended": "2026-12-26T19:14:50Z",
+ "battery": {
+  "k6": {
+   "state": "CHARGER",
+   "why": "8540 mV: on the charger or just off it",
+   "mv": 8540
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "236fc576c6ddd6b8f28856492c7a1748a9d1c2b3",
   "path": "jobs/k6-usbtrx-gate-install-a"
  },
  "runner_commit": "b4f3ce1018513af1888241b9c9add6f1da83d668",
- "updated": "2026-12-26T19:14:18Z"
+ "updated": "2026-12-26T19:14:55Z"
 }
