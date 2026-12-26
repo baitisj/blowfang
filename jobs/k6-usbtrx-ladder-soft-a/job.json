@@ -1,0 +1,79 @@
+{
+ "id": "k6-usbtrx-ladder-soft-a",
+ "who": "usbvfo",
+ "freq_mhz": "bench",
+ "minutes": 45,
+ "sources_commit": "3194213080574102b979666bcede038d60446a7d",
+ "steps": [
+  {
+   "do": "wait",
+   "seconds": 5
+  },
+  {
+   "do": "mod.run",
+   "radio": "k6",
+   "args": [
+    "usbtrx",
+    "UV_HOME_HZ=145750000",
+    "UV_RUN_MS=1500000",
+    "UV_LADDER=1"
+   ],
+   "seconds": 20,
+   "background": true
+  },
+  {
+   "do": "wait",
+   "pattern": "MOD say usbvfo 145\\.75000 USB",
+   "file": "k6mod.log",
+   "seconds": 90
+  },
+  {
+   "do": "wait",
+   "seconds": 22
+  },
+  {
+   "do": "logger",
+   "seconds": 2100,
+   "file": "k6mod.log",
+   "background": true
+  },
+  {
+   "do": "voice.take",
+   "seconds": 1500,
+   "file": "take7100.wav",
+   "idle_s": 90,
+   "cw_hz": 145750700,
+   "cw_gain": -10,
+   "module_log": "k6mod.log",
+   "module_ready": "MOD say usbvfo 145\\.75000 USB",
+   "ready_s": 120
+  },
+  {
+   "do": "decode",
+   "args": [
+    "wavstats",
+    "run:take7100.wav",
+    "run:take7100_stats.json"
+   ],
+   "timeout": 600,
+   "continue_on_error": true
+  },
+  {
+   "do": "decode",
+   "args": [
+    "flac",
+    "run:take7100.wav",
+    "run:take7100.flac"
+   ],
+   "timeout": 600,
+   "continue_on_error": true
+  },
+  {
+   "do": "wait",
+   "seconds": 300
+  },
+  {
+   "do": "logger.stop"
+  }
+ ]
+}
