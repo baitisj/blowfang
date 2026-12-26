@@ -1,0 +1,21 @@
+2026-12-26T05:01:12Z job uv21-voicecut-a by voicecut, checkout /home/baitisj/blowfang-work/worktrees/inbox-523980d10428 at 523980d1042836e68bb5053b1c0a6c95579c5150, module sources /home/baitisj/blowfang-work/worktrees/src-588bc08fc015 at 588bc08fc015caba2de494af0831d0f8cb0a4b4c
+2026-12-26T05:01:12Z $ /usr/bin/python3 -m modem.uv21mod run /dev/ttyUSB0 /home/baitisj/blowfang-work/worktrees/src-588bc08fc015/radios/uv21/mod/voicecut.c -D VC_WAIT_MS=7200000 --key-file /home/baitisj/.config/sotto/k6-mod.key --log /home/baitisj/blowfang-work/runs/queue/uv21-voicecut-a/uv21mod.log --run-timeout 30
+vc ready 30=bff1
+ARM ready name=UV21_VOICE_CUT go=PTT dtmf=-1 cue=0 wait_s=7200
+Traceback (most recent call last):
+  File "<frozen runpy>", line 203, in _run_module_as_main
+  File "<frozen runpy>", line 88, in _run_code
+  File "/home/baitisj/blowfang-work/worktrees/inbox-523980d10428/modem/uv21mod.py", line 344, in <module>
+    sys.exit(main())
+             ~~~~^^
+  File "/home/baitisj/blowfang-work/worktrees/inbox-523980d10428/modem/uv21mod.py", line 338, in main
+    out, ret = upload(port, img, log=say, run_timeout=a.run_timeout)
+               ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/baitisj/blowfang-work/worktrees/inbox-523980d10428/modem/uv21mod.py", line 164, in upload
+    raise Failed(f"no 'um end' in {run_timeout} s")
+Failed: no 'um end' in 30.0 s
+2026-12-26T05:01:46Z step 1 (mod.run) rc=1
+2026-12-26T05:01:46Z $ (background) /usr/bin/python3 /home/baitisj/blowfang-work/bin/k6_bench.py serial-hold voicecut -- timeout -s INT --kill-after=10 14400 /usr/bin/python3 -m modem.k6_harness listen --k6 /dev/ttyUSB0 --log /home/baitisj/blowfang-work/runs/queue/uv21-voicecut-a/uv21.log
+2026-12-26T05:01:48Z step 2 (logger) rc=0
+2026-12-26T05:01:48Z ARMED 2026-12-26T05:01:48Z: UV21 VOICE CUT waits for its go (key PTT)
+2026-12-26T05:01:48Z step 3 (arm) rc=0

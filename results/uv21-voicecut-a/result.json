@@ -7,6 +7,17 @@
   "commit": "7dad8232afe6688489daae26b482f0286eb9901c",
   "path": "jobs/uv21-voicecut-a"
  },
+ "arm": {
+  "phase": "armed",
+  "file": "uv21mod.log",
+  "armed_utc": "2026-12-26T05:01:48Z",
+  "line": "ARM ready name=UV21_VOICE_CUT go=PTT dtmf=-1 cue=0 wait_s=7200",
+  "name": "UV21 VOICE CUT",
+  "go_key": "PTT",
+  "dtmf": "-1",
+  "cue": "0",
+  "wait_s": "7200"
+ },
  "runner_commit": "523980d1042836e68bb5053b1c0a6c95579c5150",
- "updated": "2026-12-26T05:01:10Z"
+ "updated": "2026-12-26T05:01:52Z"
 }
