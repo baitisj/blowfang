@@ -561,10 +561,22 @@ def save_record(name, r, replace=False):
         f.write(gzip.compress(data, compresslevel=9, mtime=0))
 
 
+# the C base's deliberate departures from the Rust port's records, applied to the records as read:
+# one register write for another
+C_CHANGES = {
+    # REG_48's receive volume 63 -> 55 (Jeff, 2026-12-26: receive sat ~10 dB above the TTS voice)
+    ("w", 0x48, 0xB3FF): ("w", 0x48, 0xB37F),
+}
+
+
 def rust_record(name):
-    """the Rust port's run NAME, as run_script returned it"""
+    """the Rust port's run NAME, as run_script returned it, with C_CHANGES applied"""
     with open(os.path.join(RECORDS, name + ".json.gz"), "rb") as f:
-        return _dec(json.loads(gzip.decompress(f.read())))
+        r = _dec(json.loads(gzip.decompress(f.read())))
+    for seg in r["segments"]:
+        rf = seg["streams"]["rf"]
+        seg["streams"]["rf"] = [C_CHANGES.get(e, e) for e in rf]
+    return r
 
 
 # ---- the image ----

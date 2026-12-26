@@ -165,21 +165,25 @@ def test_the_receiver_is_off_while_it_speaks(built, host):
 def cut_model(pcm):
     """radios/uv21/sotto/tts_cut.h in Python: the duty values the player gives these samples"""
     x1 = x2 = y1 = y2 = env = 0
+    apx, apy = [0] * 4, [0] * 4
     out = []
     for x in pcm:
         y = (13868 * x - 27737 * x1 + 13868 * x2 + 27348 * y1 - 11741 * y2) >> 14
         x2, x1, y2, y1 = x1, x, y1, y
+        for k in range(4):
+            ny = ((18022 * (apy[k] - y)) >> 15) + apx[k]
+            apx[k], apy[k], y = y, ny, ny
         v = (y * 317) >> 8
-        env = max(env - (env >> 9), abs(v))
-        g = (29000 * 256) // env if env > (29000 * 256) // 2031 else 2031
+        env = max(env - (env >> 7), abs(v))
+        g = int(32400 * 256 / env) if env > int(32400 * 256 / 2896) else 2896
         v = (v * g) >> 8
         out.append(1250 + ((v * 1250) >> 15))
     return out
 
 
 def test_it_plays_the_bass_cut_jeff_picked(built, host):
-    """Jeff (12-26) picked mod/voicecut.c's step 4 by ear: a 300 Hz high-pass, then the compressor
-    allowed 18 dB, peaks held at -1 dBFS. The PWM gets exactly that from the decoder's samples"""
+    """Jeff (12-26) picked mod/voicecut2.c's step 3 by ear: a 300 Hz high-pass, a 4-stage all-pass, the
+    compressor with peaks at -0.1 dBFS, 16 ms release, 21 dB. The PWM gets exactly that"""
     import struct
     st, raw = host(HZ)
     pcm = struct.unpack(f"<{len(raw) // 2}h", raw)
@@ -188,7 +192,7 @@ def test_it_plays_the_bass_cut_jeff_picked(built, host):
     say(b, HZ)
     want = cut_model(pcm)
     assert b.pwm[n0:n0 + len(want)] == want
-    assert max(want) <= 1250 + (29000 * 1250 >> 15) and min(want) >= 1250 - (29000 * 1250 >> 15) - 1
+    assert max(want) <= 1250 + (32400 * 1250 >> 15) and min(want) >= 1250 - (32400 * 1250 >> 15) - 1
 
 
 def test_without_part_a_it_says_nothing(built):

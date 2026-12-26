@@ -351,7 +351,7 @@ int uv21_say(const um_api_t *api, uint8_t *ram, uint32_t ram_len, const uint8_t 
   uint16_t af0 = api->fd_read(REG_AF_OUT);
   api->fd_write(REG_AF_OUT, AF_MUTE);                 /* the receiver quiet while it speaks */
   uint32_t cfgr0 = GPIOA_CFGR, muxh0 = GPIOA_MUXH;
-  tts_cut_t tc = {0, 0, 0, 0, 0};       /* the 300 Hz cut and 18 dB compressor Jeff picked */
+  tts_cut_t tc = {0};                   /* the chain Jeff picked (tts_cut.h) */
   int played = 0, late = 0, done = 0, fill = 0;
   /* both halves filled before the DMA starts, then each half as the DMA leaves it */
   for (int h = 0; h < 2; h++) {
