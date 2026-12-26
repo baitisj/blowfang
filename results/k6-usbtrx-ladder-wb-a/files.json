@@ -1,0 +1,59 @@
+[
+ {
+  "name": "arm.json",
+  "bytes": 268,
+  "sha256": "84a814e1ff1f8d87a3fe9bd32687c46e7d6e7aab821c13b870e342423757f0c3",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-ladder-wb-a/arm.json"
+ },
+ {
+  "name": "mod.run.out",
+  "bytes": 320,
+  "sha256": "f8924414a0a7db55d8549d956097f56791c8c2f4939f77363cbbb12d1de9307c",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-ladder-wb-a/mod.run.out"
+ },
+ {
+  "name": "take7100.json",
+  "bytes": 1073,
+  "sha256": "52d06fcabcc08dd0fc946acf86fe9a463482269e55f72816300122d64a6da2bf",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-ladder-wb-a/take7100.json"
+ },
+ {
+  "name": "take7100_stats.json",
+  "bytes": 1851,
+  "sha256": "c94e3e8c120ab38247e44ecd9c68edcd30f959fd7cf442ed4e6e6178f59a7031",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-ladder-wb-a/take7100_stats.json"
+ },
+ {
+  "name": "logger.out",
+  "bytes": 25749,
+  "sha256": "5fafdaa9846bf321ce0051eb2733e23f24d1806167962b85d7b1faf291dfacb0",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-ladder-wb-a/logger.out"
+ },
+ {
+  "name": "k6mod.log",
+  "bytes": 27165,
+  "sha256": "6e6fa690d4f57f390dd6522ed5277efad27c2acfb92e9ba129d42284ccb05106",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-ladder-wb-a/k6mod.log"
+ },
+ {
+  "name": "take7100.flac",
+  "bytes": 3406169,
+  "sha256": "3481edf15fb084d9964f0a0fa46007badfe23c1c14570cbfedbb21d70f8a5c66",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-ladder-wb-a/take7100.flac"
+ },
+ {
+  "name": "take7100.wav",
+  "bytes": 8652844,
+  "sha256": "6a0071895afe7c306cbc3d3a8719eceb4261be9a584294e260dad158c3f01f65",
+  "returned": false,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-ladder-wb-a/take7100.wav",
+  "kept": "not text or FLAC (other audio, IQ, images and dumps stay on hamlet)"
+ }
+]

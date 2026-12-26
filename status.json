@@ -4,11 +4,7 @@
  "autoupdate": true,
  "paused": null,
  "ic7100_held": null,
- "running": {
-  "id": "k6-usbtrx-ladder-wb-a",
-  "who": "usbvfo",
-  "since": "2026-12-26T04:08:34Z"
- },
+ "running": null,
  "waiting": [
   {
    "id": "uv21-micro-rxoff-e",
@@ -16,15 +12,15 @@
    "not_before": null
   }
  ],
- "last_poll": "2026-12-26T04:20:51Z",
+ "last_poll": "2026-12-26T04:22:55Z",
  "error": null,
  "update": null,
  "battery": {
   "k6": {
-   "utc": "2026-12-26T04:18:43Z",
+   "utc": "2026-12-26T04:23:28Z",
    "state": "UNKNOWN",
-   "why": "a job holds its cable, and no battery line reached the job's logs since the last look",
-   "seen": "2026-12-26T04:08:43Z"
+   "why": "no battery field in its lines",
+   "seen": "2026-12-26T04:23:28Z"
   },
   "uv21": {
    "utc": "2026-12-26T04:19:08Z",
@@ -70,5 +66,5 @@
   "since": null
  },
  "k6_resident": null,
- "updated": "2026-12-26T04:20:51Z"
+ "updated": "2026-12-26T04:23:28Z"
 }
