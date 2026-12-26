@@ -246,10 +246,20 @@ uint32_t surf_run(uint32_t start_hz) {
     speaker(0);
   }
   if (umod_take_tts(&hz)) {
+    /* the receiver off while it speaks: the RF chip's AF output, even muted, loads the speaker
+       amplifier's input, and the voice came out well below MON's static (Jeff, 2026-12-26). With
+       mod/afload.c Jeff heard the AF DAC off (REG_30 bit 9) louder than muted and REG_30 = 0
+       louder again ("3=5 < 6=7"). The amplifier stays off across each switch (the DAC pops), and
+       SURF tunes again as it comes back. */
     home_hz = cen ? cen : start_hz;
+    uint16_t r30 = fd_read(0x30);
+    fd_write(0x30, 0);
+    delay_ms(20);
     speaker(1);
     tts_run(&um_api, hz ? hz : home_hz);
     speaker(0);
+    delay_ms(20);
+    fd_write(0x30, r30);
   }
   wake_hz = api.wake_hz;
   return cen;
