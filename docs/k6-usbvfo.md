@@ -447,3 +447,34 @@ already measures **31–37 dB** harmonic-to-noise ratio inside vowels, e.g., Rou
    offset noted in item 9 above); once voice quality is locked in, trim `UV_TX_DIAL_HZ` or apply
    the radio's crystal calibration offset so USB lands dead-on `145.750.00`.
 
+
+### Ladder take 2 on `fix/k6-usbtx-mic-hush` (2026-12-26)
+
+Job k6-usbtrx-ladder-gemini-c ran the five-rung ladder above (build 590cc73, 145.750 MHz,
+the operator talking with the cable out). It recorded with the runner's new `voice.take` step
+(PRs #627 and #629): a 30 s ring, the trigger on the operator's level rise (02:21:18Z; baseline
+-35.9 dBFS, threshold -29.9), the Pluto's AG7EW ident in the first pause 6 s later, and DONE
+after 90 s of quiet. The IC-7100's receive audio is `take7100.flac` (413 s) in the job's results
+on the jobs branch.
+
+**What the numbers say:**
+- **REG_18's preamp works.** On the last over (a REG_18 rung, `r18=4525->fd27`) the mic read
+  `p10=-61 p50=-51 p90=-36 p99=-31 top=-10`, against `-64/-60/-46/-40/-12` on take 1. Speech rose
+  9 dB and the floor 3 dB, so the voice gained about 6 dB over the converter's floor.
+- **The top of the voice is still buried.** On the IC-7100 (`wavstats`, talk vs pause, by
+  1/3 octave), talk stands 19-21 dB over the pauses at 315-630 Hz but only 9 dB at 2 kHz and
+  0.8 dB at 2.5 kHz (take 1: 11.3 and 5.4 dB). Most consonant energy lives in that band. The
+  pause spectrum is the receiver's hiss under its AGC, rising with frequency up to the
+  passband's edge (-13 dBFS at 2-2.5 kHz). So the talk spectrum falls off above 1 kHz while the
+  noise rises. Take 2's talk is 2-5 dB lower than take 1's from 0.8 to 2.5 kHz.
+- **The operator's verdict:** the best stretch was early in the recording, "but it all sounds
+  pretty horrible." Intelligibility is still the problem, so the hiss and tail fixes are not
+  enough.
+
+**Questions for the next round:**
+- Where does the 1-3 kHz loss come from: the mic and converter path, the DSP's 13107 window and
+  tables, or the PA's AM-PM on 2 m? A test tone swept 300-3000 Hz through `UV_TX_TEST` (no mic),
+  heard on the Pluto, separates the transmit chain from the mic.
+- Pre-emphasis, for example +6 dB/octave from 1 kHz, before the DSP.
+- A Pluto I/Q capture beside the IC-7100. The IC-7100's AGC shapes both the pauses and the
+  word tails.
