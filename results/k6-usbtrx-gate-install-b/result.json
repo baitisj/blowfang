@@ -1,12 +1,12 @@
 {
  "id": "k6-usbtrx-gate-install-b",
- "status": "queued",
- "queued": "2026-12-26T19:21:22Z",
+ "status": "running",
+ "since": "2026-12-26T19:21:28Z",
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "6902bc9ff84435e8ff01aae646747f665992d333",
   "path": "jobs/k6-usbtrx-gate-install-b"
  },
  "runner_commit": "b4f3ce1018513af1888241b9c9add6f1da83d668",
- "updated": "2026-12-26T19:21:22Z"
+ "updated": "2026-12-26T19:21:28Z"
 }
