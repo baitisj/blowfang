@@ -1,0 +1,310 @@
+[
+ {
+  "how": "its own answer",
+  "evidence": "um abi=2 room=3000 stk=09c8",
+  "port": "/dev/ttyUSB0",
+  "at": "2026-12-26T09:02:38Z",
+  "radio": "uv21"
+ },
+ {
+  "how": "its own answer",
+  "evidence": "um abi=2 room=3000 stk=09c8",
+  "port": "/dev/ttyUSB0",
+  "at": "2026-12-26T09:02:40Z",
+  "radio": "uv21"
+ },
+ {
+  "how": "its own answer",
+  "evidence": "um abi=2 room=3000 stk=09c8",
+  "port": "/dev/ttyUSB0",
+  "at": "2026-12-26T09:02:43Z",
+  "radio": "uv21"
+ },
+ {
+  "how": "its own answer",
+  "evidence": "um abi=2 room=3000 stk=09c8",
+  "port": "/dev/ttyUSB0",
+  "at": "2026-12-26T09:02:45Z",
+  "radio": "uv21"
+ },
+ {
+  "how": "its own answer",
+  "evidence": "um abi=2 room=3000 stk=09c8",
+  "port": "/dev/ttyUSB0",
+  "at": "2026-12-26T09:02:48Z",
+  "radio": "uv21"
+ },
+ {
+  "how": "its own answer",
+  "evidence": "um abi=2 room=3000 stk=09c8",
+  "port": "/dev/ttyUSB0",
+  "at": "2026-12-26T09:02:50Z",
+  "radio": "uv21"
+ },
+ {
+  "how": "its own answer",
+  "evidence": "um abi=2 room=3000 stk=09c8",
+  "port": "/dev/ttyUSB0",
+  "at": "2026-12-26T09:02:53Z",
+  "radio": "uv21"
+ },
+ {
+  "how": "its own answer",
+  "evidence": "um abi=2 room=3000 stk=09c8",
+  "port": "/dev/ttyUSB0",
+  "at": "2026-12-26T09:02:55Z",
+  "radio": "uv21"
+ },
+ {
+  "how": "its own answer",
+  "evidence": "um abi=2 room=3000 stk=09c8",
+  "port": "/dev/ttyUSB0",
+  "at": "2026-12-26T09:02:58Z",
+  "radio": "uv21"
+ },
+ {
+  "how": "its own answer",
+  "evidence": "um abi=2 room=3000 stk=09c8",
+  "port": "/dev/ttyUSB0",
+  "at": "2026-12-26T09:03:00Z",
+  "radio": "uv21"
+ },
+ {
+  "how": "its own answer",
+  "evidence": "um abi=2 room=3000 stk=09c8",
+  "port": "/dev/ttyUSB0",
+  "at": "2026-12-26T09:03:03Z",
+  "radio": "uv21"
+ },
+ {
+  "how": "its own answer",
+  "evidence": "um abi=2 room=3000 stk=09c8",
+  "port": "/dev/ttyUSB0",
+  "at": "2026-12-26T09:03:05Z",
+  "radio": "uv21"
+ },
+ {
+  "how": "its own answer",
+  "evidence": "um abi=2 room=3000 stk=09c8",
+  "port": "/dev/ttyUSB0",
+  "at": "2026-12-26T09:03:08Z",
+  "radio": "uv21"
+ },
+ {
+  "how": "its own answer",
+  "evidence": "um abi=2 room=3000 stk=09c8",
+  "port": "/dev/ttyUSB0",
+  "at": "2026-12-26T09:03:10Z",
+  "radio": "uv21"
+ },
+ {
+  "how": "its own answer",
+  "evidence": "um abi=2 room=3000 stk=09c8",
+  "port": "/dev/ttyUSB0",
+  "at": "2026-12-26T09:03:13Z",
+  "radio": "uv21"
+ },
+ {
+  "how": "its own answer",
+  "evidence": "um abi=2 room=3000 stk=09c8",
+  "port": "/dev/ttyUSB0",
+  "at": "2026-12-26T09:03:15Z",
+  "radio": "uv21"
+ },
+ {
+  "how": "its own answer",
+  "evidence": "um abi=2 room=3000 stk=09c8",
+  "port": "/dev/ttyUSB0",
+  "at": "2026-12-26T09:03:18Z",
+  "radio": "uv21"
+ },
+ {
+  "how": "its own answer",
+  "evidence": "um abi=2 room=3000 stk=09c8",
+  "port": "/dev/ttyUSB0",
+  "at": "2026-12-26T09:03:20Z",
+  "radio": "uv21"
+ },
+ {
+  "how": "its own answer",
+  "evidence": "um abi=2 room=3000 stk=09c8",
+  "port": "/dev/ttyUSB0",
+  "at": "2026-12-26T09:03:23Z",
+  "radio": "uv21"
+ },
+ {
+  "how": "its own answer",
+  "evidence": "um abi=2 room=3000 stk=09c8",
+  "port": "/dev/ttyUSB0",
+  "at": "2026-12-26T09:03:25Z",
+  "radio": "uv21"
+ },
+ {
+  "how": "its own answer",
+  "evidence": "um abi=2 room=3000 stk=09c8",
+  "port": "/dev/ttyUSB0",
+  "at": "2026-12-26T09:03:28Z",
+  "radio": "uv21"
+ },
+ {
+  "how": "its own answer",
+  "evidence": "um abi=2 room=3000 stk=09c8",
+  "port": "/dev/ttyUSB0",
+  "at": "2026-12-26T09:03:30Z",
+  "radio": "uv21"
+ },
+ {
+  "how": "its own answer",
+  "evidence": "um abi=2 room=3000 stk=09c8",
+  "port": "/dev/ttyUSB0",
+  "at": "2026-12-26T09:03:33Z",
+  "radio": "uv21"
+ },
+ {
+  "how": "its own answer",
+  "evidence": "um abi=2 room=3000 stk=09c8",
+  "port": "/dev/ttyUSB0",
+  "at": "2026-12-26T09:03:35Z",
+  "radio": "uv21"
+ },
+ {
+  "how": "its own answer",
+  "evidence": "um abi=2 room=3000 stk=09c8",
+  "port": "/dev/ttyUSB0",
+  "at": "2026-12-26T09:03:38Z",
+  "radio": "uv21"
+ },
+ {
+  "how": "its own answer",
+  "evidence": "um abi=2 room=3000 stk=09c8",
+  "port": "/dev/ttyUSB0",
+  "at": "2026-12-26T09:03:40Z",
+  "radio": "uv21"
+ },
+ {
+  "how": "its own answer",
+  "evidence": "um abi=2 room=3000 stk=09c8",
+  "port": "/dev/ttyUSB0",
+  "at": "2026-12-26T09:03:43Z",
+  "radio": "uv21"
+ },
+ {
+  "how": "its own answer",
+  "evidence": "um abi=2 room=3000 stk=09c8",
+  "port": "/dev/ttyUSB0",
+  "at": "2026-12-26T09:03:45Z",
+  "radio": "uv21"
+ },
+ {
+  "how": "its own answer",
+  "evidence": "um abi=2 room=3000 stk=09c8",
+  "port": "/dev/ttyUSB0",
+  "at": "2026-12-26T09:03:48Z",
+  "radio": "uv21"
+ },
+ {
+  "how": "its own answer",
+  "evidence": "um abi=2 room=3000 stk=09c8",
+  "port": "/dev/ttyUSB0",
+  "at": "2026-12-26T09:03:50Z",
+  "radio": "uv21"
+ },
+ {
+  "how": "its own answer",
+  "evidence": "um abi=2 room=3000 stk=09c8",
+  "port": "/dev/ttyUSB0",
+  "at": "2026-12-26T09:03:53Z",
+  "radio": "uv21"
+ },
+ {
+  "how": "its own answer",
+  "evidence": "um abi=2 room=3000 stk=09c8",
+  "port": "/dev/ttyUSB0",
+  "at": "2026-12-26T09:03:55Z",
+  "radio": "uv21"
+ },
+ {
+  "how": "its own answer",
+  "evidence": "um abi=2 room=3000 stk=09c8",
+  "port": "/dev/ttyUSB0",
+  "at": "2026-12-26T09:03:58Z",
+  "radio": "uv21"
+ },
+ {
+  "how": "its own answer",
+  "evidence": "um abi=2 room=3000 stk=09c8",
+  "port": "/dev/ttyUSB0",
+  "at": "2026-12-26T09:04:00Z",
+  "radio": "uv21"
+ },
+ {
+  "how": "its own answer",
+  "evidence": "um abi=2 room=3000 stk=09c8",
+  "port": "/dev/ttyUSB0",
+  "at": "2026-12-26T09:04:03Z",
+  "radio": "uv21"
+ },
+ {
+  "how": "its own answer",
+  "evidence": "um abi=2 room=3000 stk=09c8",
+  "port": "/dev/ttyUSB0",
+  "at": "2026-12-26T09:04:05Z",
+  "radio": "uv21"
+ },
+ {
+  "how": "its own answer",
+  "evidence": "um abi=2 room=3000 stk=09c8",
+  "port": "/dev/ttyUSB0",
+  "at": "2026-12-26T09:04:08Z",
+  "radio": "uv21"
+ },
+ {
+  "how": "its own answer",
+  "evidence": "um abi=2 room=3000 stk=09c8",
+  "port": "/dev/ttyUSB0",
+  "at": "2026-12-26T09:04:10Z",
+  "radio": "uv21"
+ },
+ {
+  "how": "its own answer",
+  "evidence": "um abi=2 room=3000 stk=09c8",
+  "port": "/dev/ttyUSB0",
+  "at": "2026-12-26T09:04:13Z",
+  "radio": "uv21"
+ },
+ {
+  "how": "its own answer",
+  "evidence": "um abi=2 room=3000 stk=09c8",
+  "port": "/dev/ttyUSB0",
+  "at": "2026-12-26T09:04:15Z",
+  "radio": "uv21"
+ },
+ {
+  "how": "its own answer",
+  "evidence": "um abi=2 room=3000 stk=09c8",
+  "port": "/dev/ttyUSB0",
+  "at": "2026-12-26T09:04:18Z",
+  "radio": "uv21"
+ },
+ {
+  "how": "its own answer",
+  "evidence": "um abi=2 room=3000 stk=09c8",
+  "port": "/dev/ttyUSB0",
+  "at": "2026-12-26T09:04:20Z",
+  "radio": "uv21"
+ },
+ {
+  "how": "its own answer",
+  "evidence": "um abi=2 room=3000 stk=09c8",
+  "port": "/dev/ttyUSB0",
+  "at": "2026-12-26T09:04:23Z",
+  "radio": "uv21"
+ },
+ {
+  "how": "its own answer",
+  "evidence": "um abi=2 room=3000 stk=09c8",
+  "port": "/dev/ttyUSB0",
+  "at": "2026-12-26T09:04:48Z",
+  "radio": "uv21"
+ }
+]

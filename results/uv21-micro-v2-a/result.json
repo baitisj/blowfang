@@ -1,7 +1,372 @@
 {
  "id": "uv21-micro-v2-a",
- "status": "running",
- "since": "2026-12-26T09:02:27Z",
+ "who": "sotto-tts",
+ "started": "2026-12-26T09:02:35Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "radio.identify",
+   "started": "2026-12-26T09:02:35Z",
+   "ended": "2026-12-26T09:02:38Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "radio.identify",
+   "started": "2026-12-26T09:02:38Z",
+   "ended": "2026-12-26T09:02:40Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "radio.identify",
+   "started": "2026-12-26T09:02:40Z",
+   "ended": "2026-12-26T09:02:43Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "radio.identify",
+   "started": "2026-12-26T09:02:43Z",
+   "ended": "2026-12-26T09:02:45Z",
+   "rc": 0
+  },
+  {
+   "n": 5,
+   "do": "radio.identify",
+   "started": "2026-12-26T09:02:45Z",
+   "ended": "2026-12-26T09:02:48Z",
+   "rc": 0
+  },
+  {
+   "n": 6,
+   "do": "radio.identify",
+   "started": "2026-12-26T09:02:48Z",
+   "ended": "2026-12-26T09:02:50Z",
+   "rc": 0
+  },
+  {
+   "n": 7,
+   "do": "radio.identify",
+   "started": "2026-12-26T09:02:50Z",
+   "ended": "2026-12-26T09:02:53Z",
+   "rc": 0
+  },
+  {
+   "n": 8,
+   "do": "radio.identify",
+   "started": "2026-12-26T09:02:53Z",
+   "ended": "2026-12-26T09:02:55Z",
+   "rc": 0
+  },
+  {
+   "n": 9,
+   "do": "radio.identify",
+   "started": "2026-12-26T09:02:55Z",
+   "ended": "2026-12-26T09:02:58Z",
+   "rc": 0
+  },
+  {
+   "n": 10,
+   "do": "radio.identify",
+   "started": "2026-12-26T09:02:58Z",
+   "ended": "2026-12-26T09:03:00Z",
+   "rc": 0
+  },
+  {
+   "n": 11,
+   "do": "radio.identify",
+   "started": "2026-12-26T09:03:00Z",
+   "ended": "2026-12-26T09:03:03Z",
+   "rc": 0
+  },
+  {
+   "n": 12,
+   "do": "radio.identify",
+   "started": "2026-12-26T09:03:03Z",
+   "ended": "2026-12-26T09:03:05Z",
+   "rc": 0
+  },
+  {
+   "n": 13,
+   "do": "radio.identify",
+   "started": "2026-12-26T09:03:05Z",
+   "ended": "2026-12-26T09:03:08Z",
+   "rc": 0
+  },
+  {
+   "n": 14,
+   "do": "radio.identify",
+   "started": "2026-12-26T09:03:08Z",
+   "ended": "2026-12-26T09:03:10Z",
+   "rc": 0
+  },
+  {
+   "n": 15,
+   "do": "radio.identify",
+   "started": "2026-12-26T09:03:10Z",
+   "ended": "2026-12-26T09:03:13Z",
+   "rc": 0
+  },
+  {
+   "n": 16,
+   "do": "radio.identify",
+   "started": "2026-12-26T09:03:13Z",
+   "ended": "2026-12-26T09:03:15Z",
+   "rc": 0
+  },
+  {
+   "n": 17,
+   "do": "radio.identify",
+   "started": "2026-12-26T09:03:15Z",
+   "ended": "2026-12-26T09:03:18Z",
+   "rc": 0
+  },
+  {
+   "n": 18,
+   "do": "radio.identify",
+   "started": "2026-12-26T09:03:18Z",
+   "ended": "2026-12-26T09:03:20Z",
+   "rc": 0
+  },
+  {
+   "n": 19,
+   "do": "radio.identify",
+   "started": "2026-12-26T09:03:20Z",
+   "ended": "2026-12-26T09:03:23Z",
+   "rc": 0
+  },
+  {
+   "n": 20,
+   "do": "radio.identify",
+   "started": "2026-12-26T09:03:23Z",
+   "ended": "2026-12-26T09:03:25Z",
+   "rc": 0
+  },
+  {
+   "n": 21,
+   "do": "radio.identify",
+   "started": "2026-12-26T09:03:25Z",
+   "ended": "2026-12-26T09:03:28Z",
+   "rc": 0
+  },
+  {
+   "n": 22,
+   "do": "radio.identify",
+   "started": "2026-12-26T09:03:28Z",
+   "ended": "2026-12-26T09:03:30Z",
+   "rc": 0
+  },
+  {
+   "n": 23,
+   "do": "radio.identify",
+   "started": "2026-12-26T09:03:30Z",
+   "ended": "2026-12-26T09:03:33Z",
+   "rc": 0
+  },
+  {
+   "n": 24,
+   "do": "radio.identify",
+   "started": "2026-12-26T09:03:33Z",
+   "ended": "2026-12-26T09:03:35Z",
+   "rc": 0
+  },
+  {
+   "n": 25,
+   "do": "radio.identify",
+   "started": "2026-12-26T09:03:35Z",
+   "ended": "2026-12-26T09:03:38Z",
+   "rc": 0
+  },
+  {
+   "n": 26,
+   "do": "radio.identify",
+   "started": "2026-12-26T09:03:38Z",
+   "ended": "2026-12-26T09:03:40Z",
+   "rc": 0
+  },
+  {
+   "n": 27,
+   "do": "radio.identify",
+   "started": "2026-12-26T09:03:40Z",
+   "ended": "2026-12-26T09:03:43Z",
+   "rc": 0
+  },
+  {
+   "n": 28,
+   "do": "radio.identify",
+   "started": "2026-12-26T09:03:43Z",
+   "ended": "2026-12-26T09:03:45Z",
+   "rc": 0
+  },
+  {
+   "n": 29,
+   "do": "radio.identify",
+   "started": "2026-12-26T09:03:45Z",
+   "ended": "2026-12-26T09:03:48Z",
+   "rc": 0
+  },
+  {
+   "n": 30,
+   "do": "radio.identify",
+   "started": "2026-12-26T09:03:48Z",
+   "ended": "2026-12-26T09:03:50Z",
+   "rc": 0
+  },
+  {
+   "n": 31,
+   "do": "radio.identify",
+   "started": "2026-12-26T09:03:50Z",
+   "ended": "2026-12-26T09:03:53Z",
+   "rc": 0
+  },
+  {
+   "n": 32,
+   "do": "radio.identify",
+   "started": "2026-12-26T09:03:53Z",
+   "ended": "2026-12-26T09:03:55Z",
+   "rc": 0
+  },
+  {
+   "n": 33,
+   "do": "radio.identify",
+   "started": "2026-12-26T09:03:55Z",
+   "ended": "2026-12-26T09:03:58Z",
+   "rc": 0
+  },
+  {
+   "n": 34,
+   "do": "radio.identify",
+   "started": "2026-12-26T09:03:58Z",
+   "ended": "2026-12-26T09:04:00Z",
+   "rc": 0
+  },
+  {
+   "n": 35,
+   "do": "radio.identify",
+   "started": "2026-12-26T09:04:00Z",
+   "ended": "2026-12-26T09:04:03Z",
+   "rc": 0
+  },
+  {
+   "n": 36,
+   "do": "radio.identify",
+   "started": "2026-12-26T09:04:03Z",
+   "ended": "2026-12-26T09:04:05Z",
+   "rc": 0
+  },
+  {
+   "n": 37,
+   "do": "radio.identify",
+   "started": "2026-12-26T09:04:05Z",
+   "ended": "2026-12-26T09:04:08Z",
+   "rc": 0
+  },
+  {
+   "n": 38,
+   "do": "radio.identify",
+   "started": "2026-12-26T09:04:08Z",
+   "ended": "2026-12-26T09:04:10Z",
+   "rc": 0
+  },
+  {
+   "n": 39,
+   "do": "radio.identify",
+   "started": "2026-12-26T09:04:10Z",
+   "ended": "2026-12-26T09:04:13Z",
+   "rc": 0
+  },
+  {
+   "n": 40,
+   "do": "radio.identify",
+   "started": "2026-12-26T09:04:13Z",
+   "ended": "2026-12-26T09:04:15Z",
+   "rc": 0
+  },
+  {
+   "n": 41,
+   "do": "radio.identify",
+   "started": "2026-12-26T09:04:15Z",
+   "ended": "2026-12-26T09:04:18Z",
+   "rc": 0
+  },
+  {
+   "n": 42,
+   "do": "radio.identify",
+   "started": "2026-12-26T09:04:18Z",
+   "ended": "2026-12-26T09:04:20Z",
+   "rc": 0
+  },
+  {
+   "n": 43,
+   "do": "radio.identify",
+   "started": "2026-12-26T09:04:20Z",
+   "ended": "2026-12-26T09:04:23Z",
+   "rc": 0
+  },
+  {
+   "n": 44,
+   "do": "kdh.probe",
+   "started": "2026-12-26T09:04:23Z",
+   "ended": "2026-12-26T09:04:24Z",
+   "rc": 0
+  },
+  {
+   "n": 45,
+   "do": "kdh.flash",
+   "started": "2026-12-26T09:04:24Z",
+   "ended": "2026-12-26T09:04:36Z",
+   "rc": 0
+  },
+  {
+   "n": 46,
+   "do": "wait",
+   "started": "2026-12-26T09:04:36Z",
+   "ended": "2026-12-26T09:04:46Z",
+   "rc": 0
+  },
+  {
+   "n": 47,
+   "do": "radio.identify",
+   "started": "2026-12-26T09:04:46Z",
+   "ended": "2026-12-26T09:04:48Z",
+   "rc": 0
+  },
+  {
+   "n": 48,
+   "do": "uv21.tts",
+   "started": "2026-12-26T09:04:48Z",
+   "ended": "2026-12-26T09:04:51Z",
+   "rc": 0
+  },
+  {
+   "n": 49,
+   "do": "uv21.tts",
+   "started": "2026-12-26T09:04:51Z",
+   "ended": "2026-12-26T09:04:54Z",
+   "rc": 0
+  },
+  {
+   "n": 50,
+   "do": "uv21.tts",
+   "started": "2026-12-26T09:04:54Z",
+   "ended": "2026-12-26T09:04:57Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-3d296e440fd1",
+ "head": "3d296e440fd18ddda7a7ba1853f6b2264d594516",
+ "ended": "2026-12-26T09:04:57Z",
+ "battery": {
+  "uv21": {
+   "state": "OK",
+   "why": "ADC 2933, 3 bars, about 8.79 V (the firmware's default calibration, not measured; the state goes by the bars)",
+   "adc": 2933,
+   "bars": 3,
+   "est_mv": 8786
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "931897b1424328d4bc87560220e1413a3f41bea6",
@@ -19,5 +384,5 @@
   ]
  },
  "runner_commit": "3d296e440fd18ddda7a7ba1853f6b2264d594516",
- "updated": "2026-12-26T09:02:27Z"
+ "updated": "2026-12-26T09:05:07Z"
 }
