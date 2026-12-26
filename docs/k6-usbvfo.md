@@ -483,3 +483,63 @@ on the jobs branch.
 - Pre-emphasis, for example +6 dB/octave from 1 kHz, before the DSP.
 - A Pluto I/Q capture beside the IC-7100. The IC-7100's AGC shapes both the pauses and the
   word tails.
+
+### Audit vs. `flux_radio` & wideband/settle/hush fixes (`fix/k6-usbtx-wideband-settle`)
+
+Comparing `take7100.flac` and Blowfang's K6 USB TRX against Tyler F. Carr's `tcarwash/flux_radio`
+(at `2f5ac7f`, MIT) isolated four concrete causes behind Take 2's muffled, noisy audio:
+
+1. **300–2100 Hz brick-wall FIR (`SL_WINDOW = 13107`):** `tools/k6_usbtx_tables.py` copied
+   `sl_ci`/`sl_cq`/`SL_WINDOW = 13107` verbatim from `flux_radio/c/k6/mod/ssb_usb_tables_4819.h`,
+   which was accidentally built with `--hi 2100` (unlike `ssb_usb_tables.h`'s 300–2800 Hz filter,
+   `SL_WINDOW = 7373`). That filter attenuated `2.1 / 2.2 / 2.4 / 2.6 kHz` by
+   `-6.0 / -13.8 / -56.6 / -83.5 dB` (`-7.8 / -15.7 / -58.9 / -86.3 dB` with 8 kHz I&D + ZOH),
+   directly causing PR #631's `0.8 dB` SNR cliff at `2.5 kHz`.
+2. **0 ms mic bias settle:** `flux_radio/c/k6/mod/ssb_live.c` turns the mic converter on before the
+   100 ms FSK setup and waits another 40 ms (`SL_SETTLE_US`, ~140 ms total). `usbtx.h` opened the
+   mic after `uv_fsk_hold()` with 0 ms settle, ingesting the `-10 dBFS` (`161 dB`) turn-on step
+   (`top=-10` vs `p99=-31` in `k6mod.log`), blasting 450–700 ms of full-volume key-up static
+   (`45.50–46.20 s` in Over 2, `82.30–82.75 s` in Over 5) and latching `s->peak` +21 dB high for
+   the first ~2 s of every over.
+3. **Slow hush decay (`SL_FADE = 6`) + hot 2 m PA floor (`APC = 59`):** `t->sl.near` decays at
+   `93.75 dB/s` (`256 ms` + `50 ms` hang = `306 ms` from `140 dB` to `116 dB`), so hush never
+   fired once in Rung 1's 100–250 ms inter-word gaps; raising `hush` to `132 dB` (Rung 3) chopped
+   consonants instead. Meanwhile, `2m.json` + `SPAN = 25` floored 2 m at `APC = 59` (`-23.1 dB`),
+   which close-range IC-7100 AGC lifted back to full speech volume, even though `pa2m_slice.json`
+   already measured `APC = 54` (`0x36`, `ssb_live_dsp.h`'s existing floor clamp) at **`-41.6 dB`**
+   median.
+4. **8 kHz mic sampling + ZOH repeat (deferred to base firmware):** `flux_radio` samples GP0 at
+   16 kHz (`GT_STEP = 6000`) with a DC blocker so rising 4–8 kHz sigma-delta noise is rejected by
+   the FIR; Blowfang's 8 kHz `mic_k6.c` aliases 5.2–7.7 kHz noise into 300–2800 Hz and adds
+   `-3.1 dB` ZOH/I&D droop at `2.6 kHz`.
+
+**Patched in `tools/k6_usbtx_tables.py`, `c/k6/mod/usbtx_tables.h`, and `c/k6/mod/usbtx.h`:**
+- **Full 300–2800 Hz FIR (`SL_WINDOW = 7373`):** replaced `SL_CI`, `SL_CQ`, and `SL_WINDOW` with
+  Tyler's 300–2800 Hz taps (`ssb_usb_tables.h`, `0.0 dB` at 2400 Hz, `-0.3 dB` at 2600 Hz).
+- **2 m PA floor lowered to `APC = 54` (`-41.6 dB` median):** anchored `sl_map_2m` below `-25 dB`
+  using `pa2m_slice.json` (`-30 dB -> 58`, `-40 dB -> 54`, `SPAN = 35`, `SL_REST_APC = 54`),
+  keeping `>= -25 dB` and `ssb_live_dsp.h` unchanged.
+- **150 ms mic bias settle (`UV_MIC_SETTLE_MS = 150`):** discards the first 1200 GP0 samples after
+  `KM_MIC_OPEN` while the PA stays muted, and starts live-mic overs already hushed (`0x0040`) so
+  key-up is silent until voice begins.
+- **Fast relative + absolute hush (`UV_HUSH_REL = 26 dB`):** triggers the 50 ms hang + 16 ms ramp
+  whenever *either* `s->near < k.hush` *or* the instantaneous band-limited slot level drops more
+  than 26 dB below `s->peak` (~3 ms detection, reaching `0x0040` in ~69 ms instead of 306 ms).
+- **Optional 1-pole pre-emphasis (`UV_PREEMPH`, `y[n] = x[n] - x[n-1]/2`):** default `0`; tested
+  in `-D UV_LADDER=1` to offset 8 kHz ZOH droop and lift 1–2.8 kHz consonants.
+- **FSK hold & register alignment:** `REG_58 = 0x00E1`, `REG_59 = 0x0808` (33 words, `REG_5D = 0x4100`,
+  100 ms settle), `REG_72 = 0x0020`, `REG_7D = 0` (digital FM voice gain muted while `REG_18 |= 0xF807`
+  runs hot), and `REG_50` left untouched (`REG_50` bit 15 also silences the FSK path per
+  `flux_radio/c/k6/mod/ssb_live.c:331`).
+
+**Take 3 bench ladder (`-D UV_LADDER=1`, all rungs with `REG_18 |= 0xF807`, `REG_7D = 0`,
+300–2800 Hz FIR, 150 ms settle, `APC = 54` 2 m floor):**
+
+| Rung | `SL_QUIET` | `SL_PEAK_MIN` | `hush` | `preemph` | `SL_BOOST` | What it isolates |
+| --- | --- | --- | --- | --- | --- | --- |
+| 0 | 118 dB | 134 | 116 dB | off | 15 dB | Direct upgrade of Take 2's best rung 1 (wideband + settle + fast hush + `APC=54`) |
+| 1 | 116 dB | 134 | 114 dB | **on** | 15 dB | Adds `+6 dB/oct` 1-pole pre-emphasis (`x[n] - 0.5*x[n-1]`) |
+| 2 | 116 dB | 136 | 114 dB | **on** | 6 dB | Pre-emphasis with gentler upward compression |
+| 3 | 116 dB | 136 | 114 dB | off | 6 dB | Flat 300–2800 Hz with 6 dB boost (A/B vs. rung 2) |
+| 4 | 116 dB | 136 | **off** | **on** | 6 dB | Tests `-41.6 dB` `APC=54` 2 m PA floor alone without hard hush |
+
