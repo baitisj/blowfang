@@ -10,7 +10,7 @@
   "since": "2026-12-26T04:23:33Z"
  },
  "waiting": [],
- "last_poll": "2026-12-26T04:22:55Z",
+ "last_poll": "2026-12-26T04:25:37Z",
  "error": null,
  "update": null,
  "battery": {
@@ -21,10 +21,10 @@
    "seen": "2026-12-26T04:23:28Z"
   },
   "uv21": {
-   "utc": "2026-12-26T04:19:08Z",
+   "utc": "2026-12-26T04:24:00Z",
    "state": "SILENT",
    "why": "no line from the UV-21 at all: off, browned out or not in SURF",
-   "seen": "2026-12-26T04:19:08Z"
+   "seen": "2026-12-26T04:24:00Z"
   },
   "rt950": {
    "utc": "2026-12-26T04:19:33Z",
@@ -64,5 +64,5 @@
   "since": null
  },
  "k6_resident": null,
- "updated": "2026-12-26T04:23:33Z"
+ "updated": "2026-12-26T04:25:37Z"
 }
