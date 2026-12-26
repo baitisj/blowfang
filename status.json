@@ -10,7 +10,7 @@
   "since": "2026-12-26T09:02:27Z"
  },
  "waiting": [],
- "last_poll": "2026-12-26T09:02:17Z",
+ "last_poll": "2026-12-26T09:04:30Z",
  "error": null,
  "update": null,
  "battery": {
@@ -21,13 +21,13 @@
    "seen": "2026-12-26T08:59:41Z"
   },
   "uv21": {
-   "utc": "2026-12-26T08:59:45Z",
+   "utc": "2026-12-26T09:02:35Z",
    "state": "OK",
-   "why": "ADC 2934, 3 bars, about 8.79 V (the firmware's default calibration, not measured; the state goes by the bars)",
-   "adc": 2934,
+   "why": "ADC 2931, 3 bars, about 8.78 V (the firmware's default calibration, not measured; the state goes by the bars)",
+   "adc": 2931,
    "bars": 3,
-   "est_mv": 8789,
-   "seen": "2026-12-26T08:59:45Z"
+   "est_mv": 8780,
+   "seen": "2026-12-26T09:02:35Z"
   },
   "rt950": {
    "utc": "2026-12-26T09:00:10Z",
@@ -67,5 +67,5 @@
   "since": null
  },
  "k6_resident": null,
- "updated": "2026-12-26T09:02:27Z"
+ "updated": "2026-12-26T09:04:30Z"
 }
