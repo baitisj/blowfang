@@ -18,13 +18,14 @@
  * SPDX-License-Identifier: MIT */
 #include "mic_k6.h"
 
-#define MK_STEP 12000u            /* 96 MHz / MIC_HZ */
+#define MK_STEP 12000u            /* 96 MHz / MIC_HZ (8 kHz) */
+#define MK_STEP_16K 6000u         /* 96 MHz / MIC_HZ_16K (16 kHz) */
 #define MK_DIER 0x0Cu
 #define MK_SR 0x10u
 #define MK_CCR1 0x34u
 #define MK_CC1IE (1u << 1)
 
-int mk_open(mk_t *k, int16_t *ring, uint32_t n) {
+static int mk_open_rate(mk_t *k, int16_t *ring, uint32_t n, uint16_t step, int dc_block) {
   gg_t r;
   if (k->on)
     return -2;
@@ -33,8 +34,11 @@ int mk_open(mk_t *k, int16_t *ring, uint32_t n) {
   if (gg_start(&k->sv))
     return -2;
   r = gg_read();
-  mic_start(&k->m, ring, n, MK_STEP, r.t, r.h);
-  k->due = (uint16_t)(r.t + MK_STEP);
+  mic_start(&k->m, ring, n, step, r.t, r.h);
+  if (dc_block)
+    mic_dc_block(&k->m, 1);
+  k->step = step;
+  k->due = (uint16_t)(r.t + step);
   GG_R(GG_TIM15 + MK_CCR1) = k->due;
   GG_R(GG_TIM15 + MK_SR) = 0;
   GG_R(GG_TIM15 + MK_DIER) = MK_CC1IE;
@@ -42,14 +46,22 @@ int mk_open(mk_t *k, int16_t *ring, uint32_t n) {
   return 0;
 }
 
+int mk_open(mk_t *k, int16_t *ring, uint32_t n) {
+  return mk_open_rate(k, ring, n, MK_STEP, 0);
+}
+
+int mk_open_16k(mk_t *k, int16_t *ring, uint32_t n) {
+  return mk_open_rate(k, ring, n, MK_STEP_16K, 1);
+}
+
 void mk_isr(mk_t *k) {
   gg_t r;
   GG_R(GG_TIM15 + MK_SR) = 0;
   r = gg_read();
   mic_feed(&k->m, r.t, r.h);
-  k->due = (uint16_t)(k->due + MK_STEP);
+  k->due = (uint16_t)(k->due + k->step);
   if ((int16_t)(k->due - r.t) < 256) /* late past the next one: on from now */
-    k->due = (uint16_t)(r.t + MK_STEP);
+    k->due = (uint16_t)(r.t + k->step);
   GG_R(GG_TIM15 + MK_CCR1) = k->due;
 }
 
@@ -63,6 +75,7 @@ uint32_t mk_close(mk_t *k) {
   GG_R(GG_TIM15 + MK_DIER) = 0;
   gg_stop(&k->sv);
   k->on = 0;
+  k->step = 0;
   return k->m.lost;
 }
 
@@ -70,6 +83,8 @@ uint32_t mk_close(mk_t *k) {
 static mk_t mk;
 
 int mic_k6_open(int16_t *ring, uint32_t n) { return mk_open(&mk, ring, n); }
+int mic_k6_open_16k(int16_t *ring, uint32_t n) { return mk_open_16k(&mk, ring, n); }
+int mic_k6_is_16k(void) { return mk.on && mk.step == MK_STEP_16K; }
 void mic_k6_isr(void) { mk_isr(&mk); }
 uint32_t mic_k6_read(int16_t *out, uint32_t n) { return mk_read(&mk, out, n); }
 uint32_t mic_k6_close(void) { return mk_close(&mk); }

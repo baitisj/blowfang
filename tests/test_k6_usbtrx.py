@@ -461,6 +461,51 @@ def test_mic_settle_discards_thump_and_fast_hush_drops_under_85ms():
     assert all(i + 1 < len(voice) and voice[i + 1][2] != 0x0040 for i in unparked), unparked
 
 
+def test_level_22_uses_16khz_mic_and_passes_2400hz_cleanly():
+    # On API level 22, usbtrx opens KM_MIC_OPEN_16K (true 16 kHz samples into sl_step, zero ZOH
+    # doubling), reports "16k" in uv_mic_say, and passes a 2400 Hz live-mic tone cleanly (>40 dB
+    # sideband suppression, peak PA envelope) while still falling back to 8 kHz on level 21.
+    need_clang()
+    code = build(SRC, [("UV_TX_TEST", 1000), ("UV_RUN_MS", 7000), ("UV_TX_TEST_MIC", 1), ("UV_PREEMPH", 1)])
+    r = {**START, **AURA, 0x36: LOW, 0x18: 0x4525, **{reg: 0x1000 + reg for reg in TX_REGS}}
+    tx, core = {}, {"mv": 7900}
+    import math
+
+    def mic_16k(k):
+        # k is 16 kHz sample index from KM_MIC_OPEN_16K: 100 ms thump, then steady 2400 Hz tone
+        if k < 1600:
+            return 25000 if (k & 8) else -25000
+        return int(6000 * math.sin(2.0 * math.pi * 2400.0 * k / 16000.0))
+
+    core["mic_fn"] = mic_16k
+    ret, said, regs, writes = run(r, code=code, level=22, lcd={}, keypad=[], tx=tx, spare=12704, scratch_at=0x10000,
+                                  count=600_000_000, mmio=[gpioa()], paint=True, core=core)
+    assert ret == 0, said
+    assert any(e[0] == "open_16k" and e[2] == 1 for e in core["mic_log"]), core["mic_log"]
+    assert any(s.startswith("usbvfo r18=") and s.endswith(" 16k") for s in said), said
+    pairs = tx["ssb"][56 * 320:-(62 * 320)]
+    pairs = pairs[len(pairs) // 3:]
+    f = np.array([gain_hz(r70 & 0x7F) - DIAL for _, r70, _ in pairs])
+    x = np.exp(2j * np.pi * np.cumsum(f) / 8000)
+    n = 1 << int(np.log2(len(x)))
+    spec = np.abs(np.fft.fft(x[:n] * np.hanning(n))) ** 2
+    hz = np.fft.fftfreq(n, 1 / 8000)
+    p_want = spec[(hz >= 2370) & (hz <= 2430)].sum()
+    p_usb = spec[(hz >= 300) & (hz <= 2900)].sum()
+    p_lsb = spec[(hz >= -2430) & (hz <= -2370)].sum()
+    assert p_want > 0.90 * p_usb, (p_want, p_usb)
+    assert 10 * np.log10(p_want / p_lsb) > 40
+    assert min(r36 >> 8 for _, _, r36 in pairs) > 120
+
+    # Same binary on a level 21 base must fall back cleanly to 8 kHz KM_MIC_OPEN and report "8k".
+    tx2, core2 = {}, {"mv": 7900, "mic_fn": lambda k: int(6000 * math.sin(2.0 * math.pi * 1000.0 * k / 8000.0))}
+    ret2, said2, _, _ = run(dict(r), code=code, level=21, lcd={}, keypad=[], tx=tx2, spare=12704, scratch_at=0x10000,
+                            count=600_000_000, mmio=[gpioa()], paint=True, core=core2)
+    assert ret2 == 0, said2
+    assert any(e[0] == "open" and e[2] == 1 for e in core2["mic_log"]), core2["mic_log"]
+    assert any(s.startswith("usbvfo r18=") and s.endswith(" 8k") for s in said2), said2
+
+
 def test_ladder_build_fits_inside_arena():
     need_clang()
     code, _ = build(SRC, [("UV_LADDER", 1)])

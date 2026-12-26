@@ -587,3 +587,28 @@ The recording is `results/k6-usbtrx-ladder-wb-a/files/take7100.flac` on the jobs
   through between words.
 - The mic, last over: p10 -60, p50 -46, p90 -33, p99 -25, top -18 dB FS (take 2: -61, -51, -31
   p99), with `REG_18` 0x4525 -> 0xFD27 and the base's `REG_7D` gain 18.
+
+### Step 2: 16 kHz GP0 mic capture & SSB SPI dedup (API level 22, `feat/k6-mic-16k-ssbtx-dedup`)
+
+Stacked on `fix/k6-usbtx-wideband-settle`, this adds the base-firmware half of the `flux_radio`
+audit without breaking level-21 images or existing 8 kHz mic modules:
+
+- **16 kHz GP0 capture with 1-pole DC blocker (`c/common/mic.{h,c}`, `c/k6/mic_k6.{h,c}`,
+  `c/k6/k6_mod.h`, `radios/k6/fw/src/app/pager.rs`):** API level 22 adds `KM_MIC_OPEN_16K = 3`
+  (`KM_MIC_HZ_16K = 16000`), firing TIM15 compare every 6,000 clocks (16 kHz) with a running
+  1-pole DC blocker (`alpha = 1/512`, ~5 Hz corner, keeping the same `±24000` full scale).
+  Sampling at 16 kHz moves the sigma-delta noise folding boundary from 4 kHz to 8 kHz (so the
+  300–2800 Hz FIR rejects 4–8 kHz quantization noise instead of aliasing 5.2–7.7 kHz into the
+  voice band) and removes the `-3.1 dB` 8 kHz ZOH/I&D treble droop. `KM_MIC_OPEN = 0` remains
+  8 kHz with raw DC for backwards compatibility.
+- **SSB player SPI write dedup & 16 kHz -> 8 kHz divider (`c/k6/ssbtx_k6.{h,c}`):**
+  `k6_tim15_isr()` runs `mic_k6_isr()` every tick and divides by 2 in 16 kHz mode so `sk_tick()`
+  keeps draining the SSB ring at 8 kHz. `sk_tick()` tracks `last70` and `last36` and skips
+  redundant FD6818 SPI writes when a word repeats the previous tick — cutting SPI traffic in half
+  on `usbtx.h`'s 4 kHz `REG_70` / half-slot `REG_36` cadence (and to zero during steady hush/CW).
+- **Runtime level-22 auto-detect (`c/k6/mod/usbtx.h`):** keeps `K6_MODULE_LEVEL 21` so one module
+  binary runs on both bases; on `api->level >= 22` it opens `KM_MIC_OPEN_16K` into a 512-sample
+  (32 ms) ring, feeds four true 16 kHz samples directly per 250 us slot (`uv_slot4`, zero ZOH
+  doubling), uses `alpha = 0.625` pre-emphasis (`+7.0 dB` across 300–2600 Hz), and appends `16k`
+  to `usbvfo r18=... 7d=...`. On a level-21 base it falls back transparently to `KM_MIC_OPEN`
+  (8 kHz ZOH, `alpha = 0.5`, `8k`).

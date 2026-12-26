@@ -26,10 +26,17 @@ int mic_start(mic_t *m, int16_t *ring, uint32_t n, uint32_t step, uint16_t t, ui
   m->mask = n - 1;
   m->head = m->tail = 0;
   m->lost = m->fills = 0;
+  m->dc = 0;
   m->step = (uint16_t)step;
   m->t = t;
   m->h = h;
+  m->dc_on = 0;
   return 0;
+}
+
+void mic_dc_block(mic_t *m, int on) {
+  m->dc = 0;
+  m->dc_on = on ? 1u : 0u;
 }
 
 uint32_t mic_feed(mic_t *m, uint16_t t, uint16_t h) {
@@ -51,11 +58,20 @@ uint32_t mic_feed(mic_t *m, uint16_t t, uint16_t h) {
     m->fills++;
   head = m->head;
   for (i = 0; i < slots; i++) {
+    int32_t y = x;
+    if (m->dc_on) {
+      m->dc += (y * 256 - m->dc) >> 9;
+      y -= m->dc >> 8;
+      if (y > 32767)
+        y = 32767;
+      if (y < -32768)
+        y = -32768;
+    }
     if (head - m->tail > m->mask) {
       m->lost++;
       continue;
     }
-    m->ring[head & m->mask] = (int16_t)x;
+    m->ring[head & m->mask] = (int16_t)y;
     head++;
   }
   m->head = head;

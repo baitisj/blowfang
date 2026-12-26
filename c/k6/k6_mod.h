@@ -57,7 +57,7 @@ extern "C" {
 #define KM_HDR 16
 #define KM_TAG 8
 #define KM_ABI 1
-#define KM_LEVEL 21
+#define KM_LEVEL 22
 
 typedef struct k6_api {
   /* The shared BK48xx/FD6818 prefix (c/common/radio_api.h), the K6's ABI-1 layout as it was:
@@ -354,7 +354,14 @@ typedef struct k6_api {
        player rides its interrupt, so mic samples and pairs keep step): 0, -1 not so (or a lean
        image), -2 open already, -3 the ring. The open clears head, tail and the counts.
        KM_SSB_CLOSE stops it; so do a mic close, tx_off and the module's return. The ring must
-       stay the module's while it plays. A module that uses these declares K6_MODULE_LEVEL 21. */
+       stay the module's while it plays. A module that uses these declares K6_MODULE_LEVEL 21.
+     level 22 (2026-12-26, 16 kHz GP0 mic capture & SSB SPI dedup): mic(KM_MIC_OPEN_16K, buf, n)
+       opens the GP0 mic stream at KM_MIC_HZ_16K (16 kHz, 6000-cycle TIM15 compare) with a running
+       1-pole DC blocker (alpha = 1/512, ~5 Hz corner; +-KM_MIC_FS full scale), while ssb()
+       divides the 16 kHz interrupt by 2 to stay at 8 kHz and skips redundant REG_70 / REG_36 SPI
+       writes when a word repeats the previous tick. KM_MIC_OPEN (0) stays 8 kHz with raw DC for
+       existing callers. A module that probes api->level >= 22 and falls back to KM_MIC_OPEN may
+       keep K6_MODULE_LEVEL 21 so one build serves both. */
   int (*tx_hz)(uint32_t hz);
   int (*ssb)(int op, ssbtx_ring_t *ring, uint32_t slots);
 } k6_api_t;
@@ -382,13 +389,15 @@ typedef struct k6_api {
 #define KM_SPK_PLAY 1
 #define KM_SPK_CLOSE 2
 #define KM_SPK_HZ 16000u
-#define KM_MIC_OPEN 0               /* mic(): level 20 */
+#define KM_MIC_OPEN 0               /* mic(): level 20 (8 kHz, raw DC) */
 #define KM_MIC_READ 1
 #define KM_MIC_CLOSE 2
-#define KM_MIC_GP0 1                /* mic(KM_MIC_OPEN)'s source: c/common/mic.h MIC_GP0 */
+#define KM_MIC_OPEN_16K 3           /* mic(): level 22 (16 kHz, 1-pole DC blocker) */
+#define KM_MIC_GP0 1                /* mic(KM_MIC_OPEN*)'s source: c/common/mic.h MIC_GP0 */
 #define KM_SSB_OPEN 0               /* ssb(): level 21 */
 #define KM_SSB_CLOSE 1
 #define KM_MIC_HZ 8000u
+#define KM_MIC_HZ_16K 16000u
 #define KM_MIC_FS 24000
 #define KM_LOCK_MAX_S 120
 #define KM_SET_SAVES 4
