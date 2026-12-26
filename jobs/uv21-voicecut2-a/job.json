@@ -1,0 +1,25 @@
+{
+ "id": "uv21-voicecut2-a",
+ "who": "voicecut2",
+ "freq_mhz": "440.850",
+ "minutes": 20,
+ "sources_commit": "d552f0554978c7804ba08829644a187072840d90",
+ "steps": [
+  {
+   "do": "mod.run",
+   "radio": "uv21",
+   "args": [
+    "voicecut2",
+    "VC_WAIT_MS=7200000"
+   ],
+   "seconds": 30,
+   "continue_on_error": true
+  },
+  {
+   "do": "arm",
+   "file": "uv21mod.log",
+   "until": "ready",
+   "ready_s": 30
+  }
+ ]
+}
