@@ -408,14 +408,16 @@ def test_2400_hz_consonant_band_passes_cleanly():
 def test_mic_settle_soft_gate_rides_consonants_and_fades_clicklessly():
     # First 100 ms of live mic has a giant -2 dBFS bias turn-on thump (must be discarded by 150 ms
     # settle), followed by:
-    #   - 120 ms silence -> 200 ms tone -> 80 ms stop-consonant dip (must NOT drop to 0x0040!)
-    #   - 200 ms tone -> 400 ms inter-sentence pause (must glide smoothly to 0x0040 in ~204 ms,
-    #     keeping REG_70 on voice phase until muted!) -> 200 ms tone (must soft-attack smoothly).
+    #   - 120 ms silence -> 200 ms tone -> 60 ms stop-consonant dip (must NOT drop to 0x0040!)
+    #   - 200 ms tone -> 400 ms pause WITH realistic -30 dB white noise (must still close in <= 115 ms
+    #     despite Rayleigh spikes, keeping REG_70 on voice phase until muted!) -> 245 ms tone (soft attack).
     need_clang()
-    code = build(SRC, [("UV_TX_TEST", 1400), ("UV_RUN_MS", 7500), ("UV_TX_TEST_MIC", 1), ("UV_PREEMPH", 1)])
+    code = build(SRC, [("UV_TX_TEST", 1400), ("UV_RUN_MS", 7500), ("UV_TX_TEST_MIC", 1), ("UV_PREEMPH", 2)])
     r = {**START, **AURA, 0x36: LOW, 0x18: 0x4525, **{reg: 0x1000 + reg for reg in TX_REGS}}
     tx = {}
     import math
+    rng = np.random.default_rng(7)
+    noise = (rng.normal(0.0, 90.0, 40000)).astype(int)    # ~-33 dB below 4000 sine (~-55 dBFS room floor)
 
     def mic_seq(k):
         # k is 8 kHz sample index from KM_MIC_OPEN.
@@ -423,17 +425,18 @@ def test_mic_settle_soft_gate_rides_consonants_and_fades_clicklessly():
             return 25000 if (k & 4) else -25000
         # 800..20000: settle tail + 2.24 s leading CW ID + ~110 ms initial voice silence
         if k < 20000:
-            return 0
+            return int(noise[k % len(noise)])
         # t_rel = samples since voice start (8 samples/ms):
         #   0..1600 (200 ms): tone
-        #   1600..2240 (80 ms): mid-word stop consonant silence -> must stay un-hushed!
-        #   2240..3840 (200 ms): tone
-        #   3840..7040 (400 ms): real phrase pause -> must fade smoothly to 0x0040!
-        #   7040..9000 (245 ms): tone -> must wake with clickless soft attack!
+        #   1600..2080 (60 ms): mid-word stop consonant silence -> must stay un-hushed!
+        #   2080..3680 (200 ms): tone
+        #   3680..6880 (400 ms): noisy phrase pause -> must close cleanly in <= 115 ms!
+        #   6880..9000 (265 ms): tone -> must wake with clickless soft attack!
         t_rel = k - 20000
-        if (0 <= t_rel < 1600) or (2240 <= t_rel < 3840) or (t_rel >= 7040):
-            return int(4000 * math.sin(2.0 * math.pi * 1000.0 * k / 8000.0))
-        return 0
+        n0 = int(noise[k % len(noise)])
+        if (0 <= t_rel < 1600) or (2080 <= t_rel < 3680) or (t_rel >= 6880):
+            return n0 + int(4000 * math.sin(2.0 * math.pi * 1000.0 * k / 8000.0))
+        return n0
 
     ret, said, regs, writes = run(r, code=code, level=21, lcd={}, keypad=[], tx=tx, spare=12704, scratch_at=0x10000,
                                   count=700_000_000, mmio=[gpioa()], paint=True,
@@ -448,17 +451,21 @@ def test_mic_settle_soft_gate_rides_consonants_and_fades_clicklessly():
     assert mic_lines, said
     top_db = int(re.search(r"top=-(\d+)", mic_lines[-1]).group(1))
     assert 18 <= top_db <= 28, mic_lines[-1]
-    # 3. 80 ms stop-consonant dip between first two tone halves must NOT trigger 0x0040!
+    # 3. 60 ms stop-consonant dip between first two tone halves must NOT trigger 0x0040!
     first_wake = next(i for i, (_, _, r36) in enumerate(voice) if r36 != 0x0040)
-    assert all(r36 != 0x0040 for _, _, r36 in voice[first_wake:first_wake + 3600]), "hush chopped inside 80 ms stop consonant!"
-    # 4. 400 ms pause after second tone half MUST smoothly glide down to 0x0040 and then wake cleanly
-    after_word = voice[first_wake + 3600:]
-    hushed_pause = [i for i, (_, r70, r36) in enumerate(after_word) if r36 == 0x0040 and (r70 & 0x7F) == 0]
-    assert len(hushed_pause) > 800, len(hushed_pause)
+    assert all(r36 != 0x0040 for _, _, r36 in voice[first_wake:first_wake + 3500]), "hush chopped inside 60 ms stop consonant!"
+    # 4. 400 ms NOISY pause after second tone half MUST close deterministically in <= 115 ms!
+    after_word = voice[first_wake + 3500:]
+    # Find end of active tone (> REST + 20)
+    last_tone = max(i for i, (_, _, r36) in enumerate(after_word[:1200]) if (r36 >> 8) > (REST >> 8) + 20)
+    hushed_pause = [i for i in range(last_tone, len(after_word)) if after_word[i][2] == 0x0040 and (after_word[i][1] & 0x7F) == 0]
+    assert len(hushed_pause) > 1500, len(hushed_pause)
+    tail_ms = (hushed_pause[0] - last_tone) / 8.0
+    assert 60.0 <= tail_ms <= 115.0, f"post-speech tail was {tail_ms:.1f} ms (expected 60..115 ms)"
     # Smooth release ramp steps between cutoff (44) and REST (54) must occur before 0x0040
-    rel_window = after_word[:hushed_pause[0]]
+    rel_window = after_word[last_tone:hushed_pause[0]]
     rel_apcs = [r36 >> 8 for _, _, r36 in rel_window if (r36 & 0xFF) == 0xD7 and 44 <= (r36 >> 8) < (REST >> 8)]
-    assert len(set(rel_apcs)) >= 8, rel_apcs[:20]
+    assert len(set(rel_apcs)) >= 6, rel_apcs[:20]
     # Zero carrier chirp: during release ramp (r36 != 0x0040), REG_70 must NOT be parked at gain 0!
     assert not any((r70 & 0x7F) == 0 for _, r70, r36 in rel_window if r36 != 0x0040)
     # 5. Soft attack on wake-up after pause: APC glides smoothly from ~44 up rather than slamming to >120
