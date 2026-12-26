@@ -638,7 +638,25 @@ long: `results/k6-usbtrx-ladder16k-a/files/take7100.flac` on the jobs branch.
 
 - So 16 kHz sampling gains about 1-1.6 dB from 1.25 to 2.8 kHz, and loses up to 1.5 dB under
   630 Hz.
-- The overs came at irregular lengths this time, and the spectral tilt doesn't repeat cleanly
-  every five, so I couldn't tell which over used which rung.
+- **The operator's verdict** (times in the recording; the operator numbers the tests from the
+  first over after the ident, so test n is rung n mod 5, with the trigger over at 29.5 s as rung
+  0):
+
+| Test | Time | Rung | Operator's note |
+| --- | --- | --- | --- |
+| 1 | 50 s | 1 pre-emph, boost 15 | better than tests 3 and 5 |
+| 2 | 63 s | 2 pre-emph, boost 6 | better than tests 3 and 5 |
+| 3 | 77 s | 3 flat, boost 6 | lots of background noise |
+| 4 | 90 s | 4 pre-emph, no hush | continuous noise in the background, lots of distortion |
+| 5 | 101-111 s | 0 flat, boost 15 | background static more apparent than in tests 1 and 2 |
+| 8 | 141-154 s | 3 flat, boost 6 | as poor as test 3 |
+
+- The measurements agree with that mapping. Test 4 and test 9 (156 s), both rung 4, have the
+  strongest high tilt, -0.8 and -0.9 dB (2-2.8 kHz minus 0.3-0.8 kHz), because with no hush the
+  hiss fills the top of the band. The flat rungs sit at -4 to -7 dB.
+- Taken together with take 3: the pre-emphasised, hushed rungs (1 and 2) are the best of the
+  five. The flat rungs (0 and 3) let more background noise through, and so does rung 4 without
+  the hush, which also distorts. Noise between and under the words is still what the operator
+  hears most.
 - Mic, last over: p10 -57, p50 -54, p90 -40, p99 -30, top -22 dB FS. At 16 kHz the base removes
   DC, so these figures don't compare exactly with take 3's.
