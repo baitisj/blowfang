@@ -1,0 +1,59 @@
+[
+ {
+  "name": "arm.json",
+  "bytes": 268,
+  "sha256": "f401c03e46cc1ed482ea066c2785e4c44516f7187c9919f32fc8e071d03c5cb9",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-ladder-soft-d/arm.json"
+ },
+ {
+  "name": "mod.run.out",
+  "bytes": 1221,
+  "sha256": "cf9135d73f394e6d6be1c485a97d2a32587e4e06a7badbdb6add008b877215bc",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-ladder-soft-d/mod.run.out"
+ },
+ {
+  "name": "take7100.json",
+  "bytes": 1942,
+  "sha256": "646a30f7cb1c67e5231e489c4b9134fff36e3f52d8adcb88e6db3abf2cdc4541",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-ladder-soft-d/take7100.json"
+ },
+ {
+  "name": "take7100_stats.json",
+  "bytes": 3722,
+  "sha256": "aff8f7f07acb2f0dee954fd7e48a18b3043df9591b3cf9fb7f797e67064974a5",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-ladder-soft-d/take7100_stats.json"
+ },
+ {
+  "name": "logger.out",
+  "bytes": 4407,
+  "sha256": "99db19daa45064a9f4456f234d3c07af69f5547642adda33be2ae30294fc6010",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-ladder-soft-d/logger.out"
+ },
+ {
+  "name": "k6mod.log",
+  "bytes": 5858,
+  "sha256": "1a38205ccf824a93b024fe0b15d848b99c61ea1fd7db436083db42fc7a77969b",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-ladder-soft-d/k6mod.log"
+ },
+ {
+  "name": "take7100.flac",
+  "bytes": 3496961,
+  "sha256": "76c83b8f7f9490ec11653f9fa1a461f8546dff47fa337da31e7a396b152a714d",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-ladder-soft-d/take7100.flac"
+ },
+ {
+  "name": "take7100.wav",
+  "bytes": 9049644,
+  "sha256": "fbb7bd2a5a30550cf7b8b94065b33cb3f905b307f7737792d0247f93094fa1b4",
+  "returned": false,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-ladder-soft-d/take7100.wav",
+  "kept": "not text or FLAC (other audio, IQ, images and dumps stay on hamlet)"
+ }
+]
