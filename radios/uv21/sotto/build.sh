@@ -65,7 +65,7 @@ LIBOBJS="$OUT/sotto_pager.o $OUT/sotto_fx_dec.o $OUT/sotto_fx_lr.o $OUT/fx_math.
 # Sotto-Micro, the 8 KB neural voice (uv21_tts.c, Jeff 2026-12-25: "get Micro on a HT"): sotto's
 # integer network (c/tts/stts_net.c, sized for Micro alone so its state is small) and the voice
 # itself (c/tts/voices/micro.stts) as an array; the synthesiser is the decoder's
-STTS="-DSTTS_DMAX=24 -DSTTS_EMAX=12 -DSTTS_KMAX=5 -DSTTS_BMAX=2 -DSTTS_QLEN=8 -I$ROOT/sotto/c"
+STTS="-DSTTS_DMAX=24 -DSTTS_EMAX=12 -DSTTS_KMAX=5 -DSTTS_BMAX=2 -I$ROOT/sotto/c"
 $CC $CFLAGS $STTS -c "$ROOT/sotto/c/tts/stts_net.c" -o "$OUT/stts_net.o"
 $CC $CFLAGS $STTS -c "$ROOT/radios/uv21/sotto/uv21_tts.c" -o "$OUT/uv21_tts.o"
 python3 "$ROOT/radios/uv21/sotto/tts_voice.py" base "$OUT/tts_voice.c"     # its header and part B (part A: mod/ttsspi.c)

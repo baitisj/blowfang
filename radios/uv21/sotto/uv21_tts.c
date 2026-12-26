@@ -38,8 +38,17 @@ struct tts {
   uint8_t ids[UV21_TTS_MAXTOK];
   stts_params_t p[2];
   int have, frames, left;
+  int tail, quiet;                 /* the frames of the final "." and EOS; quiet ones in a row there */
   uint32_t hash;
 };
+
+/* The voice learnt Kokoro's silences: about 240 ms at the start of BOS, and 200 ms over the final
+   "." and EOS (review, docs/sotto-tts-c-port-review.md 4.1). The radio skips the BOS frames
+   before the first one at LEAD_DB or louder (in uv21_tts_start, before the audio starts, so
+   playback never waits on skipped frames), and in the final "." and EOS stops at the third frame
+   in a row at or under TAIL_DB. Both far below the speech (its vowels near +75 dB). */
+#define LEAD_DB (-10 * 256)
+#define TAIL_DB (-50 * 256)
 
 static uint32_t align8(uint32_t v) { return (v + 7u) & ~7u; }
 
@@ -75,7 +84,18 @@ int uv21_tts_start(uint8_t *ram, uint32_t ram_len, const uint8_t *ids, int n) {
   T->dec = sotto_dec_create();
   if (!T->dec) return -2;
   T->left = T->frames;
+  T->tail = T->dur[n - 1] + (T->ids[n - 2] == 3 ? T->dur[n - 2] : 0);   /* "." then EOS */
   T->hash = 2166136261u;
+  for (int k = 0; k < T->dur[0] && T->left > 0; k++) {  /* the leading silence */
+    int16_t o[STTS_NOUT];
+    if (!stts_frame(T->s, o)) break;
+    T->left--;
+    stts_params(o, &T->p[0]);
+    if (T->p[0].en >= LEAD_DB) {                       /* the first frame it plays */
+      T->have = 1;
+      break;
+    }
+  }
   return T->frames;
 }
 
@@ -94,6 +114,10 @@ int uv21_tts_frame(uint8_t *ram, int16_t pcm[160]) {
     if (ok) {
       T->left--;
       stts_params(o, &T->p[T->have & 1]);
+      if (T->left < T->tail) {                         /* in EOS: the trailing silence */
+        T->quiet = T->p[T->have & 1].en <= TAIL_DB ? T->quiet + 1 : 0;
+        if (T->quiet > 2) ok = 0, T->left = 0;
+      }
     }
     if (!T->have && !ok) return 0;
     if (T->have) {
