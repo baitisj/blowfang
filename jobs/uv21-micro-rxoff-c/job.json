@@ -1,0 +1,86 @@
+{
+ "id": "uv21-micro-rxoff-c",
+ "who": "sotto-tts",
+ "freq_mhz": "bench",
+ "minutes": 240,
+ "steps": [
+  {
+   "do": "logger",
+   "radio": "uv21",
+   "file": "uv21.log",
+   "seconds": 11000
+  },
+  {
+   "do": "wait",
+   "file": "uv21.log",
+   "pattern": "boot done|um end",
+   "continue_on_error": true,
+   "seconds": 3600
+  },
+  {
+   "do": "wait",
+   "file": "uv21.log",
+   "pattern": "boot done|um end",
+   "continue_on_error": true,
+   "seconds": 3600
+  },
+  {
+   "do": "wait",
+   "file": "uv21.log",
+   "pattern": "boot done|um end",
+   "continue_on_error": true,
+   "seconds": 3000
+  },
+  {
+   "do": "wait",
+   "seconds": 15
+  },
+  {
+   "do": "logger.stop"
+  },
+  {
+   "do": "radio.identify",
+   "radio": "uv21"
+  },
+  {
+   "do": "kdh.probe",
+   "args": [
+    "--wait-boot-s",
+    "60"
+   ]
+  },
+  {
+   "do": "kdh.flash",
+   "image": "job:uv21-base.zip",
+   "ci_artifact": 17889330297,
+   "commit": "a066f9309810b06fc3f9e19541db0763f61b8b0a",
+   "fetch": true
+  },
+  {
+   "do": "wait",
+   "seconds": 10
+  },
+  {
+   "do": "radio.identify",
+   "radio": "uv21"
+  },
+  {
+   "do": "uv21.tts",
+   "args": [
+    "440850000"
+   ]
+  },
+  {
+   "do": "uv21.tts",
+   "args": [
+    "146520000"
+   ]
+  },
+  {
+   "do": "uv21.tts",
+   "args": [
+    "223440000"
+   ]
+  }
+ ]
+}
