@@ -632,6 +632,42 @@ Two mechanisms caused that long tail:
   - Rung 3: `95 ms` hang, `25/22 dB` rel, `114/117 dB` hush, `5/8` tilt (`~110 ms` tail)
   - Rung 4: `75 ms` hang, `25/22 dB` rel, `114/117 dB` hush, steeper `6/8` tilt (`~90 ms` tail)
 
+### Take 6 clipping root cause & adaptive-floor symmetric soft gate (`fix/k6-usbtx-soft-gate`)
+
+Take 6 (`k6-usbtrx-ladder-soft-b`) eliminated the 320–440 ms post-speech tail on Rung 3 (Test 4,
+`0:33–0:38` in `part1.wav`), but aggressively clipped word starts and chopped off soft word ends
+on the tighter rungs (75 short fragments vs. Take 5's 44, drops/s up from 0.58 to 1.47).
+
+Two bugs caused the clipping:
+1. **`SL_QUIET` 3:1 expander hole in `hush_lv`:** Take 6 fed `s->want` into `hush_lv` *without*
+   undoing `ssb_live_dsp.h:187`'s `-2*(SL_QUIET - s->near)` penalty. During silence `s->want`
+   clamped to `-60 dB`, pulling `hush_lv` down into an `80 dB` hole (40 dB below the `117–121 dB`
+   open threshold) so `hush_lv` latched closed and ate syllable starts.
+2. **Fixed high thresholds (`116–121 dB` / `-22..-25 dB`) on quieter `-24 dBFS` speech:** Take 6's
+   `k6mod.log` (`p90 = -43, p99 = -33, top = -24 dBFS`) was 6 dB quieter than Take 5 (`top = -18`).
+   Soft trailing syllables (`-20..-27 dB` below vowel peaks) fell under `-22..-25 dB` and `116–118 dB`
+   and were chopped in `40–55 ms`.
+
+**Fixed in `c/k6/mod/usbtx.h` (Take 7):**
+- **Bit-exact un-expanded level recovery + `96 dB` floor clamp:** undoes both `SL_COMP`/`SL_BOOST`
+  and `2*(SL_QUIET - s->near)` whenever `w_out > -60 dB`, clamping at `96 dB` (no `80 dB` hole),
+  with `SL_QUIET = 108 dB` (`27648`) so `ssb_live_dsp.h` never chokes soft word ends.
+- **Symmetric 4 ms smoothing (`>> 4`) + adaptive room noise floor (`hush_floor`, `100..118 dB`):**
+  symmetric smoothing tracks the true mean noise floor without Rayleigh upward peak bias;
+  `hush_floor` adapts down in ~32 ms on quiet and drifts up slowly (~4 dB/s) only within 6 dB of
+  floor (frozen during speech), so the gate tracks mic distance and room noise automatically.
+- **Word-end-preserving defaults (`+5 dB` margin / `+8 dB` open, `29 dB` rel / `26 dB` open,
+  `90 ms` hang, `16 ms` release, `8 ms` soft attack):** preserves soft `-27 dB` trailing syllables
+  and 65 ms stop consonants while closing noisy pauses deterministically in `~110 ms` (3x–4x
+  shorter than Take 5).
+- **Take 7 bench ladder (`UV_RUNGS`, all conservative — zero aggressive 40–55 ms rungs):**
+  - Rung 0 (default): `+5 dB` margin, `29 dB` rel, `90 ms` hang, `5/8` tilt (`~110 ms` tail)
+  - Rung 1: `+4 dB` margin, `32 dB` rel, `110 ms` hang, `5/8` tilt (`~130 ms`, ultra-gentle word ends)
+  - Rung 2: `+6 dB` margin, `28 dB` rel, `80 ms` hang, `5/8` tilt (`~100 ms`, crisper pauses)
+  - Rung 3: `+5 dB` margin, `29 dB` rel, `120 ms` hang, `5/8` tilt (`~140 ms`, Take 5 hold without 400 ms tail)
+  - Rung 4: `+5 dB` margin, `29 dB` rel, `90 ms` hang, `6/8` tilt (`~110 ms`, steeper rumble cut)
+
+
 
 
 
