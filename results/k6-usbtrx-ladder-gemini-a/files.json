@@ -1,0 +1,16 @@
+[
+ {
+  "name": "k6mod.log",
+  "bytes": 158,
+  "sha256": "1559058202d8dabf3f58cd721c40fc4e363042b1a9639697f705e842670e94db",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-ladder-gemini-a/k6mod.log"
+ },
+ {
+  "name": "mod.run.out",
+  "bytes": 563,
+  "sha256": "d1ee84e7b1199acd377bd5c33bc9c7b57333869c4d02587a520757fb85661010",
+  "returned": true,
+  "hamlet": "/home/baitisj/blowfang-work/runs/queue/k6-usbtrx-ladder-gemini-a/mod.run.out"
+ }
+]
