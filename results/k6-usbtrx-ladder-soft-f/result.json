@@ -1,7 +1,91 @@
 {
  "id": "k6-usbtrx-ladder-soft-f",
- "status": "running",
- "since": "2026-12-26T18:25:35Z",
+ "who": "usbvfo",
+ "started": "2026-12-26T18:25:39Z",
+ "steps": [
+  {
+   "n": 1,
+   "do": "wait",
+   "started": "2026-12-26T18:25:40Z",
+   "ended": "2026-12-26T18:25:45Z",
+   "rc": 0
+  },
+  {
+   "n": 2,
+   "do": "mod.run",
+   "started": "2026-12-26T18:25:45Z",
+   "ended": "2026-12-26T18:25:47Z",
+   "rc": 0
+  },
+  {
+   "n": 3,
+   "do": "wait",
+   "started": "2026-12-26T18:25:47Z",
+   "ended": "2026-12-26T18:25:47Z",
+   "rc": 0
+  },
+  {
+   "n": 4,
+   "do": "wait",
+   "started": "2026-12-26T18:25:47Z",
+   "ended": "2026-12-26T18:26:09Z",
+   "rc": 0
+  },
+  {
+   "n": 5,
+   "do": "logger",
+   "started": "2026-12-26T18:26:09Z",
+   "ended": "2026-12-26T18:26:11Z",
+   "rc": 0
+  },
+  {
+   "n": 6,
+   "do": "voice.take",
+   "started": "2026-12-26T18:26:11Z",
+   "ended": "2026-12-26T18:35:27Z",
+   "rc": 0
+  },
+  {
+   "n": 7,
+   "do": "decode",
+   "started": "2026-12-26T18:35:27Z",
+   "ended": "2026-12-26T18:35:28Z",
+   "rc": 0
+  },
+  {
+   "n": 8,
+   "do": "decode",
+   "started": "2026-12-26T18:35:28Z",
+   "ended": "2026-12-26T18:35:28Z",
+   "rc": 0
+  },
+  {
+   "n": 9,
+   "do": "wait",
+   "started": "2026-12-26T18:35:28Z",
+   "ended": "2026-12-26T18:36:28Z",
+   "rc": 0
+  },
+  {
+   "n": 10,
+   "do": "logger.stop",
+   "started": "2026-12-26T18:36:28Z",
+   "ended": "2026-12-26T18:36:29Z",
+   "rc": 0
+  }
+ ],
+ "status": "done",
+ "checkout": "/home/baitisj/blowfang-work/worktrees/inbox-b4f3ce101851",
+ "head": "b4f3ce1018513af1888241b9c9add6f1da83d668",
+ "sources": "/home/baitisj/blowfang-work/worktrees/src-9f6a1666f780",
+ "sources_head": "9f6a1666f78004c6f19482c20cffc1a6cf1c55c5",
+ "ended": "2026-12-26T18:36:29Z",
+ "battery": {
+  "k6": {
+   "state": "UNKNOWN",
+   "why": "no battery field in its lines"
+  }
+ },
  "inbox": {
   "branch": "claude/bench-jobs",
   "commit": "30b51eb855a7f1c7b7ebb86615765322692198b9",
@@ -17,5 +101,5 @@
   "done_utc": "2026-12-26T18:35:27Z"
  },
  "runner_commit": "b4f3ce1018513af1888241b9c9add6f1da83d668",
- "updated": "2026-12-26T18:35:30Z"
+ "updated": "2026-12-26T18:36:55Z"
 }
