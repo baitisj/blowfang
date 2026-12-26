@@ -47,6 +47,7 @@ S7 -105dBm  ######        S-meter (S9 = -93 dBm, 6 dB an S-unit) and its bar
 | * | receiver gain: AGC, then fixed 0, -7, -12, -17, -22, -27, -33, -45 dB, then AGC |
 | MENU | says the dial, mode and level on the serial port |
 | PTT | "RECEIVE ONLY" (PA10 low for 50 ms). The transmitting build is USB TRX (`usbtrx.c`) |
+| V/M | USB TRX only: the talk gate's settings, [below](#the-talk-gates-settings) |
 | EXIT | leave |
 
 Everything it changes (REG_47, 3D, 73, 43, 13, 7E, the squelch words, the speaker amp) is put
@@ -59,6 +60,35 @@ the start on 144.200 in zero-IF USB, the step, side keys and step key, bands, ty
 the 18-630 MHz check, modes (CW tuned 700 Hz under), the gain key, PTT (and the cable's short
 bytes not counting as PTT), a level-6 image's plain text, the stack, and putting every register
 back.
+
+## The talk gate's settings
+
+V/M in USB TRX opens the settings screen the operator picked from three mock-ups (2026-12-26,
+`c/k6/mod/gateui.h`). It draws the last second of the last over: the voice over the room's noise, 1
+dB a pixel and 8 ms a column, and a bar under it while the transmitter was on. Talk the gate drops
+is dotted, and line 5 says how much, in ms. Changing a value runs the same words through the gate
+again, so the cut shows at once.
+
+| Key | |
+| --- | --- |
+| UP / DOWN | change the value on line 1 |
+| # | the next value: mute, easy reopening, reopen level |
+| PTT | an over with the values on the screen, then its words |
+| MENU | save and leave |
+| EXIT | the old values back, and leave |
+
+- **Mute:** 40 to 150 ms after a word, in 5 ms steps (home 80).
+- **Easy reopening:** until 25 to 400 ms after the word, in 25 ms steps, or none (home 250).
+- **Reopen level:** +5 to +8 dB over the room's noise inside that window (home +5); +8 after it.
+- **Not live:** a screen redraw takes 20-40 ms and the voice needs its next slots every 4 ms. The
+  levels are noted during the over and drawn after it. The pairs sent are the same with and without
+  it (`tests/test_k6_gateui.py`).
+- **Saved** in the last 416 bytes of the FuSotto outbox (0x19FE60), as 8-byte records. A save only
+  programs the next blank one, so losing power during it leaves the save before it. The calibration
+  record isn't touched. FUSOTX sending a recording over 74 s erases them, and so does a save after 52
+  others; the first puts the gate back to its home values.
+- **Room:** the module is 12.3 KB, which needs the 16,688-byte block of a level-16 base or later. USB
+  TRX needs level 21 anyway.
 
 ## Transmit
 

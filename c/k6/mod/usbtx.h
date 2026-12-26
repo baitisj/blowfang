@@ -232,8 +232,35 @@ static const int16_t UV_SIN[33] = {
 
 static const uint32_t UV_CW_UNITS[2] = {0x5771771Du, 0x0001DD11u};
 
+#ifndef UV_GATE_UI
+#ifdef UV_LADDER
+#define UV_GATE_UI 0             /* the ladder sets the gate itself */
+#else
+#define UV_GATE_UI 1             /* the settings screen (gateui.h) */
+#endif
+#endif
+
 #define UV_BLK 32u               /* 8 kHz mic samples a read: 16 slots, 4 ms */
 #define UV_BLK_16K 64u           /* 16 kHz mic samples a read: 16 slots, 4 ms */
+
+/* the talk gate's values, as gateui.h changes and keeps them: the mute and the easy window's end in
+   5 ms steps after the last talk (win = mute: no window), the level over the floor that reopens it
+   inside the window, in dB */
+typedef struct {
+  uint8_t mute, win, open;
+} uv_gate_t;
+#define UV_GATE_HOME {UV_HUSH_HANG / 20u, UV_HUSH_WARM / 20u, (UV_HUSH_MARGIN + UV_HUSH_WARM_HYST) / 256}
+
+#if UV_GATE_UI
+/* the level each 4 ms of the over, for gateui.h: at the scratch's end, behind it the picture's
+   rows, so it outlives the over */
+#define UV_GATE_LV 512u              /* 2 s; a power of two */
+typedef struct {
+  uint32_t n;                        /* levels noted this over; lv is a ring */
+  uint8_t lv[UV_GATE_LV];            /* dB over the floor, 0-24 */
+} uv_gate_log_t;
+#define UV_GATE_ROOM ((uint32_t)sizeof(uv_gate_log_t) + 480u)
+#endif
 
 typedef struct {
   sl_t sl;
@@ -257,8 +284,30 @@ typedef struct {
   uint8_t rk;
   uint8_t mic_16k;             /* 1: level 22 KM_MIC_OPEN_16K active; 0: 8 kHz KM_MIC_OPEN fallback */
   uint8_t hush_on;             /* 1: gate closing/closed (uses +UV_HUSH_HYST open threshold) */
+#if UV_GATE_UI
+  uv_gate_log_t *log;          /* gateui.h's levels (0: none) */
+#endif
   ssbtx_ring_t ring;           /* last: its UV_TX_RING words follow */
 } uv_tx_t;
+
+#if UV_GATE_UI
+/* the log, or 0 without the room for it; *left: the scratch in front of it, the over's */
+static uv_gate_log_t *uv_gate_log(const k6_api_t *api, uint32_t *left) {
+  uint8_t *b = (uint8_t *)api->scratch(left);
+  if (*left < sizeof(uv_tx_t) + 4u * UV_TX_RING + UV_GATE_ROOM) return 0;
+  *left = (*left - UV_GATE_ROOM) & ~3u;
+  return (uv_gate_log_t *)(b + *left);
+}
+
+/* the level the gate decides by: over the room floor, or over what the talk's peak asks (rel under
+   it closes) if that is more. So 5 dB closes, 8 opens again, whichever rules */
+static __attribute__((noinline)) void uv_gate_note(uv_tx_t *t, int32_t peak) {
+  int32_t a = t->hush_lv - t->hush_floor, b = t->hush_lv - peak + t->k.rel + t->k.margin;
+  if (b < a) a = b;
+  a >>= 8;
+  t->log->lv[t->log->n++ & (UV_GATE_LV - 1u)] = (uint8_t)(a < 0 ? 0 : a > 24 ? 24 : a);
+}
+#endif
 
 /* a driver code cut to the low power word's fields (driver and PA gains, bit 6), PACTL kept */
 static uint8_t uv_cut(uint8_t c, uint8_t low) {
@@ -346,6 +395,9 @@ static int uv_slot4(const k6_api_t *api, uv_tx_t *t, const int16_t in[4]) {
       if (q > 120 * 256) q = 120 * 256;
       t->k.quiet = q;
     }
+#if UV_GATE_UI
+    if (t->log && !(s->n & 15u)) uv_gate_note(t, peak);
+#endif
     thr_close = t->hush_floor + t->k.margin;
     {
       int loud = (t->hush_lv >= thr_close + UV_HUSH_HYST) &&
@@ -721,12 +773,16 @@ static void uv_mic_say(const k6_api_t *api) {
 }
 
 static const char *uv_tx(const k6_api_t *api, uint32_t dial, int (*held)(void *), void *ctx, uint32_t test,
-                         uint32_t rung) {
+                         uint32_t rung, const uv_gate_t *gate) {
   uint32_t bytes, got = 0, i, t_end, blk_n, shift;
   uv_tx_t *t = (uv_tx_t *)api->scratch(&bytes);
   const char *why = 0;
   int r, live_mic = !test || UV_TX_TEST_MIC;
   if (bytes < sizeof *t + 4u * UV_TX_RING) return "TX: NO ROOM";
+#if UV_GATE_UI
+  t->log = live_mic ? uv_gate_log(api, &bytes) : 0;
+  if (t->log) t->log->n = 0;
+#endif
   if (api->tx_hz(dial - UV_TX_DIAL_HZ)) return "TX: NOT THIS BAND";
   for (i = 0; i < 11u; i++) t->keep[i] = api->fd_read(UV_TX_REGS[i]);
   if (api->tx_on(UV_TX_MAX_MS + 3000u)) return "TX REFUSED";
@@ -751,6 +807,7 @@ static const char *uv_tx(const k6_api_t *api, uint32_t dial, int (*held)(void *)
     t->k.warm_hyst = UV_RUNGS[rung][2];
     t->k.grace = (int32_t)UV_HUSH_GRACE;
     t->k.preemph = UV_PREEMPH;
+    (void)gate;
     t->k.boost = 3840;
     t->k.mic_pga = (int32_t)UV_MIC_PGA;
 #else
@@ -761,9 +818,9 @@ static const char *uv_tx(const k6_api_t *api, uint32_t dial, int (*held)(void *)
     t->k.hush = UV_HUSH;
     t->k.margin = UV_HUSH_MARGIN;
     t->k.rel = UV_HUSH_REL;
-    t->k.hang = (int32_t)UV_HUSH_HANG;
-    t->k.warm = (int32_t)UV_HUSH_WARM;
-    t->k.warm_hyst = UV_HUSH_WARM_HYST;
+    t->k.hang = 20 * gate->mute;
+    t->k.warm = 20 * gate->win;
+    t->k.warm_hyst = 256 * gate->open - UV_HUSH_MARGIN;
     t->k.grace = (int32_t)UV_HUSH_GRACE;
     t->k.preemph = UV_PREEMPH;
     t->k.boost = SL_BOOST;

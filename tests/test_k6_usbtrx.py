@@ -16,6 +16,7 @@ import pytest
 np = pytest.importorskip("numpy")
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from modem import k6mod  # noqa: E402
 from test_k6_i2s import ROOT, START, mic_pa_ok, need_clang, run  # noqa: E402
 from test_k6_micprobe import build  # noqa: E402
 from test_k6_txrules import INV  # noqa: E402
@@ -51,7 +52,7 @@ def go(test_ms=1500, run_ms=6000, extra=(), cut_us=None):
     code = build(SRC, [("UV_TX_TEST", test_ms), ("UV_RUN_MS", run_ms), *extra])
     tx = {} if cut_us is None else {"cut_us": cut_us}
     r = {**START, **AURA, 0x36: LOW, **{reg: 0x1000 + reg for reg in TX_REGS}}
-    ret, said, regs, writes = run(r, code=code, level=21, lcd={}, keypad=[], tx=tx, spare=12704, scratch_at=0x10000,
+    ret, said, regs, writes = run(r, code=code, level=21, lcd={}, flash={}, keypad=[], tx=tx, spare=12704, scratch_at=0x10000,
                                   count=600_000_000, mmio=[gpioa()], paint=True,
                                   core={"mv": 7900, "mic_fn": lambda k: 0})
     return ret, said, regs, writes, tx
@@ -65,8 +66,10 @@ def trx():
 
 def test_builds_inside_the_arena():
     need_clang()
+    # the block of a level-21 base (16,688 B: no older image takes the module) holds the header, the
+    # code, the tag and the scratch: the over's (3,156 B) and the gate screen's (516 + 480 B)
     code, _ = build(SRC)
-    assert len(code) < 11776
+    assert 16 + len(code) + 8 + 3300 + 996 <= k6mod.arena_bytes(21), len(code)
 
 
 def test_keyed_with_the_pagers_own_filter_word(trx):
@@ -278,7 +281,7 @@ def test_the_armed_voice_build_waits_for_a_key_then_runs():
     code = build(SRC, [("UV_ARM", 600), ("UV_ARM_AFTER_MS", 1000), ("UV_TX_TEST", 6000), ("UV_RUN_MS", 13000)])
     r = {**START, **AURA, 0x36: LOW, **{reg: 0x1000 + reg for reg in TX_REGS}}
     tx = {}
-    ret, said, regs, writes = run(r, code=code, level=21, lcd={}, keypad=[], tx=tx, spare=12704, scratch_at=0x10000,
+    ret, said, regs, writes = run(r, code=code, level=21, lcd={}, flash={}, keypad=[], tx=tx, spare=12704, scratch_at=0x10000,
                                   count=600_000_000, mmio=[gpioa()], paint=True, keys=[(4_000_000, 4_200_000)],
                                   settings={}, core={"mv": 7900, "mic_fn": lambda k: 0})
     assert ret == 0, (ret, said)
@@ -361,7 +364,7 @@ def test_reg18_pga_reg7d_zero_reg50_untouched_and_fsk_hold_aligned():
     r = {**START, **AURA, 0x36: LOW, 0x18: 0x4525, 0x50: 0x3B20, 0x7D: 0xE952,
          **{reg: 0x1000 + reg for reg in TX_REGS}}
     tx = {}
-    ret, said, regs, writes = run(r, code=code, level=21, lcd={}, keypad=[], tx=tx, spare=12704, scratch_at=0x10000,
+    ret, said, regs, writes = run(r, code=code, level=21, lcd={}, flash={}, keypad=[], tx=tx, spare=12704, scratch_at=0x10000,
                                   count=600_000_000, mmio=[gpioa()], paint=True,
                                   core={"mv": 7900, "mic_fn": lambda k: 0})
     assert ret == 0, said
@@ -442,7 +445,7 @@ def test_mic_settle_soft_gate_rides_consonants_and_fades_clicklessly():
             return n0 + int(320 * math.sin(2.0 * math.pi * 1000.0 * k / 8000.0))
         return n0
 
-    ret, said, regs, writes = run(r, code=code, level=21, lcd={}, keypad=[], tx=tx, spare=12704, scratch_at=0x10000,
+    ret, said, regs, writes = run(r, code=code, level=21, lcd={}, flash={}, keypad=[], tx=tx, spare=12704, scratch_at=0x10000,
                                   count=750_000_000, mmio=[gpioa()], paint=True,
                                   core={"mv": 7900, "mic_fn": mic_seq})
     assert ret == 0, said
@@ -505,7 +508,7 @@ def test_level_22_uses_16khz_mic_and_passes_2400hz_cleanly():
         return int(6000 * math.sin(2.0 * math.pi * 2400.0 * k / 16000.0))
 
     core["mic_fn"] = mic_16k
-    ret, said, regs, writes = run(r, code=code, level=22, lcd={}, keypad=[], tx=tx, spare=12704, scratch_at=0x10000,
+    ret, said, regs, writes = run(r, code=code, level=22, lcd={}, flash={}, keypad=[], tx=tx, spare=12704, scratch_at=0x10000,
                                   count=600_000_000, mmio=[gpioa()], paint=True, core=core)
     assert ret == 0, said
     assert any(e[0] == "open_16k" and e[2] == 1 for e in core["mic_log"]), core["mic_log"]
@@ -526,7 +529,7 @@ def test_level_22_uses_16khz_mic_and_passes_2400hz_cleanly():
 
     # Same binary on a level 21 base must fall back cleanly to 8 kHz KM_MIC_OPEN and report "8k".
     tx2, core2 = {}, {"mv": 7900, "mic_fn": lambda k: int(6000 * math.sin(2.0 * math.pi * 1000.0 * k / 8000.0))}
-    ret2, said2, _, _ = run(dict(r), code=code, level=21, lcd={}, keypad=[], tx=tx2, spare=12704, scratch_at=0x10000,
+    ret2, said2, _, _ = run(dict(r), code=code, level=21, lcd={}, flash={}, keypad=[], tx=tx2, spare=12704, scratch_at=0x10000,
                             count=600_000_000, mmio=[gpioa()], paint=True, core=core2)
     assert ret2 == 0, said2
     assert any(e[0] == "open" and e[2] == 1 for e in core2["mic_log"]), core2["mic_log"]

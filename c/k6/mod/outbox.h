@@ -10,6 +10,8 @@
                +deviation), then their sizes (1 = outer); a short last group padded with zeros.
                101 groups fit: 404 frames, a header, 402 VW frames of five superframes (2,010:
                80.4 s), a terminator.
+     0x19FE60  416 bytes no payload reaches: USB TRX's talk gate settings (gateui.h), 8-byte
+               records, gone when a payload over 93 groups erases the sector
    SPDX-License-Identifier: MIT */
 #ifndef K6_OUTBOX_H
 #define K6_OUTBOX_H
