@@ -1,0 +1,6 @@
+sotto_analyze_dump
+sotto_synth_oracle
+*.sfrm
+*.wav
+*.raw
+__pycache__/
