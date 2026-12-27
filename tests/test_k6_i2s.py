@@ -408,6 +408,8 @@ def run(regs, moder=0, i2s_en=(0x31, 1), gp0_gate=True, src=SRC, model=None, spa
                     regs[0x33] = regs.get(0x33, 0) & ~0x0020
                 elif st["us"] < tx.get("dead_us", float("inf")):
                     st["pa"] = bool(r0)
+                    if not r0 and 0x36 in regs:
+                        regs[0x36] &= ~0x0080
                     if r0 and not (level >= 20 and st.get("keyed") and mic_air_ok(st.get("key_hz", rx_hz))):
                         regs[0x30] = regs.get(0x30, 0) & ~4
             if name == "tx_on":
@@ -486,6 +488,22 @@ def run(regs, moder=0, i2s_en=(0x31, 1), gp0_gate=True, src=SRC, model=None, spa
             assert level >= 7, "led called below level 7"
             if led is not None:
                 led.append((st["us"], r0))
+        elif name == "sotto_play":
+            assert level >= 11, f"sotto_play called (level {level})"
+            r3 = uc.reg_read(A.UC_ARM_REG_R3)
+            sp = uc.reg_read(A.UC_ARM_REG_SP)
+            from_p = int.from_bytes(bytes(uc.mem_read(sp, 4)), "little")
+            from_s = uc.mem_read(from_p, 16).split(b"\0", 1)[0].decode("latin1") if from_p else ""
+            sc_lo, sc_hi = ram + scratch_at, ram + scratch_at + spare
+            if r2 != 0xA9:
+                ret = -2
+            elif r1 > 0 and (r0 < sc_lo or r0 + 6 * r1 > sc_hi):
+                ret = -1
+            else:
+                sf = bytes(uc.mem_read(r0, 6 * r1)) if r1 else b""
+                if core is not None:
+                    core["play"] = {"sf": sf, "n": r1, "codec": r2, "flags": r3, "from": from_s}
+                ret = 0
         elif name == "cable_read":
             assert level >= 18 and cable is not None, f"cable_read called (level {level})"
             ring = cable.setdefault("ring", bytearray())
