@@ -408,8 +408,6 @@ def run(regs, moder=0, i2s_en=(0x31, 1), gp0_gate=True, src=SRC, model=None, spa
                     regs[0x33] = regs.get(0x33, 0) & ~0x0020
                 elif st["us"] < tx.get("dead_us", float("inf")):
                     st["pa"] = bool(r0)
-                    if not r0 and 0x36 in regs:
-                        regs[0x36] &= ~0x0080
                     if r0 and not (level >= 20 and st.get("keyed") and mic_air_ok(st.get("key_hz", rx_hz))):
                         regs[0x30] = regs.get(0x30, 0) & ~4
             if name == "tx_on":

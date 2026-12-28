@@ -275,7 +275,7 @@ def test_ptt_tx_encodes_and_bursts(level, fs):
         return int(pcm[k]) if k < len(pcm) else 0
 
     core = {"mv": 7900, "mic_fn": mic_fn}
-    regs_in = {**START, 0x18: 0x0000, 0x2B: 0xC000, 0x36: 0x0080, 0x7D: 0x0015}
+    regs_in = {**START, 0x18: 0x0000, 0x2B: 0xC000, 0x36: 0x007F, 0x7D: 0x0015}
     # LinkAir.key('tx_on') advances ~1.5 s; hold PTT to 2.3 s for ~150 ms settle + ~450 ms voice
     ret, said, regs, _ = run(
         regs_in, code=(code, entry), level=level, fsk=air, flash=fl, lcd=lcd, led=led,
@@ -329,7 +329,7 @@ def test_ptt_silence_does_not_transmit():
     tx, lcd = {}, {}
     core = {"mv": 7900, "mic_fn": lambda k: (k * 37) % 120 - 60}
     ret, said, _, _ = run(
-        {**START, 0x2B: 0xC000, 0x36: 0x0080}, code=(code, entry), level=22, fsk=air, flash=fl,
+        {**START, 0x2B: 0xC000, 0x36: 0x007F}, code=(code, entry), level=22, fsk=air, flash=fl,
         lcd=lcd, tx=tx, core=core, spare=spare, scratch_at=0x10000, count=150_000_000,
         mmio=[_gpioa_ptt([(100_000, 2_200_000)])], paint=True,
     )
@@ -352,7 +352,7 @@ def test_out_of_band_tx_refused():
     tx, lcd = {}, {}
     core = {"mv": 7900, "mic_fn": lambda k: 0}
     ret, said, _, _ = run(
-        {**START, 0x2B: 0xC000, 0x36: 0x0080}, code=(code, entry), level=22, fsk=air, flash=fl,
+        {**START, 0x2B: 0xC000, 0x36: 0x007F}, code=(code, entry), level=22, fsk=air, flash=fl,
         lcd=lcd, tx=tx, core=core, spare=spare, scratch_at=0x10000, count=80_000_000,
         mmio=[_gpioa_ptt([(100_000, 300_000)])], paint=True,
     )

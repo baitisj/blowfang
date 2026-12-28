@@ -32,7 +32,8 @@
 #define SG_AGC_MIN 64
 #define SG_AGC_MAX 8192
 
-typedef struct {
+/* Word aligned, so a copy is one load and store, not a call to __aeabi_uread4 (modules link no library). */
+typedef struct __attribute__((aligned(4))) {
   uint8_t mute, win, open, off;
 } sg_cfg_t;
 
