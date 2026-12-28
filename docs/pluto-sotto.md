@@ -36,7 +36,7 @@ In a bench job it is the `pluto` step with `sotto` first in its args, at most 15
 
 Root on the Pluto could key its transmitter, so only a build whose sha256 is in
 `tools/pluto_chan/allowed.sha256` may be copied there, and `sotto` checks that list as `chan` does.
-A line goes in only for a build from a reviewed commit, so this one is not in it yet:
+A line goes in only for a build from a reviewed commit. The one from 14cec3f (2026-12-28) is listed; for a later one:
 
 1. Review and merge the code.
 2. Build it from that commit: `git submodule update --init sotto && tools/pluto_sotto/build.sh pluto`
