@@ -11,6 +11,8 @@ these and the sotto courses, which live on sotto's own site.
     pip install markdown==3.7
     python3 site/_build/courses.py _site        # then open _site/index.html
 
+It also copies the browser installers (web/k6-installer, web/flasher) in beside the pages.
+
 The Website workflow (.github/workflows/pages.yml) runs this, checks every local link in the
 result, and deploys it. SPDX-License-Identifier: MIT
 """
@@ -27,6 +29,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 SITE = os.path.dirname(HERE)
 REPO = os.path.dirname(SITE)
 GITHUB = "https://github.com/baitisj/blowfang"
+# the browser installers in web/, published beside the site's pages (Jeff 2026-12-28: "Add to
+# website"): /k6-installer/ and /flasher/?profile=pigalarm, which loads ../k6-installer/k6web.js
+WEB = ["k6-installer", "flasher"]
 
 # one per line: (slug, the course's folder under docs/, the radio it's about, a one-line pitch)
 COURSES = [
@@ -259,6 +264,9 @@ def main(argv):
     if os.path.exists(out):
         shutil.rmtree(out)
     shutil.copytree(SITE, out, ignore=shutil.ignore_patterns("_build", "README.md"))
+    for name in WEB:                    # the browser installers, beside the site's pages
+        shutil.copytree(os.path.join(REPO, "web", name), os.path.join(out, name),
+                        ignore=shutil.ignore_patterns("README.md"))
     slugs = {c[1]: c[0] for c in COURSES}
     cards = []
     for slug, course_dir, radio, pitch in COURSES:

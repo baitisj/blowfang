@@ -1,6 +1,7 @@
 # The website, https://baitisj.github.io/blowfang/: the static files in site/, plus the
-# high-school courses in docs/*-course/ rendered into web pages by site/_build/courses.py.
-# Runs only when site/, a course or this file changes. A pull request gets the build and the link
+# high-school courses in docs/*-course/ rendered into web pages by site/_build/courses.py, and the
+# browser installers in web/ (the K6 installer and the PigAlarm flasher, Jeff 2026-12-28).
+# Runs only when site/, a course, an installer or this file changes. A pull request gets the build and the link
 # check; a push to main (or "Run workflow") also deploys. Pages is set to "GitHub Actions" in the
 # repository's Settings > Pages > Build and deployment > Source.
 name: Website
@@ -11,11 +12,15 @@ on:
     paths:
       - site/**
       - docs/*-course/**
+      - web/k6-installer/**
+      - web/flasher/**
       - .github/workflows/pages.yml
   pull_request:
     paths:
       - site/**
       - docs/*-course/**
+      - web/k6-installer/**
+      - web/flasher/**
       - .github/workflows/pages.yml
   workflow_dispatch:
 
@@ -50,6 +55,9 @@ jobs:
               refs += re.findall(r'url\("([^"]+)"\)', text)
               for ref in refs:
                   if re.match(r"[a-z]+:", ref) or ref.startswith("//"):
+                      continue
+                  ref = ref.split("?")[0]           # a page's own query (the flasher's ?profile=)
+                  if not ref:
                       continue
                   if not (page.parent / ref).exists():
                       bad.append(f"{page}: {ref}")
