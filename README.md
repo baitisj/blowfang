@@ -293,7 +293,7 @@ show as skipped, which counts as passed. Shared code (the sotto submodule, `c/co
 shared `modem/` files) builds every radio that uses it.
 
 The Pluto SDR and hamlet bench runner tools (`tools/pluto_*`, `tools/pluto_chan/`,
-`tools/bench_*` and their tests) are the map's `[bench]` section. A change there runs only
+`tools/pluto_sotto/`, `tools/bench_*` and their tests) are the map's `[bench]` section. A change there runs only
 `bench-tools.yml`, about a minute of plain Python tests, and no radio's firmware build. A new file
 named like those lands in `[bench]` with no new map line.
 

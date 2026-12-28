@@ -1,5 +1,5 @@
 # Bench tools: the ADALM-Pluto SDR (tools/pluto_bench.py, tools/pluto_parrot.py, tools/pluto_fw.py,
-# the on-Pluto channelizer tools/pluto_chan/) and the hamlet bench runner and its jobs inbox. They
+# the on-Pluto programs tools/pluto_chan/ and tools/pluto_sotto/) and the hamlet bench runner and its jobs inbox. They
 # run on hamlet, not on a radio, so their pull requests run these Python tests and no radio's
 # firmware build ([bench] in .github/ci-radios.txt).
 name: Bench tools
@@ -67,7 +67,8 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
         run: python3 tools/ci_scope.py --github bench
 
-  # Plain Python, about a minute: no submodule, no firmware build, no emulated M0.
+  # Plain Python, about a minute: no firmware build, no emulated M0. The sotto submodule is for the
+  # Pluto's SOTTO TRX listener alone (tests/test_pluto_sotto.py builds it for this machine).
   # Add a new test file as one line, in alphabetical order.
   bench-tests:
     needs: scope
@@ -75,6 +76,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          submodules: true
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
@@ -106,4 +109,5 @@ jobs:
             tests/test_pluto_fw.py \
             tests/test_pluto_minilink.py \
             tests/test_pluto_parrot.py \
+            tests/test_pluto_sotto.py \
             tests/test_sdr.py

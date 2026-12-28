@@ -584,18 +584,25 @@ c/common/ysf_rx.h
 
 [bench]
 .github/workflows/bench-tools.yml
-# The Pluto SDR (tools/pluto_bench.py, the on-Pluto channelizer tools/pluto_chan/, the firmware
+# The Pluto SDR (tools/pluto_bench.py, the on-Pluto programs tools/pluto_chan/ and tools/pluto_sotto/, the firmware
 # helpers) and the hamlet bench runner and its jobs inbox. These run on hamlet, not on a radio, so
 # a change here runs only bench-tools.yml's Python tests. The wildcard lines place a new
 # tools/pluto_*, tools/bench_*, tests/test_pluto_* or tests/test_bench_* file here with no new
 # line, so a new Pluto tool can't fall through to "build every radio".
 tools/pluto_*
 tools/pluto_chan/
+tools/pluto_sotto/
 tools/bench_*
 tests/test_pluto_*
 tests/test_bench_*
 tests/test_pigfsk.py
 tests/test_sdr.py
+# what the Pluto's SOTTO TRX listener is built from and tested with (tests/test_pluto_sotto.py)
+c/k6/mod/minilink.h
+sotto
+tests/data/k6/air/k6cal-2400-20261104T0928.flac
+tests/data/pluto/
+tests/pluto_sotto_air.py
 # the radios' Python those tests import (a change there runs this job as well as its radio's)
 modem/__init__.py
 modem/aprs.py

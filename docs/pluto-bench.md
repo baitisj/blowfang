@@ -39,6 +39,7 @@ python3 tools/pluto_bench.py rx OUT.wav --wav-only [--wav-rate 8000]     FM audi
 python3 tools/pluto_bench.py rx OUT.wav --hz LO --channels F1,F2,...    one FM WAV per channel
 python3 tools/pluto_bench.py chan BIN OUTDIR --hz LO --channels F1,F2,... [--seconds 60] [--gain 50]
 python3 tools/pluto_bench.py chan BIN OUTDIR --bins PRODUCER --hz LO --channels ... [--band LO,HI]   from earshot's FPGA bins
+python3 tools/pluto_bench.py sotto BIN OUTDIR [--seconds 600] [--gain 30] [--play]   SOTTO TRX heard on the Pluto
 python3 tools/pluto_bench.py chan --probe                            the Pluto's CPU, memory, iio_readdev
 python3 tools/pluto_bench.py measure CAP.cf32        offset (Hz, ppm), peak deviation, level, floor
 python3 tools/pluto_bench.py cal CAP.cf32 [--ref-hz F] [--save]
@@ -96,6 +97,8 @@ python3 tools/pluto_bench.py cue WAV --hz F --listen-hz F [--wait-s 900] [--dela
   larger of the bin's floor and the band's median that frame, so a static crash that lifts every bin
   scores nothing. It also holds the seconds 10 dB over the noise, the max, and the heat map itself
   (dB over noise, max per 10 s column).
+- **sotto:** hears SOTTO TRX (the K6's and the Mini's sotto 1200 voice at 2400 baud) and decodes it on
+  the Pluto's own ARM: a WAV and a line of measurements a talk ([pluto-sotto.md](pluto-sotto.md)). Receive only.
 - **measure:** reads only where the signal is 20 dB over the capture's floor.
 - **cal:** calibrates against a carrier on a known frequency; the IC-7100's TCXO is the bench
   reference. `--save` writes `$BLOWFANG_WORK/state/pluto-cal.json`, and every later command sets the

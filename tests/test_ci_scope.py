@@ -97,11 +97,12 @@ def test_the_map_is_complete():
     ("c/common/surf_core.inc", {"k6": True, "uv380": False, "uv380-openrtx": False, "rt950": True, "uv21": True, "uv32": True, "uv5rmini": True, "bench": False}),
     ("radios/uv21/surf/uv21_surf.c", {"k6": False, "uv380": False, "uv380-openrtx": False, "rt950": False, "uv21": True, "uv32": True, "uv5rmini": True, "bench": False}),   # the UV-32's base includes it
     ("radios/uv32/base/surf.c", {"k6": False, "uv380": False, "uv380-openrtx": False, "rt950": False, "uv21": False, "uv32": True, "uv5rmini": False, "bench": False}),
-    ("sotto", {"k6": True, "uv380": True, "uv380-openrtx": True, "rt950": False, "uv21": True, "uv32": False, "uv5rmini": True, "bench": False}),   # [S12] sotto 1200 decode; the Mini builds its encoder
+    ("sotto", {"k6": True, "uv380": True, "uv380-openrtx": True, "rt950": False, "uv21": True, "uv32": False, "uv5rmini": True, "bench": True}),   # [S12] sotto 1200 decode; the Mini builds its encoder   # (bench: the Pluto's SOTTO TRX listener has its decoder)
     ("docs/uv380-port.md", {"k6": False, "uv380": False, "uv380-openrtx": False, "rt950": False, "uv21": False, "uv32": False, "uv5rmini": False, "bench": False}),
     # the Pluto and the bench runner run only the bench tools' Python tests, no radio's firmware
     ("tools/pluto_bench.py", {"k6": False, "uv380": False, "uv380-openrtx": False, "rt950": False, "uv21": False, "uv32": False, "uv5rmini": False, "bench": True}),
     ("tools/pluto_chan/pluto_chan.c", {"k6": False, "uv380": False, "uv380-openrtx": False, "rt950": False, "uv21": False, "uv32": False, "uv5rmini": False, "bench": True}),
+    ("tools/pluto_sotto/pluto_sotto.c", {"k6": False, "uv380": False, "uv380-openrtx": False, "rt950": False, "uv21": False, "uv32": False, "uv5rmini": False, "bench": True}),
     ("tools/pluto_chan/flacout.cpp", {"k6": False, "uv380": False, "uv380-openrtx": False, "rt950": False, "uv21": False, "uv32": False, "uv5rmini": False, "bench": True}),
     ("tools/pluto_fw.py", {"k6": False, "uv380": False, "uv380-openrtx": False, "rt950": False, "uv21": False, "uv32": False, "uv5rmini": False, "bench": True}),
     ("tools/bench_runner.py", {"k6": False, "uv380": False, "uv380-openrtx": False, "rt950": False, "uv21": False, "uv32": False, "uv5rmini": False, "bench": True}),
