@@ -359,3 +359,105 @@ def test_out_of_band_tx_refused():
     assert ret == 0, said
     assert not tx.get("log"), f"tx_on must not be called out of band: {tx}"
     assert any("TX BAND" in f["text"][5] for f in lcd["frames"])
+
+
+# ---- 8. The transmit rules (tests/test_k6_txrules.py), with PTT held: recording keys with the PA off
+# (the first tx_on), the burst is the second ----
+
+def _ptt_over(tx, talk_s=0.5, busy=(), keys=(), regs=None, defs=(), count=400_000_000):
+    ptt_us = int(1_800_000 + 1e6 * talk_s)               # (tx_on takes 1.5 s, then 150 ms of settling)
+    code, entry = _build([("ST_RUN_MS", 8500), ("ST_CLEAR_MS", 50), ("ST_LEAD_MS", 40), *defs])
+    fs = 16000
+    pcm = np.concatenate([np.zeros(int(0.16 * fs), dtype=np.int16), np.resize(_voice_pcm(fs, 0.5), int(talk_s * fs))])
+    air, lcd = LinkAir(busy=busy, dbm=-40 if busy else -110), {}
+    ret, said, out, _ = run(
+        {**START, 0x18: 0x0000, 0x2B: 0xC000, 0x36: 0x007F, 0x7D: 0x0015, **(regs or {})}, code=(code, entry),
+        level=22, fsk=air, flash=_make_flash_dict(), lcd=lcd, tx=tx, keys=keys,
+        core={"mv": 7900, "mic_fn": lambda k: int(pcm[k]) if k < len(pcm) else 0},
+        spare=k6mod.arena_bytes(22) - 24 - len(code), scratch_at=0x10000, count=count,
+        mmio=[_gpioa_ptt([(100_000, ptt_us)])], paint=True,
+    )
+    return ret, said, out, air, lcd
+
+
+def _overs(tx):
+    """[(asked ms, on us, off us)]: every tx_on with the tx_off that ends it"""
+    ev = [(n, a, us) for n, a, us in tx.get("log", []) if n != "tx_pa"]
+    assert [n for n, *_ in ev] == ["tx_on", "tx_off"] * (len(ev) // 2), ev
+    return [(on[1], on[2], off[2]) for on, off in zip(ev[::2], ev[1::2])]
+
+
+def _quiet_at_key_down(air):
+    """the modem off and the tone oscillator off, in the last writes before tx_off"""
+    last = {r: v for r, v, _ in air.keyed_writes}
+    return all(last.get(r, 0) == 0 for r in (0x58, 0x70, 0x71))
+
+
+@need_clang
+@pytest.mark.parametrize("copies", [1, 2])
+@pytest.mark.parametrize("talk_s", [0.5, 17.0])
+def test_rules_an_over_fits_the_time_it_asks_for_and_identifies(talk_s, copies):
+    # the core counts from the start of tx_on and keys down when the time is up: an over that asks for
+    # too little loses its ID. 17 s of talk fills the outbox (ST_MAX_SF, 16 s)
+    tx = {"model_ask": True}
+    ret, said, regs, air, lcd = _ptt_over(tx, talk_s, defs=[("ST_COPIES", copies)], count=4_000_000_000)
+    rec, burst = _overs(tx)
+    n = int(re.search(r"st tx (\d+)", " ".join(said)).group(1))
+    assert (n == 400) == (talk_s > 16), said
+    assert len(air.k6_pkts) == -(-n // 6) * copies
+    assert set(tx["hz"]) == {440_850_000}
+    for asked, on, off in (rec, burst):
+        assert 0 < asked <= 120_000 and (off - on) / 1000 < asked, (asked, on, off)
+    # recording: the PA off right behind tx_on, no packet and no tone
+    assert tx["log"][1][:2] == ("tx_pa", 0) and rec[1] <= tx["log"][1][2] < rec[2]
+    assert all(us > burst[1] for us, _ in air.k6_pkts)
+    assert not [v for r, v, us in tx["w"] if r == 0x70 and rec[1] <= us < rec[2] and v]
+    # the burst: only the modem's registers and the tone oscillator, both off at the end
+    keyed = {r for r, _, us in air.keyed_writes if us > burst[1]}
+    assert keyed <= {0x02, 0x5F, *SAVED_REGS}, sorted(map(hex, keyed))
+    assert _quiet_at_key_down(air)
+    ev = [(bool(v & 0x8000), us) for r, v, us in tx["w"] if r == 0x70 and burst[1] <= us <= burst[2]]
+    ev = [e for i, e in enumerate(ev) if i == 0 or e[0] != ev[i - 1][0]] + [(False, burst[2])]
+    assert morse([(on, ev[i + 1][1] - us) for i, (on, us) in enumerate(ev[:-1])]).endswith("AG7EW")
+
+
+@need_clang
+def test_rules_never_on_a_busy_channel():
+    tx = {}
+    ret, said, regs, air, lcd = _ptt_over(tx, busy=[(0, 60_000_000)], defs=[("ST_CLEAR_WAIT_MS", 1500)])
+    assert len(_overs(tx)) == 1 and not air.k6_pkts, said     # the recording, PA off, and no more
+    assert any("BUSY" in " ".join(f["text"]) for f in lcd["frames"])
+
+
+@need_clang
+def test_rules_a_refused_tx_on_sends_nothing():
+    tx = {"on_ret": -1}
+    ret, said, regs, air, lcd = _ptt_over(tx)
+    assert [n for n, *_ in tx["log"]] == ["tx_on"] and not air.k6_pkts
+    assert any("TX REF" in " ".join(f["text"]) for f in lcd["frames"])
+
+
+@need_clang
+def test_rules_a_stuck_pa_ends_the_recording():
+    # REG_36 bit 7 still set after tx_pa(0): keyed down at once, no mic and no burst
+    tx = {}
+    ret, said, regs, air, lcd = _ptt_over(tx, regs={0x36: 0x00FF})
+    (_, on, off), = _overs(tx)
+    assert off - on < 1_700_000 and not air.k6_pkts and not [s for s in said if s.startswith("st tx")]
+    assert regs[0x18] == 0x0000 and regs[0x7D] == 0x0015
+    assert any("PA ON" in " ".join(f["text"]) for f in lcd["frames"])
+
+
+@need_clang
+@pytest.mark.parametrize("after_us", [2_100_000, 5_000_000], ids=["packets", "id"])
+def test_rules_a_key_ends_the_burst(after_us):
+    tx = {}
+    _ptt_over(tx)
+    _, on0, off0 = _overs(tx)[1]
+    t_key = on0 + after_us
+    assert t_key < off0 - 1_000_000
+    tx = {}
+    ret, said, regs, air, lcd = _ptt_over(tx, keys=((t_key, t_key + 200_000),))
+    _, on, off = _overs(tx)[1]
+    assert on == on0 and t_key <= off < t_key + 100_000
+    assert _quiet_at_key_down(air)

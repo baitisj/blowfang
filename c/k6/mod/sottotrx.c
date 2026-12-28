@@ -646,8 +646,9 @@ static NOINL int tx_burst(st_t *s, uint32_t n) {
     api->delay_us(10000u);
   }
 
-  over_ms = ST_LEAD_MS + n * s->copies * 96u + 4000u;
-  if (over_ms > 60000u) over_ms = 60000u;
+  /* the core counts from the start of tx_on, which takes 1.4-1.9 s itself; then 513 ms a packet and 2.7 s of ID.
+     A full 16 s sent twice asks for 81.3 s, inside the core's 120 s */
+  over_ms = ST_LEAD_MS + (n + ST_PKT_STD - 1u) / ST_PKT_STD * s->copies * 560u + 6000u;
   rf_quiet(api);
   if (api->tx_on(over_ms)) { rf_arm(s, 1); return E_REF; }
   if (!ST_PA) api->tx_pa(0);
@@ -663,7 +664,7 @@ static NOINL int tx_burst(st_t *s, uint32_t n) {
   }
   rf_quiet(api);
   if (!tr) tr = rf_mcw(api);
-  api->fd_write(R_TONE1, 0u);
+  rf_quiet(api);   /* a key in the middle of the ID leaves its tone on */
   api->tx_off();
   rf_arm(s, 1);
   {
