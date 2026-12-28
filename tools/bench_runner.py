@@ -566,6 +566,7 @@ PLUTO_SUBS = (
     "parrot",
     "cue",
     "chan",
+    "sotto",
     "chirp",
     "ft8",
     "cw",
@@ -1405,6 +1406,10 @@ def check_step(job, i, step, rs, problems):
             for sec in opts(args, "--seconds") or ["60"]:
                 if float(sec) > CHAN_MAX_S:
                     problems.append(f"{what}: chan --seconds {sec} is over {CHAN_MAX_S}")
+        if args[0] == "sotto":               # the same, for tools/pluto_sotto/ (its 0 is "until Ctrl-C")
+            for sec in opts(args, "--seconds") or ["600"]:
+                if not 0 < float(sec) <= CHAN_MAX_S:
+                    problems.append(f"{what}: sotto --seconds {sec} is not 1..{CHAN_MAX_S}")
         if args[0] == "cue":
             if "--hz" not in args or "--listen-hz" not in args:
                 problems.append(f"{what}: cue needs --hz and --listen-hz (inside the job's claim)")
@@ -6260,6 +6265,8 @@ def sample_jobs(tmp, co, key):
         ("claim on 2 m", J("bad-claim", {"do": "wait", "seconds": 1}, freq_mhz=146.52), False),
         ("Pluto channelizer on its ARM, 2 channels for 20 min", J("ok-chan", {"do": "pluto", "args": ["chan", os.path.join(tmp, "pc.armhf"), os.path.join(tmp, "c"), "--hz", "441000000", "--channels", "440300000,441700000", "--seconds", "1200"]}), True),
         ("Pluto channelizer longer than its step may run", J("bad-chan", {"do": "pluto", "args": ["chan", os.path.join(tmp, "pc.armhf"), os.path.join(tmp, "c"), "--seconds", "1700"]}), False),
+        ("SOTTO TRX's listener on the Pluto for 20 min", J("ok-sotto", {"do": "pluto", "args": ["sotto", os.path.join(tmp, "ps.armhf"), os.path.join(tmp, "s"), "--seconds", "1200"]}), True),
+        ("SOTTO TRX's listener with no end", J("bad-sotto", {"do": "pluto", "args": ["sotto", os.path.join(tmp, "ps.armhf"), os.path.join(tmp, "s"), "--seconds", "0"]}), False),
         ("anything naming ttyUSB2", J("bad-tty", {"do": "pluto", "args": ["rx", "/dev/ttyUSB2"]}), False),
         ("module with the job's own key file", J("bad-key", {"do": "k6.upload", "module": mod, "sha256": h(mod), "args": ["--key-file", key_path()]}), False),
         ("a file in /tmp", J("bad-tmp", {"do": "ic7100", "args": ["send", "/tmp/x.wav", "--freq", "440850000"]}), False),

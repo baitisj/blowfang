@@ -57,6 +57,9 @@ docs/pluto-bench.md has the bench notes.
                                                     carry AG7EW; the signal 250 kHz above the LO, so
                                                     the LO's leak is no carrier between the marks;
                                                     --follow: once LOG says "say morse"
+  python3 tools/pluto_bench.py sotto BIN OUTDIR    SOTTO TRX's listener on the Pluto's own ARM
+         [--hz 440850000] [--seconds 600]           (tools/pluto_sotto/): a WAV and a line a talk;
+         [--gain 30] [--play]                       receive only (docs/pluto-sotto.md)
   python3 tools/pluto_bench.py adv [--name AG7EW]  Bluetooth LE style advertising packets (1 Mb/s GFSK)
          [--hz F] [--seconds 60] [--gain -60]       named NAME (it must carry AG7EW), whitened for
          [--channels 37,38,39] [--gap-ms 10]        each of --channels in turn, all on --hz: for a
@@ -2008,6 +2011,69 @@ def cmd_chan(a):
         raise SystemExit(f"chan: the Pluto side exited {rc}")
 
 
+# ---- sotto: SOTTO TRX heard and decoded on the Pluto's own ARM (tools/pluto_sotto/) ----
+SOTTO_REMOTE = "/tmp/pluto_sotto"
+SOTTO_IF = 50_000         # the RX LO this far under the channel: its leak and the DC spur off it
+SOTTO_CLEAN = CHAN_CLEAN.replace("killall pluto_chan", "killall pluto_sotto pluto_chan")
+
+
+def play_wav(path):
+    """the talk on this computer's speaker, while the listening goes on"""
+    import shutil
+    player = next((x for x in ("paplay", "aplay") if shutil.which(x)), None)
+    if player is None:
+        print("sotto: no paplay or aplay here: the talk is only in its file", flush=True)
+        return
+    subprocess.Popen([player, path], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+def cmd_sotto(a):
+    """SOTTO TRX's listener: setup from here (as rx: the TX LO down), the IQ read, demodulated and
+    decoded on the Pluto, only what it heard back over the link. Receive only"""
+    import signal
+
+    import pluto_sotto.pluto_sotto as ps
+    sha = chan_allowed(a.bin)                    # the one list of programs the Pluto may be given
+    if a.seconds < 0:
+        raise SystemExit("sotto: --seconds is 0 (until Ctrl-C) or more")
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit("sotto: stopped (SIGTERM)"))   # the finally below runs
+    lo, n = a.hz - SOTTO_IF, int(a.seconds * RATE)
+    ssh_run(a.uri, SOTTO_CLEAN, timeout=30)
+    r = ssh_run(a.uri, f"rm -f {SOTTO_REMOTE}; cat > {SOTTO_REMOTE} && chmod 755 {SOTTO_REMOTE} && sha256sum {SOTTO_REMOTE}",
+                stdin=open(a.bin, "rb").read())
+    if r.returncode or sha not in r.stdout.decode():
+        raise SystemExit(f"sotto: upload failed: {(r.stdout + r.stderr).decode(errors='replace').strip()}")
+    setup(RATE, rx_hz=lo, rx_gain=a.gain, uri=a.uri)
+    cmd, env, ask = ssh_cmd(a.uri, f"iio_readdev -b {CHUNK} {RX_DEV} voltage0 voltage1"      # (ends with the listener)
+                                   f" | {SOTTO_REMOTE} {lo} {RATE} {a.hz} {n}")
+    print(f"sotto: listening on {a.hz / 1e6:.4f} MHz, gain {a.gain} dB, "
+          + (f"for {a.seconds:.0f} s" if n else "until Ctrl-C"), flush=True)
+    end, rc, t0 = None, None, time.time()
+    p = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, stdin=subprocess.DEVNULL, env=env)
+    try:
+        end = ps.keep(p.stdout, a.out, a.hz, t0, say=lambda x: print(x, flush=True),
+                      heard=play_wav if a.play else None)
+        rc = p.wait(timeout=30)
+    except KeyboardInterrupt:
+        print("sotto: stopped")
+    finally:
+        if p.poll() is None:
+            p.kill()
+        os.unlink(ask)
+        park_rx(a.uri)
+        ssh_run(a.uri, SOTTO_CLEAN + f"; rm -f {SOTTO_REMOTE}", timeout=30)
+    if end is None:
+        if rc is not None:
+            raise SystemExit(f"sotto: the Pluto side stopped ({rc}): {p.stderr.read().decode(errors='replace').strip()}")
+        return
+    with open(os.path.join(a.out, "sotto.json"), "w") as f:
+        json.dump({"hz": a.hz, "lo_hz": lo, "rate": RATE, "gain": a.gain, "bin_sha256": sha, "utc": ps.utc(t0), **end}, f, indent=1)
+    slow = end["took_s"] > end["input_s"] * 1.03 + 2 or end["backlog_most"] > 0.9
+    print(f"sotto: {end['talks']} talks in {end['input_s']:.0f} s; packets {end['packets_good']} good,"
+          f" {end['packets_bad']} bad; {100 * end['cpu_s'] / max(end['input_s'], 0.1):.0f}% of one of the Pluto's cores"
+          f" ({'SLOW: the Pluto did not keep up' if slow else 'kept up'})")
+
+
 BIN_HZ = 50_000           # earshot's channelizer: 512 bins of 50 kHz over 25.6 MS/s, 100 kS/s each
 BINS_SPAN = 9_900_000     # inside the 20 MHz RF filter it sets
 RIQ_PORT = 9010
@@ -2216,6 +2282,14 @@ def main(argv=None):
     ch.add_argument("--band", metavar="LO_HZ,HI_HZ",
                     help="with --bins: the heat map's range (band.json: the most active 50 kHz bins), default all 25.6 MHz")
     ch.add_argument("--probe", action="store_true", help="only report the Pluto's CPU, memory and iio_readdev")
+    so = sub.add_parser("sotto", help="hear SOTTO TRX (the K6's or the Mini's sotto 1200 voice at 2400 baud), decoded"
+                                      " on the Pluto's ARM: a WAV a talk (tools/pluto_sotto/)")
+    so.add_argument("bin", help="pluto_sotto.armhf (its sha256 listed in tools/pluto_chan/allowed.sha256)")
+    so.add_argument("out", help="OUTDIR: <MHz>_<UTC>.wav and .sotto a talk, talks.jsonl, packets.jsonl, levels.jsonl")
+    so.add_argument("--hz", type=int, default=HZ)
+    so.add_argument("--seconds", type=float, default=600.0, help="0: until Ctrl-C")
+    so.add_argument("--gain", type=int, default=30, help="RX gain, dB (manual)")
+    so.add_argument("--play", action="store_true", help="play each talk on this computer as it ends (paplay or aplay)")
     pa = sub.add_parser("parrot", help="send back each YSF or M17 sotto message heard (tools/pluto_parrot.py)")
     pa.add_argument("--hz", type=int, default=441_850_000)
     pa.add_argument("--minutes", type=float, default=20.0)
@@ -2371,6 +2445,7 @@ def main(argv=None):
         "rx": cmd_rx,
         "peaks": cmd_peaks,
         "chan": cmd_chan,
+        "sotto": cmd_sotto,
         "steps": cmd_steps,
         "measure": cmd_measure,
         "cal": cmd_cal,
