@@ -243,8 +243,9 @@ If the script says the radio lacks a codebook, it runs blowfang but its codebook
 Add `--fresh`: the script then installs as on a new radio, with the two codebook installers and
 three power-ons.
 
-To reload only the library (say, after an experiment), use `load`; to look at what the radio
-holds, `status`:
+To reload only the library (say, after an experiment), use `load`. To look at what the radio
+holds, use `status`: it lists every slot with its module's name and the number MENU shows for it
+(`MODULES 15/28`), which isn't the slot's number:
 
 ```sh
 python3 tools/k6_install.py --port /dev/ttyUSB0 load ~/Downloads/blowfang-k6-def5678

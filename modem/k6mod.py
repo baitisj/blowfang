@@ -97,6 +97,51 @@ def module_name(code):
     return code[4:4 + NAME_LEN].split(b"\0")[0].decode("ascii", "replace")
 
 
+LIB_HEAD = HDR + 32      # what the radio reads of a slot to list it (c/common/mod_lib.c ml_info)
+MENU_CORE = 3            # the K6 MENU's rows above the modules: EXPLORE, ARENA, STATIONS (pager.rs)
+DECKS = {b"K6HC": "HELP", b"K6SC": "VOICE CELLS"}    # tools/k6_cards.py, tools/k6_fmsotto.py
+
+
+def slot_info(head):
+    """What a library slot holds, from its first LIB_HEAD bytes or more, as the radio's kl_info
+    reads it (no tag check). A dict: kind "empty", "bad" (not an image the radio would take),
+    "page", "cards" or "module"; name: the module's (None without a name block), or for cards
+    which deck it is (DECKS, or its first 4 bytes); and but for empty and bad ones: code_len (the
+    code unpacked), packed (its length in the slot, 0 if not packed), level, flags, serial."""
+    h = bytes(head[:LIB_HEAD])
+    if len(h) < LIB_HEAD:
+        raise ValueError(f"a slot's first {LIB_HEAD} bytes")
+    if h[:HDR] == b"\xff" * HDR:
+        return dict(kind="empty", name=None)
+    code_len, entry, serial = struct.unpack_from("<HHI", h, 4)
+    level, flags, packed, body = h[12], h[13], 0, h[HDR:]
+    total = HDR + code_len + TAG
+    if flags & LZ4_FLAG:
+        from . import lz4
+        packed, code_len = code_len, struct.unpack_from("<H", body)[0] if code_len >= 3 else 0
+        body = lz4.head(body[2:], 4 + NAME_LEN).ljust(4 + NAME_LEN, b"\0")
+    if h[:4] != b"K6M" + bytes([ABI]) or entry >= code_len or entry & 1 or total > LIB_SLOT_BYTES:
+        return dict(kind="bad", name=None)
+    kind = "page" if flags & PAGE_FLAG else "cards" if flags & CARDS_FLAG else "module"
+    name = None
+    if kind == "cards":
+        magic = body[:4]
+        name = DECKS.get(magic) or "".join(chr(c) if 32 <= c < 127 else "?" for c in magic)
+    elif kind == "module" and code_len >= 4 + NAME_LEN:
+        name = module_name(body) or None
+    return dict(kind=kind, name=name, code_len=code_len, packed=packed, level=level, flags=flags, serial=serial)
+
+
+def menu_row(slots, slot):
+    """(row, rows) of a slot's module in the K6's MENU, as its title says them (MODULES 15/28), or
+    None if the list leaves it out. slots: slot_info of every slot, in order. The list is EXPLORE,
+    ARENA, STATIONS, then only the slots that hold modules, so a row is not a slot number. (A
+    module that needs a newer image than the radio's isn't listed either; a slot's header can't
+    say what the radio runs, so it is counted here.)"""
+    mods = [n for n, s in enumerate(slots) if s["kind"] == "module"]
+    return (MENU_CORE + mods.index(slot) + 1, MENU_CORE + len(mods)) if slot in mods else None
+
+
 def source_level(src):
     """The API level a module's C source declares (#define K6_MODULE_LEVEL n), or 1."""
     return picmod.source_int(src, "K6_MODULE_LEVEL", LEVEL)

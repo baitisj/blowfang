@@ -107,7 +107,8 @@ def run(regs, moder=0, i2s_en=(0x31, 1), gp0_gate=True, src=SRC, model=None, spa
     erase in 0x0F0000-0x0FFFFF only, and from level 15 in the outbox 0x190000-0x19FFFF too, a
     program inside one page and only clearing bits, never while keyed, at most 32 erases);
     flash["progs"], flash["erases"] and flash["refused"] count the calls; flash["read_us"] (us a
-    byte, default 0) is what an fl_read takes.
+    byte, default 0) is what an fl_read takes; flash["unread"] (addresses) are ones whose reads the
+    core refuses.
     lcd: a dict for level 6's screen: lcd["frames"] gets one dict a flush (us, text: six lines,
     bar: six (num, den), wf: the waterfall's rows top first, as bytes, glyphs: level 9's module
     glyphs, six 16-bit columns each), each flush costing 30 ms;
@@ -360,7 +361,7 @@ def run(regs, moder=0, i2s_en=(0x31, 1), gp0_gate=True, src=SRC, model=None, spa
             if name == "fl_prog" and in_ob and st.get("keyed") and not st.get("pa", True):
                 writable = True                    # level 15: an outbox page keyed with the PA off
             if name == "fl_read":
-                if FL_LO <= r0 < FL_READ_HI and r2 <= FL_READ_HI - r0:
+                if FL_LO <= r0 < FL_READ_HI and r2 <= FL_READ_HI - r0 and r0 not in spi.get("unread", ()):
                     uc.mem_write(r1, bytes(mem[r0 - FL_LO:r0 - FL_LO + r2]))
                     st["us"] += int(r2 * spi.get("read_us", 0))
                     ret = 0

@@ -413,13 +413,31 @@ into the shared block first, as an upload does; reading 11.7 KB takes about 16 m
   characters) puts a 16-byte block, `K6NM` and the name, first in its code (`module.ld`), so it
   sits at slot + 16 and the module list reads it with the header (`kl_info`'s `name`) without
   loading anything. A module without one still works; its entry is simply 0 instead of 16.
-  `modem.k6mod.module_name(code)` reads it on the PC; the `libls` module (level 5) lists the
-  slots with their names on any image.
+  `modem.k6mod.module_name(code)` reads it on the PC, `modem.k6mod.slot_info(head)` from a slot's
+  first 48 bytes, packed or not.
 - **The module list** (MENU, the explore images, the release plan): MENU in EXPLORE or the
   arena lists EXPLORE, ARENA, then every library slot that holds a module (not a page or a
   deck), by its name or `SLOT n`. MENU or # runs the row: a module through the same path as
   `--action lib` (`K6 MENU run row=N`, then `K6 LIB run slot=N`), from the arena. EXIT closes
   the list. Serial: `K6 MENU open modules=N` when it opens.
+- **What the slots really hold** (Jeff 2026-12-27: "so that you understand without having to ask
+  me what is actually loaded in the SPI"): the MENU's numbers are not slots. Its title says
+  `MODULES row/rows`, counting EXPLORE, ARENA and STATIONS as rows 1-3 and then only the slots
+  that hold modules, in slot order: pages, decks and empty slots don't show. With 0-8 and 16-31 all
+  full, slots 0-8 are rows 4-12 and slot N from 16 up is row N - 3 (slot 18: 15/28); each empty
+  slot moves the rows after it up by one. `tools/k6_release_modules.txt` is the plan, not proof of
+  what a radio holds. Two ways to ask the radio, both read only:
+  - `tools/k6_install.py status`, in a cable session (the radio restarts after it): a line a slot,
+    with the module's name, sizes, serial and its MENU row (`modem.k6mod.menu_row`);
+  - the `libls` module (level 5, any image; the bench runner: `{"do": "mod.run", "radio": "k6",
+    "args": ["libls"]}`): `LIB 18 code=9375 raw=14204 lvl=15 fl=09 DMR RX`. `code=` is what the
+    slot holds; a packed module also has `raw=`, its code unpacked, which is the number to compare
+    with a build. A slot whose read is refused says `UNREADABLE` and the list goes on. 1,024 B and
+    232 B of stack.
+
+  Both name packed modules since 2026-12-28 (libls showed them as `-` before), and tell decks
+  apart by their first 4 bytes: `K6HC` a help deck (`tools/k6_cards.py`), `K6SC` FM SOTTO's voice
+  cells (docs/k6-fm-sotto.md).
 - **Help cards** (the release plan, Jeff 2026-11-13): a held MENU shows the card for the screen
   (EXPLORE, TRY, LISTEN, NEWCALL, EDIT, ARENA, MENU), UP/DOWN turn its pages (4 at most), any
   other key goes back; `NO HELP CARD (13)` in EXPLORE when no deck has one. Cards are 128x64
@@ -467,10 +485,22 @@ image with the SPI library (`spilib`: pager-only, lr, vlr, vlrh, explore, voice-
 takes them over the programming cable. `tools/k6_install.py` drives it and
 [`docs/manual/install.md`](manual/install.md) is the owner's book.
 
-**One module into one slot** (2026-12-15): `tools/k6_install.py run SOURCE [-D ...] --install N`
-builds and signs a module with the install flag for slot N (0-8 or 16-31: 9-15 hold the pages
-and decks) and sends it through the session; the radio writes the slot and nothing runs. The
-bench runner's `mod.run` takes it as `"install": N`.
+**One module into one slot** (2026-12-15): `tools/k6_install.py run SOURCE [-D ...] --install N
+--replaces "NAME"` builds and signs a module with the install flag for slot N (0-8 or 16-31: 9-15
+hold the pages and decks) and sends it through the session; the radio writes the slot and nothing
+runs. The bench runner's `mod.run` takes it as `"install": N, "replaces": "NAME"`.
+
+**It looks before it writes** (Jeff 2026-12-27). In the same session, before anything is sent, the
+tool reads every slot's first 64 bytes and lists them. `--replaces` is what the caller expects slot
+N to hold: the module's name exactly as the MENU shows it (`DMR RX`), or `empty`, `unnamed` (a
+module without a name) or `bad` (bytes that aren't an image). If the slot holds anything else, if
+`--replaces` is missing or if a slot can't be read, it stops with nothing written, and says what
+the slot holds and its MENU row. So a module's update names itself (`--install 23 --replaces "USB
+TRX"`), and so does the second try of an install that went in. After the write it reads the slot
+again and says its name and its row (`read back: slot 18 holds SOTTO TRX (MODULES 15/28 in the K6's
+MENU)`). `load` and `install` write a whole bundle, so they don't stop, but they list the library
+first and say which modules they replaced with others. An install over the air (`modem.k6 mod
+--install`, `tools/k6_upload.py --install`) has no way to look first: list the slots before one.
 
 **Same chunks, same loader, same writes.** The session hands each chunk to `km_packet` exactly
 as the receiver does (a whitened 64-byte L packet, magic `0xAB`), so the tag under the radio's

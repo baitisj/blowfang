@@ -745,7 +745,9 @@ MOD_RUN_S = {"k6": 180, "uv21": UV21_MOD_RUN_S, "uv380": UV380_RX_RUN_S}
 # link test), as k6.upload's modules always could
 MOD_RUN_MAX_S = dict(MOD_RUN_S, k6=600)
 # mod.run "install": N on the K6 keeps the module in that library slot (its MENU list) instead of
-# running it (Jeff 2026-12-15); 9-15 hold EXPLORE's code pages and the help decks
+# running it (Jeff 2026-12-15); 9-15 hold EXPLORE's code pages and the help decks. "replaces": what
+# that slot holds now, by name ("DMR RX", or "empty"): k6_install.py reads the slot first, and stops
+# with nothing written if it holds anything else, or if the step doesn't say (Jeff 2026-12-27)
 K6_MODULE_SLOTS = (
     *range(0, 9),
     *range(16, 32),
@@ -762,6 +764,19 @@ MOD_RUN_UV380 = tuple(sorted(set(UV380_RX_PLANS.values()) | {"bootinfo.c"}))
 #   k6     k6.upload (its ARQ upload, which listens for the K6's reports); uv380: its uv380.air
 MOD_AIR_RADIOS = ("uv21",)
 MOD_AIR_WAV = "mod-air.wav"
+
+
+# a module's name as the K6's MENU shows it (12 characters at most), or empty, unnamed, bad
+K6_REPLACES_RE = re.compile(r"[ -~]{1,12}")
+
+
+def k6_install_checks_slot(co):
+    """does the checkout's k6_install.py look at a slot before it installs there? An older one
+    writes over whatever the slot holds"""
+    try:
+        return '"--replaces"' in open(os.path.join(co, "tools", "k6_install.py")).read()
+    except OSError:
+        return False
 
 
 def mod_run_module(step):
@@ -1672,6 +1687,15 @@ def check_step(job, i, step, rs, problems):
                     problems.append(f"{what}: install: a module slot, 0-8 or 16-31 (9-15 hold pages and decks)")
                 elif step.get("background"):
                     problems.append(f"{what}: an install never runs in the background")
+                elif not k6_install_checks_slot(job_checkout(job)):
+                    problems.append(f"{what}: the checkout's k6_install.py installs without looking at what the slot"
+                                    " holds (before 2026-12-28): merge main into it")
+            if "replaces" in step:     # what the slot holds now; k6_install.py stops if it isn't that
+                if "install" not in step:
+                    problems.append(f"{what}: replaces is an install's (what its slot holds now)")
+                elif not isinstance(step["replaces"], str) or not K6_REPLACES_RE.fullmatch(step["replaces"]):
+                    problems.append(f"{what}: replaces: the slot's module by name, 1-12 characters as the K6's MENU"
+                                    " shows it, or empty, unnamed or bad")
             if "quiet_on" in step:     # k6 only: PIG QUIET on the cable once a line matches (pigalarm.c)
                 q = step["quiet_on"]
                 if r != "k6" or do != "mod.run" or "install" in step:
@@ -3916,6 +3940,7 @@ def command(job, step, rd):
         bg = bool(step.get("background")) and mod_run_bg(step)
         if r == "k6":
             lib = ["--install", str(step["install"])] if "install" in step else []
+            lib += ["--replaces=" + step["replaces"]] if "replaces" in step else []
             lib += ["--quiet-on", step["quiet_on"]] if "quiet_on" in step else []
             return [py(), tool("k6_install.py"), "--port", k6_cable(), "--key-file", key, "run", src] + defs + lib \
                 + ["--log", os.path.join(rd, "k6mod.log"), "--seconds", sec], co, bg
@@ -6206,7 +6231,9 @@ def sample_jobs(tmp, co, key):
          J("ok-pluto-cw", {"do": "mod.run", "radio": "k6", "args": ["morsecw"], "seconds": 150, "background": True},
            {"do": "pluto", "args": ["cw", "VVV DE AG7EW", "--levels", "0,-20,-40", "--gain", "-60", "--follow", os.path.join(tmp, "k6mod.log")]}), True),
         ("a K6 module kept in library slot 25 over the cable",
-         J("ok-k6-lib", {"do": "mod.run", "radio": "k6", "args": ["morsecw"], "install": 25}), True),
+         J("ok-k6-lib", {"do": "mod.run", "radio": "k6", "args": ["morsecw"], "install": 25, "replaces": "PIGALARM"}), True),
+        ("a K6 module over a slot, by the MENU's row in place of a name",
+         J("bad-k6-lib-row", {"do": "mod.run", "radio": "k6", "args": ["morsecw"], "install": 18, "replaces": 15}), False),
         ("a K6 module over a help deck's slot", J("bad-k6-lib", {"do": "mod.run", "radio": "k6", "args": ["morsecw"], "install": 13}), False),
         ("PigAlarm's alarm silenced from the cable",
          J("ok-k6-quiet", {"do": "mod.run", "radio": "k6", "args": ["pig16alrx"], "quiet_on": "pig alarm", "background": True}), True),

@@ -38,7 +38,8 @@
    The work space starts after the keep area.
 
    The alarm is an ordinary signed module (K6_MODULE_NAME("PIGALARM")), installed UNPACKED
-   (`k6_install.py run --install n`, the runner's mod.run "install"). It finds the block with
+   (`k6_install.py run --install n --replaces PIGALARM`, the runner's mod.run "install" and
+   "replaces", which name what the slot holds now: docs/k6-modules.md). It finds the block with
    ph_get, which also serves a run on its own from the library (no block: all its scratch).
    A slot is written only by the core's install, which checks the image's tag under the radio's
    key and reads it back; a module can't check that tag (no key), so step 1's checks guard

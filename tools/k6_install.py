@@ -8,6 +8,8 @@ The instruction book is docs/manual/install.md; this is the tool it walks you th
   python3 tools/k6_install.py load BUNDLE           EXPLORE's pages, the help deck and the modules
   python3 tools/k6_install.py status                what the radio runs and what its library holds
   python3 tools/k6_install.py run MODULE.c          run a RAM module now, over the cable (no second radio)
+  python3 tools/k6_install.py run MODULE.c --install SLOT --replaces "NAME"
+                                                    keep it in a library slot, over the module it names
   python3 tools/k6_install.py key                   make your module key (once)
   python3 tools/k6_install.py bundle OUT -o DIR     a release folder from build.sh's or CI's out/
 
@@ -273,13 +275,60 @@ class Cable(CpsLink):
         put = struct.unpack("<i", d[4:8])[0]
         return r, have, count, put
 
-    def slot_head(self, slot):
-        """(header, name) of what a library slot holds, or None if it's erased"""
-        h = self.read(LIB_BASE + slot * LIB_SLOT, 64)
-        if h[:3] != b"K6M":
-            return None
-        code = h[16:]
-        return h[:16], k6mod.module_name(code)
+    def slots(self, which=range(LIB_SLOTS)):
+        """what library slots hold (k6mod.slot_info), by their first 64 bytes each"""
+        ans = self.calls([(CMD_READ, (LIB_BASE + n * LIB_SLOT) // READ_BLOCK, b"") for n in which], window=8)
+        for n, d in zip(which, ans):
+            if len(d) != READ_BLOCK:
+                raise InstallError(f"slot {n}: a read came back {len(d)} bytes, not {READ_BLOCK}")
+        return [k6mod.slot_info(d) for d in ans]
+
+
+# ---- what the library's slots hold ----
+
+def slot_name(s):
+    """The word --replaces takes for what a slot (k6mod.slot_info) holds: a module's name exactly
+    as the K6's MENU shows it, or in lower case empty, unnamed (a module without a name), bad
+    (bytes that aren't an image) or page (a code page); a deck's is k6mod.DECKS' or its magic"""
+    if s["kind"] in ("empty", "bad", "page"):
+        return s["kind"]
+    return s["name"] or "unnamed"
+
+
+def slot_text(slots, n):
+    """What a slot holds, in a sentence: DMR RX (MODULES 15/28 in the K6's MENU)"""
+    row, name = k6mod.menu_row(slots, n), slot_name(slots[n])
+    plain = dict(empty="nothing", unnamed="a module without a name", bad="bytes that aren't a module", page="a code page")
+    return plain.get(name, name) + (f" (MODULES {row[0]}/{row[1]} in the K6's MENU)" if row else "")
+
+
+def list_slots(slots, log=print, indent=""):
+    """The library, a line a slot, with the row each module has in the radio's MENU"""
+    for n, s in enumerate(slots):
+        if s["kind"] == "empty":
+            continue
+        ln = f"{indent}slot {n:2d} {s['kind']:6s} {'' if s['kind'] in ('bad', 'page') else slot_name(s):12s}"
+        if s["kind"] != "bad":
+            ln += f" {s['code_len']:6d} B code" + (f" ({s['packed']} packed)" if s["packed"] else "")
+            ln += f", level {s['level']}, serial {s['serial']}"
+        row = k6mod.menu_row(slots, n)
+        log(ln + (f", MODULES {row[0]}/{row[1]}" if row else ""))
+    empty = [str(n) for n, s in enumerate(slots) if s["kind"] == "empty"]
+    log(f"{indent}empty slots: {', '.join(empty) or 'none'}")
+
+
+def check_slot(slots, slot, replaces):
+    """Why an install into slot must not go on, or None: its caller has to name what it replaces
+    (Jeff, 2026-12-27: a load should know what the SPI holds without asking)"""
+    holds = slot_name(slots[slot])
+    if replaces == holds:
+        return None
+    if replaces is None:
+        why = (f"slot {slot} holds {slot_text(slots, slot)}, and nothing says that may go. To replace it, name it: "
+               f'--replaces "{holds}" (in a bench job, "replaces": "{holds}")')
+    else:
+        why = f"slot {slot} holds {slot_text(slots, slot)}, not {replaces} as the install expected"
+    return why + ". Nothing was written"
 
 
 # ---- the stock bootloader: catch its window, then flash the MCU (AA cmd arg len data CRC EF) ----
@@ -448,18 +497,31 @@ def run_image(source, key, serial, defines=(), lib=None):
     return k6mod.image(code, entry, serial, key, level, lib=lib)
 
 
-def install_module(c, img, slot, serial, log=print):
+def install_module(c, img, slot, serial, log=print, replaces=None):
     """Keep a module in a library slot through the cable session, as `load` keeps a bundle's
     (Jeff 2026-12-15: a module he picks from MENU; the radio in EXPLORE ignores the air). Nothing
-    runs: the radio checks the image (key, serial), writes the slot and reads it back."""
+    runs: the radio checks the image (key, serial), writes the slot and reads it back. First the
+    whole library is read and listed, and nothing is sent unless the slot holds what replaces
+    names (slot_name); then the slot is read again, for its name and its row in the MENU."""
+    slots = c.slots()
+    log("  the K6's library before:")
+    list_slots(slots, log, "  ")
+    why = check_slot(slots, slot, replaces)
+    if why:
+        c.end()
+        raise InstallError(why)
     r, have, count, put = c.send_image(img, serial & 0xFF)
     if r != 3 or put != len(img):
         # the last chunk's answer may have been lost: the slot itself says whether it went in
         if r == 3 or c.read(LIB_BASE + slot * LIB_SLOT, len(img)) != img:
             why = KM.get(r, r) if r != 3 else KL.get(put, put)
             raise InstallError(f"slot {slot}: {why} ({have}/{count} chunks)")
-    name = k6mod.module_name(img[16:-8]) or "(no name)"
-    log(f"  slot {slot:2d} module {name:12s} {len(img):6d} B kept (K6 LIB put slot={slot})")
+    slots[slot] = c.slots([slot])[0]
+    if slots[slot] != k6mod.slot_info(img):
+        raise InstallError(f"slot {slot} reads back as {slot_text(slots, slot)}, not the module that was sent")
+    log(f"  slot {slot:2d} module {slot_name(slots[slot]):12s} {len(img):6d} B kept (K6 LIB put slot={slot}), in place of "
+        f"{replaces}")
+    log(f"  read back: slot {slot} holds {slot_text(slots, slot)}")
     return 0
 
 
@@ -791,6 +853,10 @@ def load(c, bundle, key, serials, log=print, only=None, verify=False, force=Fals
             entries = [e for e in entries if e["kind"] != "page"]
     order = {"page": 0, "cards": 1, "module": 2}
     entries.sort(key=lambda e: (order[e["kind"]], e["slot"]))
+    # a bundle is the release's whole set, so it replaces whatever its slots hold: say what that was
+    before = c.slots()
+    log("  the K6's library before:")
+    list_slots(before, log, "  ")
     t, total = time.monotonic(), 0
     for e in entries:
         img = sign(e, serials.next(), key)
@@ -807,7 +873,10 @@ def load(c, bundle, key, serials, log=print, only=None, verify=False, force=Fals
         elif verify and c.read(slot, len(kept)) != kept:
             raise InstallError(f"slot {e['slot']} ({e['name']}) reads back differently")
         total += len(img)
-        log(f"  slot {e['slot']:2d} {e['kind']:6s} {e['name']:12s} {len(img):6d} B")
+        was = before[e["slot"]]
+        same = was["kind"] == e["kind"] and (e["kind"] != "module" or was["name"] == e["name"])
+        log(f"  slot {e['slot']:2d} {e['kind']:6s} {e['name']:12s} {len(img):6d} B" +
+            ("" if same or was["kind"] == "empty" else f" (replaced {slot_name(was)})"))
     log(f"  {len(entries)} library images, {total} B, in {time.monotonic() - t:.0f} s")
 
 
@@ -974,7 +1043,11 @@ def main(argv=None, log=None, ask=input):
     rn.add_argument("--seconds", type=float, default=60.0, help="how long to read its lines for its return (default 60)")
     rn.add_argument("--log", help="its report lines here, with UTC times")
     rn.add_argument("--install", type=int, metavar="SLOT",
-                    help="keep it in this library slot (0-8, 16-31) instead of running it: the MENU's list")
+                    help="keep it in this library slot (0-8, 16-31) instead of running it: the MENU's list. "
+                         "The slot's number, not its row in the MENU (status lists both)")
+    rn.add_argument("--replaces", metavar="NAME",
+                    help="with --install, needed: what the slot holds now, by name as the MENU and status show "
+                         "it (\"DMR RX\"), or empty, unnamed or bad. If it holds anything else, nothing is written")
     rn.add_argument("--quiet-on", metavar="REGEX",
                     help="write PIG QUIET on the cable once a report line matches, while the module "
                          "runs (c/k6/mod/pigalarm.c silences a latched alarm on it), every "
@@ -1004,6 +1077,8 @@ def main(argv=None, log=None, ask=input):
         if a.cmd == "run":                       # built and signed before the cable opens
             if a.install is not None and a.install not in MODULE_SLOTS:
                 raise InstallError(f"--install {a.install}: a module slot, 0-8 or 16-31")
+            if a.replaces is not None and a.install is None:
+                raise InstallError("--replaces: what an --install's slot holds now")
             if a.quiet_on is not None:
                 if a.install is not None:
                     raise InstallError("--quiet-on: a running module's, not an install's")
@@ -1039,7 +1114,7 @@ def main(argv=None, log=None, ask=input):
             if not c:
                 raise InstallError("no cable session: have the radio on a blowfang image, in EXPLORE or the arena")
             if a.cmd == "run" and a.install is not None:
-                r = install_module(c, img, a.install, serials.n, log)
+                r = install_module(c, img, a.install, serials.n, log, a.replaces)
                 c.end()
                 return r
             if a.cmd == "run":
@@ -1059,13 +1134,7 @@ def main(argv=None, log=None, ask=input):
                     f"{info['build_id'].hex() if info['build_id'] else '(not the voice + EXPLORE image)'}")
                 for what, img in codebooks(c):
                     log(f"missing: {what} (the {img} image installs it)")
-                for s in range(LIB_SLOTS):
-                    h = c.slot_head(s)
-                    if h:
-                        hdr, name = h
-                        code, serial, flags = struct.unpack_from("<H", hdr, 4)[0], struct.unpack_from("<I", hdr, 8)[0], hdr[13]
-                        kind = "page" if flags & 2 else "cards" if flags & 4 else "module"
-                        log(f"slot {s:2d} {kind:6s} {name or '':12s} {code:6d} B code, serial {serial}")
+                list_slots(c.slots(), log)
             c.end()
             return 0
         finally:

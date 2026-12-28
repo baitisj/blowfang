@@ -262,7 +262,7 @@ def test_libls_lists_names_on_an_emulated_m0():
 
     put(k6mod.image(named("SURF"), 16, 1, KEY, lib=3), 3)
     put(k6mod.image(code(300), 0, 2, KEY, lib=9, page=True), 9)
-    put(k6mod.image(code(300), 0, 3, KEY, lib=12, cards=True), 12)
+    put(k6mod.image(b"K6SC" + code(296), 0, 3, KEY, lib=12, cards=True), 12)
     put(k6mod.image(code(300), 0, 4, KEY, lib=17), 17)
     put(b"AURA" + bytes(12), 20)
     put(k6mod.image(named("LAST ONE"), 16, 5, KEY, lib=31, level=6), 31)
@@ -270,7 +270,7 @@ def test_libls_lists_names_on_an_emulated_m0():
     ret, said, _, _ = m0(START, code=(c, entry), level=5, flash=fl, spare=4072 - len(c))
     assert said == ["LIB 3 code=600 lvl=1 fl=01 SURF",
                     "LIB 9 code=300 lvl=1 fl=03 PAGE",
-                    "LIB 12 code=300 lvl=1 fl=05 CARDS",
+                    "LIB 12 code=300 lvl=1 fl=05 CARDS K6SC",
                     "LIB 17 code=300 lvl=1 fl=01 -",
                     "LIB 20 BAD",
                     "LIB 31 code=600 lvl=6 fl=01 LAST ONE",
@@ -278,3 +278,91 @@ def test_libls_lists_names_on_an_emulated_m0():
     assert ret == 6 and fl["progs"] == fl["erases"] == 0
     ret, said, _, _ = m0(START, code=(c, entry), level=4, flash={}, spare=4072 - len(c))
     assert ret == -3 and said == []
+
+
+# ---- what a slot holds, packed or not (Jeff, 2026-12-27) ----
+
+def packable(name, n=3000):
+    """a named module's code that packs (repeats, as real code has them)"""
+    return named(name, 400) + (code(40, 9) * (n // 40 + 1))[:n - 400]
+
+
+def library():
+    """slot -> image: Jeff's K6 as libls found it on 2026-12-27, near enough: every module packed,
+    but slot 23's, the voice cells in 14"""
+    lib = {}
+    for n in (*range(0, 9), *range(16, 32)):
+        c = packable({16: "CW LISTEN", 17: "POCSAG", 18: "DMR RX", 23: "USB TRX", 31: "TWELVE CHARS"}.get(n, f"MOD {n}"))
+        lib[n] = k6mod.image(c, 16, 100 + n, KEY, lib=n, level=21, lz4=n != 23)
+    for n in range(9, 13):
+        lib[n] = k6mod.image(packable("PAGE"), 0, 100 + n, KEY, lib=n, page=True, lz4=True)
+    for n, magic in ((13, b"K6HC"), (14, b"K6SC"), (15, b"K6HC")):
+        lib[n] = k6mod.image(magic + code(700), 0, 100 + n, KEY, lib=n, cards=True)
+    return lib
+
+
+def test_libls_names_packed_modules_and_an_unreadable_slot():
+    import shutil
+    if not (shutil.which("clang") and shutil.which("ld.lld")):
+        pytest.skip("needs clang and ld.lld")
+    from test_k6_i2s import START, run as m0
+    c, entry = k6mod.build(os.path.join(ROOT, "c", "k6", "mod", "libls.c"))
+    assert len(c) < 1400                              # a small module (1,024 B with clang 18)
+    lib = library()
+    lib[21] = k6mod.image(packable("NOT A NAME")[16:], 0, 5, KEY, lib=21, lz4=True)      # no name block
+    cut = bytearray(lib[22])
+    cut[4:6] = b"\x02\0"                               # packed, and too short to hold a length
+    lib[22] = bytes(cut)
+    mem = bytearray(b"\xff" * (0x200000 - 0x0F0000))
+    for n, img in lib.items():
+        mem[BASE + n * SLOT - 0x0F0000:BASE + n * SLOT - 0x0F0000 + len(img)] = img
+    fl, lcd = {"mem": mem, "unread": {BASE + 20 * SLOT}}, {}
+    ret, said, _, _ = m0(START, code=(c, entry), level=21, flash=fl, lcd=lcd, paint=True, spare=4072 - len(c))
+    by = {int(ln.split()[1]): ln for ln in said[:-1]}
+    assert len(said) == 33 and list(by) == list(range(32))
+    packed = struct.unpack_from("<H", lib[18], 4)[0]
+    assert by[18] == f"LIB 18 code={packed} raw=3000 lvl=21 fl=09 DMR RX"
+    assert by[23] == "LIB 23 code=3000 lvl=21 fl=01 USB TRX"
+    assert by[31].endswith(" fl=09 TWELVE CHARS")      # all 12 characters
+    assert by[14].endswith(" fl=05 CARDS K6SC") and by[13].endswith(" fl=05 CARDS K6HC")
+    assert by[9].endswith(" fl=0b PAGE") and by[21].endswith(" fl=09 -")
+    assert by[20] == "LIB 20 UNREADABLE" and by[22] == "LIB 22 BAD"
+    assert said[-1] == "LIB used=31 of 32" and ret == 31      # and it went on past the unreadable one
+    assert max(map(len, said)) <= k6mod.TLM_PART        # a line fits a telemetry part
+    assert fl["progs"] == fl["erases"] == 0
+    assert lcd["st"]["stack"] < 400, lcd["st"]["stack"]
+
+
+def test_slot_info_agrees_with_the_radio():
+    """modem.k6mod.slot_info (the PC's reading of a slot's first bytes) against kl_info"""
+    lib = library()
+    lib[2] = lib_image(slot=2, serial=102)             # no name block
+    cmds = []
+    for i, (_, img) in enumerate(sorted(lib.items())):     # serials only go up
+        cmds += pkts(img, i + 1)
+    rows, _, rules = run(cmds + [f"info {n}" for n in range(32)])
+    assert rules == []
+    for n, r in enumerate(finals(rows)[-32:]):
+        s = k6mod.slot_info(lib[n])
+        assert r["r"] == 0
+        for k in ("code_len", "level", "flags", "serial"):
+            assert s[k] == r[k], (n, k)
+        assert (s["name"] if s["kind"] == "module" else None) == (r["name"] or None), n
+    assert k6mod.slot_info(lib[14])["name"] == "VOICE CELLS" and k6mod.slot_info(lib[13])["name"] == "HELP"
+    assert k6mod.slot_info(b"\xff" * 64)["kind"] == "empty"
+    assert k6mod.slot_info(b"AURA" + bytes(60))["kind"] == "bad"
+    with pytest.raises(ValueError):
+        k6mod.slot_info(lib[0][:40])
+
+
+def test_menu_rows_are_not_slots():
+    """Jeff's K6 on 2026-12-27: CW LISTEN on 13 of 28, POCSAG on 14, DMR RX on 15"""
+    lib = library()
+    slots = [k6mod.slot_info(lib[n]) for n in range(32)]
+    assert [k6mod.menu_row(slots, n) for n in (0, 8, 16, 17, 18, 31)] == [
+        (4, 28), (12, 28), (13, 28), (14, 28), (15, 28), (28, 28)]
+    assert k6mod.menu_row(slots, 9) is None and k6mod.menu_row(slots, 14) is None    # a page, a deck
+    slots[5] = k6mod.slot_info(b"\xff" * 64)            # an empty slot moves every row after it up
+    assert k6mod.menu_row(slots, 18) == (14, 27) and k6mod.menu_row(slots, 5) is None
+    core = open(os.path.join(ROOT, "radios", "k6", "fw", "src", "app", "pager.rs")).read()
+    assert f"const MENU_CORE: u8 = {k6mod.MENU_CORE};" in core
