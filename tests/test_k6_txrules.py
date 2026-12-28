@@ -40,6 +40,9 @@ FSK_TX |= {"fskhold.c"}
 FSK_TX |= {"fskhold21.c"}   # the same on a level-21 base, keyed with tx_hz
 FSK_TX |= {"fskrw.c"}   # fskhold.c with REG_70 rewritten (the 0.48 question)
 FSK_TX |= {"fskmic.c"}   # fskhold.c with the mic open (the 0.49 question)
+# sottotrx.c (Sotto 1200 over the FSK modem) keys up only while a person holds PTT, first with the PA off to
+# record: tests/test_k6_sottotrx.py checks the same rules with PTT held and a modelled modem
+FSK_TX |= {"sottotrx.c"}
 # dogtx.c tests the core's stuck key-up backstop: it hangs keyed on purpose (PA off), bench only.
 # totk6.c tests the core's transmit timeout: it stays keyed past its ask on purpose, for the core to
 # key it down (tests/test_k6_totk6.py)

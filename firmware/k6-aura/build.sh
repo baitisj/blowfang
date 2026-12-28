@@ -467,6 +467,7 @@ scan           # level 2, patched by tools/k6_scan.py
 scrgrab        # level 17, the screen tap: the core redraws its screen through it, sent as scrgrab lines (c/common/scrgrab.h, tools/screen_grab.py)
 settings       # level 10, the radio's settings: the backlight's idle time (hal::light), saved in Aura's settings record
 settle         # level 2
+sottotrx       # level 21 (16 kHz mic at 22), SOTTO TRX: Sotto 1200 D/2400 transceiver on 440.850, Take 10 gate + Sotto Slim, docs/k6-sottotrx.md
 spksweep
 stockfont      # level 6, reads the stock fonts from SPI flash itself (READ only), docs/k6-stock-firmware.md
 surf           # level 6, docs/k6-surf.md
