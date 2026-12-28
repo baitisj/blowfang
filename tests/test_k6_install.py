@@ -46,6 +46,7 @@ class Radio:
         self.spi = {}                                        # reads outside the library: addr -> 64 B
         self.formatted = False
         self.later = b""
+        self.unread = set()                                  # library slots whose reads it refuses
         self.protocol = protocol
         self.armed = False                                   # the last chunk armed a module (kl_host)
         self.ran = []                                        # modules run from the cable: their serials
@@ -140,6 +141,8 @@ class Radio:
                 if self.chatter and "install" in w:
                     self.out += f"K6 LIB put slot=? r={put}\r\n".encode()
                 self._answer(cmd, addr, struct.pack("<bBBBi", r, 0, 0, 0, put))
+            elif cmd == ki.CMD_READ and (addr * 64 - ki.LIB_BASE) // ki.LIB_SLOT in self.unread:
+                self._answer(ki.CMD_ERROR, addr, b"\x05")
             elif cmd == ki.CMD_READ:
                 d = self.spi.get(addr * 64) or bytes.fromhex(self.kl_cmd(f"dump {addr * 64:x}"))
                 self._answer(cmd, addr, d)
@@ -343,12 +346,12 @@ def test_lost_answer_to_the_last_chunk(bundle, keyfile, monkeypatch):
     code = (bundle / "mod-surf.bin").read_bytes()
     surf = len(k6mod.image(code, k6mod.bin_entry(code), 1, bytes(16), lib=0, lz4=True))   # sent packed
     chunks = -(-surf // 58)
-    radio = Radio(drop=(2 + chunks,))        # info, the key probe (1 chunk), then surf's chunks
+    radio = Radio(drop=(2 + 32 + chunks,))   # info, the key probe (1 chunk), the 32 slots, then surf's chunks
     r, log = run(["--key-file", str(keyfile), "load", str(bundle), "--only", "0"], radio, monkeypatch)
     assert r == 0, log
     assert slot_info(radio, 0)["r"] == "0"
     # the last chunk went twice, then the slot was read back (the packed image, 64 B a read), then end
-    assert radio.answers == 2 + chunks + 1 + -(-surf // 64) + 1
+    assert radio.answers == 2 + 32 + chunks + 1 + -(-surf // 64) + 1
     radio.shutdown()
 
 
@@ -581,7 +584,7 @@ def test_run_install_keeps_it_in_a_slot(keyfile, tmp_path, monkeypatch, pn9):
     """run --install SLOT: the module goes into that library slot over the cable, and nothing runs"""
     radio = Radio(protocol=2)
     mod = module_bin(tmp_path)
-    r, out = run(["--key-file", str(keyfile), "run", str(mod), "--install", "25",
+    r, out = run(["--key-file", str(keyfile), "run", str(mod), "--install", "25", "--replaces", "empty",
                   "--serial-file", str(tmp_path / "serial")], radio, monkeypatch)
     assert r == 0, out
     assert "slot 25 module HI" in out and not radio.ran
@@ -589,6 +592,109 @@ def test_run_install_keeps_it_in_a_slot(keyfile, tmp_path, monkeypatch, pn9):
     assert i["r"] == "0" and bytes.fromhex(i["name"]).decode() == "HI", i
     tail = radio.shutdown()
     assert "RULE" not in tail
+
+
+def keep(radio, slot, name, lz4=True, **kw):
+    """put a named module in a slot of the emulated radio, as an earlier load did"""
+    c = code_named(name, 400, slot) + bytes(range(64)) * 8       # some of it packs
+    radio.serial = getattr(radio, "serial", 100) + 1
+    img = k6mod.image(c, 16, radio.serial, KEY, lib=slot, lz4=lz4, **kw)
+    for p in k6mod.packets(img, radio.serial & 0xFF, 128):
+        radio.kl_cmd("pkt " + p.hex())
+    assert bytes.fromhex(slot_info(radio, slot)["name"]).decode() == name
+    return img
+
+
+def install(radio, keyfile, tmp_path, monkeypatch, slot, *more):
+    return run(["--key-file", str(keyfile), "run", str(module_bin(tmp_path)), "--install", str(slot), *more,
+                "--serial-file", str(tmp_path / "serial")], radio, monkeypatch)
+
+
+def jeffs(radio):
+    """the slots around the one Jeff asked about (2026-12-27), packed as a bundle leaves them"""
+    for n, name in ((0, "SURF"), (16, "CW LISTEN"), (17, "POCSAG"), (18, "DMR RX")):
+        keep(radio, n, name)
+
+
+def test_install_over_the_module_it_names(keyfile, tmp_path, monkeypatch, pn9):
+    radio = Radio(protocol=2)
+    jeffs(radio)
+    r, out = install(radio, keyfile, tmp_path, monkeypatch, 18, "--replaces", "DMR RX")
+    assert r == 0, out
+    before = out[:out.index("slot 18 module HI")]
+    assert "slot 18 module DMR RX" in before and "slot 16 module CW LISTEN" in before    # listed first
+    assert "in place of DMR RX" in out
+    assert "read back: slot 18 holds HI (MODULES 7/7 in the K6's MENU)" in out           # the row to look on
+    assert bytes.fromhex(slot_info(radio, 18)["name"]).decode() == "HI"
+    assert "RULE" not in radio.shutdown()
+
+
+@pytest.mark.parametrize("slot, more, says", [
+    (17, ("--replaces", "DMR RX"), "slot 17 holds POCSAG (MODULES 6/7 in the K6's MENU), not DMR RX"),
+    (15 + 3, (), 'slot 18 holds DMR RX (MODULES 7/7 in the K6\'s MENU), and nothing says that may go. To replace it, '
+                 'name it: --replaces "DMR RX"'),
+    (18, ("--replaces", "dmr rx"), "not dmr rx"),            # the name exactly as the MENU shows it
+    (18, ("--replaces", "empty"), "slot 18 holds DMR RX"),
+    (25, ("--replaces", "PIGALARM"), "slot 25 holds nothing, not PIGALARM"),
+    (25, (), '--replaces "empty"'),
+])
+def test_install_over_anything_else_writes_nothing(keyfile, tmp_path, monkeypatch, slot, more, says):
+    radio = Radio(protocol=2)
+    jeffs(radio)
+    was = [radio.kl_cmd(f"info {n}") for n in range(32)]
+    r, out = install(radio, keyfile, tmp_path, monkeypatch, slot, *more)
+    assert r == 1 and says in out and "Nothing was written" in out, out
+    assert radio.state == "boot"                              # the session was ended, not left to time out
+    assert [radio.kl_cmd(f"info {n}") for n in range(32)] == was
+    tail = radio.shutdown()
+    assert "erases=4 " in tail and "RULE" not in tail          # jeffs()'s own four, no more
+
+
+def test_install_with_an_unreadable_slot_writes_nothing(keyfile, tmp_path, monkeypatch):
+    radio = Radio(protocol=2)
+    jeffs(radio)
+    radio.unread = {18}
+    r, out = install(radio, keyfile, tmp_path, monkeypatch, 18, "--replaces", "DMR RX")
+    assert r == 1 and "refused" in out, out
+    assert bytes.fromhex(slot_info(radio, 18)["name"]).decode() == "DMR RX"
+    assert "erases=4 " in radio.shutdown()
+
+
+def test_replaces_needs_an_install(keyfile, tmp_path, monkeypatch):
+    radio = Radio(protocol=2)
+    r, out = run(["--key-file", str(keyfile), "run", str(module_bin(tmp_path)), "--replaces", "DMR RX",
+                  "--serial-file", str(tmp_path / "serial")], radio, monkeypatch)
+    assert r == 1 and "--replaces" in out and radio.inb == b""
+    radio.shutdown()
+
+
+def test_status_names_packed_modules_and_their_menu_rows(monkeypatch):
+    radio = Radio(protocol=2)
+    jeffs(radio)
+    deck = k6mod.image(b"K6SC" + bytes(range(200)), 0, 900, KEY, lib=14, cards=True)
+    for p in k6mod.packets(deck, 9, 128):
+        radio.kl_cmd("pkt " + p.hex())
+    r, out = run(["status"], radio, monkeypatch)
+    assert r == 0, out
+    line = {int(ln.split()[1]): ln for ln in out.splitlines() if ln.startswith("slot ")}
+    assert sorted(line) == [0, 14, 16, 17, 18]
+    assert line[18].startswith("slot 18 module DMR RX ") and " packed)" in line[18]
+    assert line[18].endswith("MODULES 7/7") and line[0].endswith("MODULES 4/7")
+    assert line[14].startswith("slot 14 cards  VOICE CELLS") and "MODULES" not in line[14]
+    assert "empty slots: 1, 2, 3" in out
+    radio.shutdown()
+
+
+def test_load_says_what_it_replaces(bundle, keyfile, monkeypatch):
+    radio = Radio()
+    keep(radio, 0, "SURF")
+    keep(radio, 7, "SOTTO TRX")
+    r, log = run(["--key-file", str(keyfile), "load", str(bundle)], radio, monkeypatch)
+    assert r == 0, log
+    assert log.index("slot  7 module SOTTO TRX") < log.index("slot  7 module GROUNDWAVE")
+    kept = [ln for ln in log.splitlines() if "(replaced" in ln]
+    assert len(kept) == 1 and "GROUNDWAVE" in kept[0] and "(replaced SOTTO TRX)" in kept[0]
+    radio.shutdown()
 
 
 def test_run_install_refuses_a_page_or_deck_slot(keyfile, tmp_path, monkeypatch):

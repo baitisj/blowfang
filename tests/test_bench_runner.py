@@ -2891,3 +2891,27 @@ def test_voice_take(work):
         assert "voice.take" in problems(job("v", dict(st, **bad), freq_mhz="bench")), bad
     assert "ident" in problems(job("v", dict(st, cw_gain=0), freq_mhz="bench"))       # over the Pluto's cap
     assert "ident" in problems(job("v", dict(st, cw_hz=118000000), freq_mhz="bench"))  # airband
+
+
+def test_k6_slot_install_names_what_it_replaces(work, tmp_path, monkeypatch):
+    """Jeff, 2026-12-27: a load knows what the K6's SPI library holds without asking"""
+    st = {"do": "mod.run", "radio": "k6", "args": ["usbtrx"], "install": 23, "replaces": "USB TRX", "seconds": 90}
+    assert br.check_job(job("lib", st)) == []
+    argv, _, bg = br.command(job("lib", st), st, br.run_dir("lib"))
+    i = argv.index("--install")
+    assert argv[i:i + 3] == ["--install", "23", "--replaces=USB TRX"] and not bg
+    # no name: the job goes in, and k6_install.py refuses at the radio, saying what the slot holds
+    old = {k: v for k, v in st.items() if k != "replaces"}
+    assert br.check_job(job("lib", old)) == []
+    assert not any("--replaces" in a for a in br.command(job("lib", old), old, br.run_dir("lib"))[0])
+    for bad in ("", "THIRTEEN CHAR", 15, None, "DMR\nRX"):
+        assert "replaces: the slot's module by name" in problems(job("lib", dict(st, replaces=bad))), bad
+    run = dict(old, replaces="USB TRX")
+    del run["install"]
+    assert "replaces is an install's" in problems(job("lib", run))
+    # a checkout whose tool writes without looking: refused before anything reaches the radio
+    monkeypatch.setattr(br, "k6_install_checks_slot", lambda co: False)
+    assert "without looking at what the slot holds" in problems(job("lib", st))
+    assert br.check_job(job("lib", {k: v for k, v in old.items() if k != "install"})) == []
+    monkeypatch.undo()
+    assert br.k6_install_checks_slot(REPO) and not br.k6_install_checks_slot(str(tmp_path))

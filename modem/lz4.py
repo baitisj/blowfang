@@ -4,6 +4,7 @@ one), and the reference decoder that mirrors the radio's c/common/lz4d.c byte fo
 
   compress(data)        -> one LZ4 block (no frame, no size header)
   decompress(block, n)  -> the n bytes it holds (ValueError if it doesn't decode to exactly n)
+  head(block, n)        -> the first n bytes it holds, from the block's first bytes alone
   inplace_excess(block) -> how far the radio's write position runs ahead of its read position
                            at worst, decoding in place (see k6_mod.h KM_LZ4_MARGIN)
 
@@ -189,6 +190,12 @@ def decompress(block, n):
     if not ok or len(out) != n:
         raise ValueError(f"LZ4 block doesn't decode to {n} bytes")
     return bytes(out)
+
+
+def head(block, n):
+    """The first n bytes (or fewer) a block decodes to, from its first bytes alone: how the radio
+    reads a packed module's name without its whole slot (lz4d.h; mod_lib.c ml_info)."""
+    return bytes(_decode(bytes(block), n)[0])
 
 
 def inplace_excess(block):
