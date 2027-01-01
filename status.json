@@ -6,46 +6,46 @@
  "ic7100_held": null,
  "running": null,
  "waiting": [],
- "last_poll": "2027-01-01T09:11:42Z",
+ "last_poll": "2027-01-01T09:21:58Z",
  "error": null,
  "update": null,
  "battery": {
   "k6": {
-   "utc": "2027-01-01T09:12:01Z",
+   "utc": "2027-01-01T09:22:04Z",
    "state": "CHARGER",
-   "why": "8560 mV: on the charger or just off it",
-   "mv": 8560,
+   "why": "8570 mV: on the charger or just off it",
+   "mv": 8570,
    "bars": 4,
-   "seen": "2027-01-01T09:12:01Z"
+   "seen": "2027-01-01T09:22:04Z"
   },
   "uv21": {
-   "utc": "2027-01-01T09:12:02Z",
+   "utc": "2027-01-01T09:22:13Z",
    "state": "OK",
    "why": "ADC 2932, 3 bars, about 8.78 V (the firmware's default calibration, not measured; the state goes by the bars)",
    "adc": 2932,
    "bars": 3,
    "est_mv": 8783,
-   "seen": "2027-01-01T09:12:02Z"
+   "seen": "2027-01-01T09:22:13Z"
   },
   "rt950": {
-   "utc": "2027-01-01T09:12:27Z",
+   "utc": "2027-01-01T09:22:38Z",
    "state": "UNKNOWN",
    "why": "no line from the radio",
-   "seen": "2027-01-01T09:12:27Z"
+   "seen": "2027-01-01T09:22:38Z"
   },
   "uv380": {
-   "utc": "2027-01-01T09:12:27Z",
+   "utc": "2027-01-01T09:22:38Z",
    "state": "MISSING",
    "why": "not on USB since its last answer at 2026-12-01T03:45:47Z (the UV-380: 0 ports with USB ids 0483:5740 (want one: is it on and on the probe image? UV380_DEV in the unit overrides)): off, flat or unplugged; a battery that ran down would look like this"
   },
   "uv5rmini": {
-   "utc": "2027-01-01T09:12:28Z",
+   "utc": "2027-01-01T09:22:39Z",
    "state": "OK",
    "why": "8069 mV (reading 742 of 1023, 185 on the stock firmware's scale, 43.5 mV a count, not yet checked with a meter; LOW under 150, WARN under 160)",
    "adc": 742,
    "n8": 185,
    "mv": 8069,
-   "seen": "2027-01-01T09:12:28Z"
+   "seen": "2027-01-01T09:22:39Z"
   }
  },
  "saver": {
@@ -65,5 +65,5 @@
   "since": null
  },
  "k6_resident": null,
- "updated": "2027-01-01T09:12:28Z"
+ "updated": "2027-01-01T09:22:39Z"
 }
